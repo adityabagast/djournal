@@ -109,6 +109,53 @@ class AppLocalizationsId extends AppLocalizations {
   String get amountRequired => 'Isi nominal dulu ya.';
 
   @override
+  String get amountNegative => 'Hasil tidak boleh minus';
+
+  @override
+  String get amountTooLarge => 'Nominal terlalu besar';
+
+  @override
+  String get amountTypeHint => 'Ketik nominal';
+
+  @override
+  String amountFieldLabel(String amount) {
+    return 'Nominal $amount rupiah, ketuk untuk mengubah';
+  }
+
+  @override
+  String get keypadLabel => 'Keypad nominal';
+
+  @override
+  String get keypadHint => 'Bisa hitung: + − × ÷';
+
+  @override
+  String get keypadDone => 'Selesai';
+
+  @override
+  String get keyPlus => 'Tambah';
+
+  @override
+  String get keyMinus => 'Kurang';
+
+  @override
+  String get keyTimes => 'Kali';
+
+  @override
+  String get keyDivide => 'Bagi';
+
+  @override
+  String get keyEquals => 'Sama dengan';
+
+  @override
+  String get keyDelete => 'Hapus satu';
+
+  @override
+  String get keyClear => 'Hapus semua';
+
+  @override
+  String get keyTripleZero => 'Tiga nol';
+
+  @override
   String get category => 'Kategori';
 
   @override
@@ -686,6 +733,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get hideAmounts => 'Sembunyikan nominal';
+
+  @override
+  String get showAmounts => 'Tampilkan nominal';
 
   @override
   String get hideAmountsSub =>
@@ -2872,4 +2922,325 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get noteNoWallet =>
       'Buat dompet dulu di Keuangan untuk mencatat transaksi.';
+
+  @override
+  String payCycleLine(String range) {
+    return 'Siklus gajian $range';
+  }
+
+  @override
+  String get allowanceTitle => 'Jatah aman hari ini';
+
+  @override
+  String get allowanceSet => 'Atur';
+
+  @override
+  String get allowanceSafe => 'Aman';
+
+  @override
+  String get allowanceNear => 'Hampir habis';
+
+  @override
+  String get allowanceOver => 'Lewat jatah';
+
+  @override
+  String allowanceSpentToday(String amount) {
+    return 'Terpakai hari ini $amount';
+  }
+
+  @override
+  String allowanceLeft(String left, String tomorrow) {
+    return 'Sisa jatah hari ini $left. Kalau tidak dipakai, jatah besok jadi $tomorrow.';
+  }
+
+  @override
+  String allowanceOverLine(String amount, String tomorrow) {
+    return 'Lewat $amount dari jatah. Jatah besok turun jadi $tomorrow.';
+  }
+
+  @override
+  String allowanceLastDay(String left) {
+    return 'Sisa jatah hari ini $left. Besok gajian, siklus baru dimulai.';
+  }
+
+  @override
+  String allowanceLastDayOver(String amount) {
+    return 'Lewat $amount dari jatah. Besok gajian, siklus baru dimulai.';
+  }
+
+  @override
+  String allowanceRemaining(String amount, int days, String date) {
+    return 'Sisa target $amount untuk $days hari sampai gajian $date.';
+  }
+
+  @override
+  String allowanceTrack(int pct) {
+    return 'Terpakai $pct persen dari jatah hari ini';
+  }
+
+  @override
+  String get allowanceEmpty =>
+      'Atur target per siklus gajian untuk melihat berapa yang aman dibelanjakan tiap hari.';
+
+  @override
+  String get budgetTargetTitle => 'Target budget';
+
+  @override
+  String get periodWeekly => 'Mingguan';
+
+  @override
+  String get periodMonthly => 'Bulanan';
+
+  @override
+  String budgetOfTarget(String amount) {
+    return 'dari $amount';
+  }
+
+  @override
+  String get budgetNoTarget => 'belum ada target';
+
+  @override
+  String budgetLeftLine(String amount) {
+    return 'Sisa: $amount';
+  }
+
+  @override
+  String budgetOverLine(String amount) {
+    return 'Lewat target $amount';
+  }
+
+  @override
+  String get budgetNear => 'Mendekati batas';
+
+  @override
+  String get budgetExceeded => 'Target terlampaui';
+
+  @override
+  String get budgetSetHint => 'Ketuk \"Atur\" untuk menetapkan target.';
+
+  @override
+  String get budgetSheetSub =>
+      'Target bulanan dan jatah aman per hari mengikuti siklus gajian.';
+
+  @override
+  String get targetWeekly => 'Target mingguan';
+
+  @override
+  String get targetMonthly => 'Target bulanan (per siklus gajian)';
+
+  @override
+  String get payday => 'Tanggal gajian';
+
+  @override
+  String get paydayEarlier => 'Kurangi tanggal gajian';
+
+  @override
+  String get paydayLater => 'Tambah tanggal gajian';
+
+  @override
+  String get paydayThisCycle => 'Siklus ini';
+
+  @override
+  String get paydayNote =>
+      'Tanggal 1 = bulan kalender. Kalau tanggalnya tidak ada di bulan itu, dipakai hari terakhir bulan.';
+
+  @override
+  String get splitHelper => 'Bantu hitung 50/30/20';
+
+  @override
+  String get splitHelperSub => 'Dari gaji bersih per bulan';
+
+  @override
+  String get salary => 'Gaji bersih';
+
+  @override
+  String get splitNeeds => 'Kebutuhan 50%';
+
+  @override
+  String get splitWants => 'Keinginan 30%';
+
+  @override
+  String get splitSave => 'Tabungan 20% (tidak dibelanjakan)';
+
+  @override
+  String splitUse(String amount) {
+    return 'Pakai $amount sebagai target bulanan';
+  }
+
+  @override
+  String get cardBalanceLabel => 'Saldo';
+
+  @override
+  String get cardTapHint => 'Ketuk kartu untuk melihat aktivitasnya';
+
+  @override
+  String get walletManageOrder => 'Atur urutan & arsip';
+
+  @override
+  String get seeAll => 'Semua';
+
+  @override
+  String walletActivity(String name) {
+    return 'Aktivitas $name';
+  }
+
+  @override
+  String walletOpenActivity(String name) {
+    return 'Buka aktivitas $name';
+  }
+
+  @override
+  String walletCloseActivity(String name) {
+    return 'Tutup aktivitas $name';
+  }
+
+  @override
+  String get walletActLook => 'Tampilan';
+
+  @override
+  String get walletRecentTx => 'TRANSAKSI TERAKHIR';
+
+  @override
+  String get walletNoTx => 'Belum ada transaksi di dompet ini.';
+
+  @override
+  String get coverTitle => 'Tampilan kartu';
+
+  @override
+  String coverWalletLine(String name) {
+    return 'Dompet $name';
+  }
+
+  @override
+  String get coverStyle => 'Gaya kartu';
+
+  @override
+  String get coverColor => 'Warna';
+
+  @override
+  String get coverGradient => 'Gradien';
+
+  @override
+  String get coverImage => 'Gambar';
+
+  @override
+  String get coverPickPhoto => 'Pakai foto kartu sendiri';
+
+  @override
+  String get coverReplacePhoto => 'Ganti foto kartu';
+
+  @override
+  String get coverOrSample => 'Atau pakai contoh:';
+
+  @override
+  String get coverAdjust => 'Sesuaikan foto';
+
+  @override
+  String get coverZoom => 'Perbesar';
+
+  @override
+  String get coverPosition => 'Geser atas–bawah';
+
+  @override
+  String get coverRemovePhoto => 'Hapus foto';
+
+  @override
+  String get coverTextTitle => 'Teks di atas kartu';
+
+  @override
+  String get coverTextFull => 'Nama + saldo';
+
+  @override
+  String get coverTextBalance => 'Saldo saja';
+
+  @override
+  String get coverTextNone => 'Tanpa teks';
+
+  @override
+  String get coverTextHint =>
+      'Pakai \"Saldo saja\" kalau foto kartu sudah memuat logo bank.';
+
+  @override
+  String get coverBlur => 'Samarkan nomor kartu';
+
+  @override
+  String get coverBlurSub => 'Tutup baris nomor dengan efek buram';
+
+  @override
+  String get coverBlurPos => 'Posisi samaran';
+
+  @override
+  String get coverHideBalance => 'Sembunyikan saldo di kartu';
+
+  @override
+  String get coverHideBalanceSub => 'Saldo diganti titik di kartu ini';
+
+  @override
+  String get coverPrivacy =>
+      'Foto bagian depan kartu saja, jangan bagian belakang (ada CVV). Samarkan nomor kartu. Foto disimpan di HP ini saja, tidak ikut sinkron atau backup.';
+
+  @override
+  String coverPreview(String name) {
+    return 'Pratinjau kartu $name';
+  }
+
+  @override
+  String get presetHijau => 'Hijau';
+
+  @override
+  String get presetBiru => 'Biru';
+
+  @override
+  String get presetUngu => 'Ungu';
+
+  @override
+  String get presetMerah => 'Merah';
+
+  @override
+  String get presetCokelat => 'Cokelat';
+
+  @override
+  String get presetArang => 'Arang';
+
+  @override
+  String get presetTeal => 'Teal';
+
+  @override
+  String get presetZaitun => 'Zaitun';
+
+  @override
+  String get presetHutan => 'Hutan';
+
+  @override
+  String get presetLaut => 'Laut';
+
+  @override
+  String get presetBara => 'Bara';
+
+  @override
+  String get presetAnggur => 'Anggur';
+
+  @override
+  String get presetMalam => 'Malam';
+
+  @override
+  String get presetMawar => 'Mawar';
+
+  @override
+  String get presetKopi => 'Kopi';
+
+  @override
+  String get presetLumut => 'Lumut';
+
+  @override
+  String get presetKartu => 'Kartu';
+
+  @override
+  String get presetOmbak => 'Ombak';
+
+  @override
+  String get presetBatik => 'Batik';
+
+  @override
+  String get presetSenja => 'Senja';
 }

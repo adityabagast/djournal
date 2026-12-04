@@ -396,6 +396,7 @@ class _DataSectionState extends ConsumerState<DataSection> {
 
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: appSheetAnimation,
       isScrollControlled: true,
       builder: (ctx) {
         return StatefulBuilder(

@@ -11,34 +11,33 @@ void main() {
   group('GlobalBudget Unit Tests', () {
     test('deteksi level peringatan budget dengan tepat', () {
       const budget = GlobalBudget(
-        dailyLimit: 100000,
-        weeklyLimit: 700000,
+        weeklyLimit: 100000,
         monthlyLimit: 3000000,
       );
 
       // Safe (< 75%)
       expect(
-        GlobalBudget.alertLevelFor(50000, budget.dailyLimit),
+        GlobalBudget.alertLevelFor(50000, budget.weeklyLimit),
         BudgetAlertLevel.safe,
       );
 
       // Warning (>= 75% dan < 100%)
       expect(
-        GlobalBudget.alertLevelFor(80000, budget.dailyLimit),
+        GlobalBudget.alertLevelFor(80000, budget.weeklyLimit),
         BudgetAlertLevel.warning,
       );
       expect(
-        GlobalBudget.alertLevelFor(99000, budget.dailyLimit),
+        GlobalBudget.alertLevelFor(99000, budget.weeklyLimit),
         BudgetAlertLevel.warning,
       );
 
       // Danger (>= 100%)
       expect(
-        GlobalBudget.alertLevelFor(100000, budget.dailyLimit),
+        GlobalBudget.alertLevelFor(100000, budget.weeklyLimit),
         BudgetAlertLevel.danger,
       );
       expect(
-        GlobalBudget.alertLevelFor(150000, budget.dailyLimit),
+        GlobalBudget.alertLevelFor(150000, budget.weeklyLimit),
         BudgetAlertLevel.danger,
       );
     });

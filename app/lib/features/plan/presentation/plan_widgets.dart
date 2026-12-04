@@ -34,6 +34,7 @@ class PlanRow extends ConsumerWidget {
         children: [
           AnimatedContainer(
             duration: AppMotion.short,
+            curve: AppMotion.curve,
             width: 24,
             height: 24,
             decoration: BoxDecoration(

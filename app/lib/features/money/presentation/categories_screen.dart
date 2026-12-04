@@ -199,6 +199,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                         AnimatedRotation(
                           turns: _hiddenOpen ? 0.5 : 0,
                           duration: AppMotion.short,
+                          curve: AppMotion.curve,
                           child: Icon(
                             Icons.expand_more,
                             color: context.colors.muted,
@@ -283,6 +284,7 @@ class _KindTabs extends StatelessWidget {
                   },
                   child: AnimatedContainer(
                     duration: AppMotion.short,
+                    curve: AppMotion.curve,
                     height: 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
@@ -343,7 +345,10 @@ class _CategoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final t = Theme.of(context).textTheme;
-    final budget = snapshot.budgetFor(category.id, toMonthKey(DateTime.now()));
+    final budget = snapshot.budgetFor(
+      category.id,
+      snapshot.periodKeyOf(DateTime.now()),
+    );
     final subs = snapshot.childrenOf(category.id, includeHidden: true);
     final meta = [
       if (subs.isNotEmpty) l.subcategoryCount(subs.length),
@@ -446,6 +451,7 @@ class _CategoryRow extends StatelessWidget {
                   icon: AnimatedRotation(
                     turns: expanded ? 0.5 : 0,
                     duration: AppMotion.short,
+                    curve: AppMotion.curve,
                     child: Icon(Icons.expand_more, color: context.colors.muted),
                   ),
                 ),

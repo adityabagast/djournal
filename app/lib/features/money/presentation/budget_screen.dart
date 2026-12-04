@@ -24,7 +24,8 @@ class BudgetScreen extends ConsumerWidget {
     final l = context.l10n;
     final t = Theme.of(context).textTheme;
     final snap = ref.watch(moneySnapshotProvider).value;
-    final monthKey = toMonthKey(DateTime.now());
+    final now = DateTime.now();
+    final monthKey = snap?.periodKeyOf(now) ?? toMonthKey(now);
 
     return Scaffold(
       appBar: AppBar(
@@ -42,6 +43,20 @@ class BudgetScreen extends ConsumerWidget {
                   l.budgetSubtitle,
                   style: t.bodyMedium?.copyWith(color: context.colors.muted),
                 ),
+                if (!snap.cycle.isCalendar)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.xs),
+                    child: Text(
+                      l.payCycleLine(
+                        cycleRangeLabel(
+                          snap.cycle.startOf(now),
+                          snap.cycle.nextStart(snap.cycle.startOf(now)),
+                          context.localeTag,
+                        ),
+                      ),
+                      style: t.bodySmall?.copyWith(color: context.colors.muted),
+                    ),
+                  ),
                 const SizedBox(height: AppSpace.md),
                 AppCard(
                   padding: const EdgeInsets.symmetric(
@@ -222,7 +237,7 @@ class BudgetRow extends ConsumerWidget {
               const SizedBox(height: AppSpace.sm),
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadius.xs),
-                child: LinearProgressIndicator(
+                child: AnimatedProgressBar(
                   value: hasBudget
                       ? (spent / budget).clamp(0, 1).toDouble()
                       : (spent > 0 ? 1 : 0),

@@ -38,6 +38,18 @@ String toLocalDate(DateTime dt) {
 /// "YYYY-MM"
 String toMonthKey(DateTime dt) => toLocalDate(dt).substring(0, 7);
 
+/// Rentang siklus "25 Nov – 24 Des" dari [start] sampai sehari sebelum
+/// [endExclusive].
+String cycleRangeLabel(DateTime start, DateTime endExclusive, String locale) {
+  final last = DateTime(
+    endExclusive.year,
+    endExclusive.month,
+    endExclusive.day - 1,
+  );
+  final f = DateFormat('d MMM', locale);
+  return '${f.format(start)} – ${f.format(last)}';
+}
+
 DateTime parseLocalDate(String ymd) {
   final p = ymd.split('-').map(int.parse).toList();
   return DateTime(p[0], p[1], p[2]);

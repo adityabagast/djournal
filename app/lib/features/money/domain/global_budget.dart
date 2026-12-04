@@ -6,19 +6,16 @@ enum BudgetAlertLevel {
 
 class GlobalBudget {
   const GlobalBudget({
-    this.dailyLimit = 0,
     this.weeklyLimit = 0,
     this.monthlyLimit = 0,
   });
 
-  final int dailyLimit;
   final int weeklyLimit;
   final int monthlyLimit;
 
-  bool get hasDailyLimit => dailyLimit > 0;
   bool get hasWeeklyLimit => weeklyLimit > 0;
   bool get hasMonthlyLimit => monthlyLimit > 0;
-  bool get hasAnyLimit => hasDailyLimit || hasWeeklyLimit || hasMonthlyLimit;
+  bool get hasAnyLimit => hasWeeklyLimit || hasMonthlyLimit;
 
   static BudgetAlertLevel alertLevelFor(int spent, int limit) {
     if (limit <= 0) return BudgetAlertLevel.safe;

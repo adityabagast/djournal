@@ -3,6 +3,14 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../tokens.dart';
 
+/// Animasi semua bottom sheet: naik lalu mendarat pelan, turun cepat.
+const appSheetAnimation = AnimationStyle(
+  duration: AppMotion.long,
+  reverseDuration: AppMotion.short,
+  curve: AppMotion.enter,
+  reverseCurve: AppMotion.exit,
+);
+
 /// Bottom sheet standar Nyawtat: latar `surface`, sudut atas membulat 24.
 /// Pakai ini daripada `showModalBottomSheet` langsung supaya semua sheet
 /// tampil sama.
@@ -16,6 +24,7 @@ Future<T?> showAppSheet<T>({
     context: context,
     isScrollControlled: isScrollControlled,
     constraints: constraints,
+    sheetAnimationStyle: appSheetAnimation,
     backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),

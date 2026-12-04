@@ -142,6 +142,7 @@ class _PromptScreenState extends State<PromptScreen> {
                       child: AnimatedOpacity(
                         opacity: _shuffling ? 0.45 : 1,
                         duration: AppMotion.short,
+                        curve: AppMotion.curve,
                         child: Text(
                           question,
                           textAlign: TextAlign.center,

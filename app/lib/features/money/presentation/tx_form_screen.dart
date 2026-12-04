@@ -12,6 +12,8 @@ import '../../../core/widgets/common.dart';
 import 'money_widgets.dart';
 import '../../../core/widgets/image_viewer.dart';
 import '../../../core/widgets/mascot.dart';
+import '../domain/amount_expression.dart';
+import 'amount_keypad.dart';
 import 'categories_screen.dart';
 import 'wallet_form_sheet.dart';
 import '../../../core/tokens.dart';
@@ -19,9 +21,19 @@ import '../../../core/tokens.dart';
 /// Form catat / edit transaksi (pengeluaran, pemasukan, atau transfer antar
 /// dompet). [existing] null = transaksi baru.
 class TxFormScreen extends ConsumerStatefulWidget {
-  const TxFormScreen({super.key, this.existing, this.initialDate});
+  const TxFormScreen({
+    super.key,
+    this.existing,
+    this.initialDate,
+    this.initialWalletId,
+    this.initialType,
+  });
 
   final MoneyTx? existing;
+
+  /// Dompet dan jenis awal untuk transaksi baru (mis. dari kartu dompet).
+  final String? initialWalletId;
+  final String? initialType;
 
   /// Tanggal awal untuk transaksi baru (mis. dari kalender Keuangan).
   final DateTime? initialDate;
@@ -30,11 +42,17 @@ class TxFormScreen extends ConsumerStatefulWidget {
     BuildContext context, {
     MoneyTx? existing,
     DateTime? initialDate,
+    String? initialWalletId,
+    String? initialType,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            TxFormScreen(existing: existing, initialDate: initialDate),
+        builder: (_) => TxFormScreen(
+          existing: existing,
+          initialDate: initialDate,
+          initialWalletId: initialWalletId,
+          initialType: initialType,
+        ),
       ),
     );
   }
@@ -44,8 +62,13 @@ class TxFormScreen extends ConsumerStatefulWidget {
 }
 
 class _TxFormScreenState extends ConsumerState<TxFormScreen> {
-  final _amount = TextEditingController();
+  /// Nominal dari keypad kalkulator (bisa berupa hitungan).
+  AmountExpression _expr = const AmountExpression();
+
+  /// Keypad terbuka; transaksi baru langsung membukanya.
+  bool _keypad = false;
   final _note = TextEditingController();
+  final _noteFocus = FocusNode();
   late String _type;
   String? _categoryId;
 
@@ -65,14 +88,19 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
   void initState() {
     super.initState();
     final e = widget.existing;
-    _type = e?.type ?? 'expense';
+    _type = e?.type ?? widget.initialType ?? 'expense';
     _categoryId = e?.categoryId;
-    _walletId = e?.walletId;
+    _walletId = e?.walletId ?? widget.initialWalletId;
     _toWalletId = e?.toWalletId;
     _occurredAt =
         e?.occurredAt.toLocal() ?? widget.initialDate ?? DateTime.now();
+    _keypad = e == null;
+    // Keyboard sistem dan keypad tidak tampil bersamaan.
+    _noteFocus.addListener(() {
+      if (_noteFocus.hasFocus && _keypad) _closeKeypad();
+    });
     if (e != null) {
-      _amount.text = thousands(e.amount);
+      _expr = AmountExpression.of(e.amount);
       _note.text = e.note ?? '';
       ref.read(attachmentRepositoryProvider).getAttachmentForTx(e.id).then((
         att,
@@ -86,8 +114,8 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
 
   @override
   void dispose() {
-    _amount.dispose();
     _note.dispose();
+    _noteFocus.dispose();
     super.dispose();
   }
 
@@ -125,10 +153,32 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
     setState(() => _receiptPath = null);
   }
 
+  void _openKeypad() {
+    FocusScope.of(context).unfocus();
+    setState(() => _keypad = true);
+  }
+
+  /// Tutup keypad; hitungan diringkas jadi hasilnya kalau sah.
+  void _closeKeypad() {
+    if (_expr.isNegative || _expr.isTooLarge) return;
+    setState(() {
+      _expr = _expr.collapse();
+      _keypad = false;
+    });
+  }
+
+  void _pressKey(String key) => setState(() {
+    _expr = _expr.press(key);
+    _showAmountError = false;
+  });
+
   Future<void> _save(MoneySnapshot snap, List<Wallet> wallets) async {
-    final amount = parseAmount(_amount.text);
+    final amount = _expr.amount;
     if (amount <= 0) {
-      setState(() => _showAmountError = true);
+      setState(() {
+        _showAmountError = true;
+        _keypad = true;
+      });
       return;
     }
     setState(() => _saving = true);
@@ -175,7 +225,7 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
   bool _exceedsBudget(String categoryId, int amount) {
     final snap = ref.read(moneySnapshotProvider).value;
     if (_type != 'expense' || snap == null) return false;
-    final month = toMonthKey(_occurredAt);
+    final month = snap.periodKeyOf(_occurredAt);
     final rootId = snap.rootIdOf(categoryId);
     final budget = snap.budgetFor(rootId, month);
     if (budget <= 0) return false;
@@ -186,7 +236,7 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
             old.type == 'expense' &&
             old.categoryId != null &&
             snap.rootIdOf(old.categoryId!) == rootId &&
-            old.localDate.startsWith(month)
+            snap.periodKeyOf(parseLocalDate(old.localDate)) == month
         ? old.amount
         : 0;
     return snap.spentIn(rootId, month) - oldAmount + amount > budget;
@@ -351,72 +401,17 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
             ),
           ),
           const SizedBox(height: AppSpace.xl),
-          label(l.amount),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                'Rp',
-                style: t.headlineSmall?.copyWith(
-                  color: context.colors.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: AppSpace.sm),
-              Expanded(
-                child: TextField(
-                  controller: _amount,
-                  autofocus: !_isEdit,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [ThousandsInputFormatter()],
-                  // Rebuild tiap ketikan: peringatan saldo transfer ikut nominal.
-                  onChanged: (_) => setState(() => _showAmountError = false),
-                  style: t.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 34,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: '0',
-                    filled: false,
-                    contentPadding: const EdgeInsets.only(bottom: AppSpace.sm),
-                    border: UnderlineInputBorder(
-                      borderSide: BorderSide(
-                        color: _showAmountError
-                            ? context.colors.expense
-                            : context.colors.primary,
-                        width: 2,
-                      ),
-                    ),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(
-                        color: _showAmountError
-                            ? context.colors.expense
-                            : context.colors.line,
-                        width: 2,
-                      ),
-                    ),
-                    focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(
-                        color: _showAmountError
-                            ? context.colors.expense
-                            : context.colors.primary,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          AmountDisplay(
+            expression: _expr,
+            active: _keypad,
+            showError: _showAmountError,
+            color: switch (_type) {
+              'expense' => context.colors.expense,
+              'income' => context.colors.income,
+              _ => null,
+            },
+            onTap: _openKeypad,
           ),
-          if (_showAmountError)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.xs),
-              child: Text(
-                l.amountRequired,
-                style: t.bodySmall?.copyWith(color: context.colors.expense),
-              ),
-            ),
           const SizedBox(height: AppSpace.xl),
           if (isTransfer)
             _TransferWallets(
@@ -424,7 +419,7 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
               fromId: _walletId,
               toId: _toWalletId,
               balanceOf: (id) => _balanceExcludingThis(snap, id),
-              amount: parseAmount(_amount.text),
+              amount: _expr.amount,
               label: label,
               hideAmounts: hideAmounts,
               onFrom: (id) => setState(() {
@@ -535,6 +530,7 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
           const SizedBox(height: AppSpace.sm),
           TextField(
             controller: _note,
+            focusNode: _noteFocus,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               hintText: isTransfer ? l.transferNoteHint : l.noteHint,
@@ -550,7 +546,18 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: Container(
+      // Keypad dan tombol simpan bergantian dengan geser + fade; tinggi bilah
+      // ikut beranimasi supaya isi form tidak melompat.
+      bottomNavigationBar: _BottomBarSwitcher(
+        child: _keypad
+            ? AmountKeypad(
+                key: const ValueKey('keypad'),
+                expression: _expr,
+                onKey: _pressKey,
+                onDone: _closeKeypad,
+              )
+            : Container(
+        key: const ValueKey('save'),
         padding: EdgeInsets.fromLTRB(
           20,
           12,
@@ -574,6 +581,52 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
             style: const TextStyle(fontSize: AppFontSize.title, fontWeight: FontWeight.w700),
           ),
         ),
+      ),
+      ),
+    );
+  }
+}
+
+/// Bilah bawah yang berganti isi (keypad ⇄ tombol simpan) dengan halus.
+class _BottomBarSwitcher extends StatelessWidget {
+  const _BottomBarSwitcher({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSize(
+      duration: still ? Duration.zero : AppMotion.medium,
+      curve: AppMotion.curve,
+      alignment: Alignment.bottomCenter,
+      child: AnimatedSwitcher(
+        duration: still ? Duration.zero : AppMotion.medium,
+        reverseDuration: still ? Duration.zero : AppMotion.short,
+        switchInCurve: AppMotion.enter,
+        switchOutCurve: AppMotion.exit,
+        // Isi lama tidak ikut menentukan tinggi; ia turun di belakang yang
+        // baru sementara AnimatedSize menyesuaikan tinggi.
+        layoutBuilder: (current, previous) => Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.bottomCenter,
+          children: [
+            for (final p in previous)
+              Positioned(left: 0, right: 0, bottom: 0, child: p),
+            ?current,
+          ],
+        ),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 0.25),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: child,
       ),
     );
   }
@@ -602,6 +655,7 @@ class _Segment extends StatelessWidget {
         },
         child: AnimatedContainer(
           duration: AppMotion.short,
+          curve: AppMotion.curve,
           height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(

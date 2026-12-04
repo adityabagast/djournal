@@ -4,10 +4,25 @@ import '../../../core/database/app_database.dart';
 import '../domain/money_snapshot.dart';
 import '../../../core/database/database_providers.dart';
 import '../data/money_repository.dart';
+import '../data/wallet_card_repository.dart';
+import '../domain/pay_cycle.dart';
+import '../domain/wallet_cover.dart';
+import 'global_budget_providers.dart';
 
 final moneyRepositoryProvider = Provider(
   (ref) => MoneyRepository(ref.watch(databaseProvider)),
 );
+
+final walletCardRepositoryProvider = Provider(
+  (ref) => WalletCardRepository(ref.watch(settingsRepositoryProvider)),
+);
+
+/// Pengaturan kartu dompet lokal (foto, samaran, sembunyikan saldo).
+final walletCardLookProvider =
+    StreamProvider.family<WalletCardLook, String>(
+      (ref, walletId) =>
+          ref.watch(walletCardRepositoryProvider).watchLook(walletId),
+    );
 
 final walletsProvider = StreamProvider(
   (ref) => ref.watch(moneyRepositoryProvider).watchWallets(),
@@ -28,6 +43,7 @@ final budgetsProvider = StreamProvider(
 /// Gabungan dompet + kategori + transaksi + budget. Ter-update otomatis
 /// setiap ada perubahan di database.
 final moneySnapshotProvider = Provider<AsyncValue<MoneySnapshot>>((ref) {
+  final payday = ref.watch(paydayProvider).value ?? 1;
   final parts = [
     ref.watch(walletsProvider),
     ref.watch(categoriesProvider),
@@ -50,7 +66,7 @@ final moneySnapshotProvider = Provider<AsyncValue<MoneySnapshot>>((ref) {
       categories: categories,
       transactions: txs,
       budgets: budgets,
+      cycle: PayCycle(payday),
     ),
   );
 });
-

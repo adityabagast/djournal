@@ -290,6 +290,96 @@ abstract class AppLocalizations {
   /// **'Isi nominal dulu ya.'**
   String get amountRequired;
 
+  /// No description provided for @amountNegative.
+  ///
+  /// In id, this message translates to:
+  /// **'Hasil tidak boleh minus'**
+  String get amountNegative;
+
+  /// No description provided for @amountTooLarge.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal terlalu besar'**
+  String get amountTooLarge;
+
+  /// No description provided for @amountTypeHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketik nominal'**
+  String get amountTypeHint;
+
+  /// No description provided for @amountFieldLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal {amount} rupiah, ketuk untuk mengubah'**
+  String amountFieldLabel(String amount);
+
+  /// No description provided for @keypadLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Keypad nominal'**
+  String get keypadLabel;
+
+  /// No description provided for @keypadHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Bisa hitung: + − × ÷'**
+  String get keypadHint;
+
+  /// No description provided for @keypadDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai'**
+  String get keypadDone;
+
+  /// No description provided for @keyPlus.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah'**
+  String get keyPlus;
+
+  /// No description provided for @keyMinus.
+  ///
+  /// In id, this message translates to:
+  /// **'Kurang'**
+  String get keyMinus;
+
+  /// No description provided for @keyTimes.
+  ///
+  /// In id, this message translates to:
+  /// **'Kali'**
+  String get keyTimes;
+
+  /// No description provided for @keyDivide.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagi'**
+  String get keyDivide;
+
+  /// No description provided for @keyEquals.
+  ///
+  /// In id, this message translates to:
+  /// **'Sama dengan'**
+  String get keyEquals;
+
+  /// No description provided for @keyDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus satu'**
+  String get keyDelete;
+
+  /// No description provided for @keyClear.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus semua'**
+  String get keyClear;
+
+  /// No description provided for @keyTripleZero.
+  ///
+  /// In id, this message translates to:
+  /// **'Tiga nol'**
+  String get keyTripleZero;
+
   /// No description provided for @category.
   ///
   /// In id, this message translates to:
@@ -1357,6 +1447,12 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Sembunyikan nominal'**
   String get hideAmounts;
+
+  /// No description provided for @showAmounts.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilkan nominal'**
+  String get showAmounts;
 
   /// No description provided for @hideAmountsSub.
   ///
@@ -5239,6 +5335,570 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Buat dompet dulu di Keuangan untuk mencatat transaksi.'**
   String get noteNoWallet;
+
+  /// No description provided for @payCycleLine.
+  ///
+  /// In id, this message translates to:
+  /// **'Siklus gajian {range}'**
+  String payCycleLine(String range);
+
+  /// No description provided for @allowanceTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Jatah aman hari ini'**
+  String get allowanceTitle;
+
+  /// No description provided for @allowanceSet.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur'**
+  String get allowanceSet;
+
+  /// No description provided for @allowanceSafe.
+  ///
+  /// In id, this message translates to:
+  /// **'Aman'**
+  String get allowanceSafe;
+
+  /// No description provided for @allowanceNear.
+  ///
+  /// In id, this message translates to:
+  /// **'Hampir habis'**
+  String get allowanceNear;
+
+  /// No description provided for @allowanceOver.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat jatah'**
+  String get allowanceOver;
+
+  /// No description provided for @allowanceSpentToday.
+  ///
+  /// In id, this message translates to:
+  /// **'Terpakai hari ini {amount}'**
+  String allowanceSpentToday(String amount);
+
+  /// No description provided for @allowanceLeft.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa jatah hari ini {left}. Kalau tidak dipakai, jatah besok jadi {tomorrow}.'**
+  String allowanceLeft(String left, String tomorrow);
+
+  /// No description provided for @allowanceOverLine.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat {amount} dari jatah. Jatah besok turun jadi {tomorrow}.'**
+  String allowanceOverLine(String amount, String tomorrow);
+
+  /// No description provided for @allowanceLastDay.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa jatah hari ini {left}. Besok gajian, siklus baru dimulai.'**
+  String allowanceLastDay(String left);
+
+  /// No description provided for @allowanceLastDayOver.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat {amount} dari jatah. Besok gajian, siklus baru dimulai.'**
+  String allowanceLastDayOver(String amount);
+
+  /// No description provided for @allowanceRemaining.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa target {amount} untuk {days} hari sampai gajian {date}.'**
+  String allowanceRemaining(String amount, int days, String date);
+
+  /// No description provided for @allowanceTrack.
+  ///
+  /// In id, this message translates to:
+  /// **'Terpakai {pct} persen dari jatah hari ini'**
+  String allowanceTrack(int pct);
+
+  /// No description provided for @allowanceEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur target per siklus gajian untuk melihat berapa yang aman dibelanjakan tiap hari.'**
+  String get allowanceEmpty;
+
+  /// No description provided for @budgetTargetTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Target budget'**
+  String get budgetTargetTitle;
+
+  /// No description provided for @periodWeekly.
+  ///
+  /// In id, this message translates to:
+  /// **'Mingguan'**
+  String get periodWeekly;
+
+  /// No description provided for @periodMonthly.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulanan'**
+  String get periodMonthly;
+
+  /// No description provided for @budgetOfTarget.
+  ///
+  /// In id, this message translates to:
+  /// **'dari {amount}'**
+  String budgetOfTarget(String amount);
+
+  /// No description provided for @budgetNoTarget.
+  ///
+  /// In id, this message translates to:
+  /// **'belum ada target'**
+  String get budgetNoTarget;
+
+  /// No description provided for @budgetLeftLine.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa: {amount}'**
+  String budgetLeftLine(String amount);
+
+  /// No description provided for @budgetOverLine.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat target {amount}'**
+  String budgetOverLine(String amount);
+
+  /// No description provided for @budgetNear.
+  ///
+  /// In id, this message translates to:
+  /// **'Mendekati batas'**
+  String get budgetNear;
+
+  /// No description provided for @budgetExceeded.
+  ///
+  /// In id, this message translates to:
+  /// **'Target terlampaui'**
+  String get budgetExceeded;
+
+  /// No description provided for @budgetSetHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk \"Atur\" untuk menetapkan target.'**
+  String get budgetSetHint;
+
+  /// No description provided for @budgetSheetSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Target bulanan dan jatah aman per hari mengikuti siklus gajian.'**
+  String get budgetSheetSub;
+
+  /// No description provided for @targetWeekly.
+  ///
+  /// In id, this message translates to:
+  /// **'Target mingguan'**
+  String get targetWeekly;
+
+  /// No description provided for @targetMonthly.
+  ///
+  /// In id, this message translates to:
+  /// **'Target bulanan (per siklus gajian)'**
+  String get targetMonthly;
+
+  /// No description provided for @payday.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal gajian'**
+  String get payday;
+
+  /// No description provided for @paydayEarlier.
+  ///
+  /// In id, this message translates to:
+  /// **'Kurangi tanggal gajian'**
+  String get paydayEarlier;
+
+  /// No description provided for @paydayLater.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah tanggal gajian'**
+  String get paydayLater;
+
+  /// No description provided for @paydayThisCycle.
+  ///
+  /// In id, this message translates to:
+  /// **'Siklus ini'**
+  String get paydayThisCycle;
+
+  /// No description provided for @paydayNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal 1 = bulan kalender. Kalau tanggalnya tidak ada di bulan itu, dipakai hari terakhir bulan.'**
+  String get paydayNote;
+
+  /// No description provided for @splitHelper.
+  ///
+  /// In id, this message translates to:
+  /// **'Bantu hitung 50/30/20'**
+  String get splitHelper;
+
+  /// No description provided for @splitHelperSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Dari gaji bersih per bulan'**
+  String get splitHelperSub;
+
+  /// No description provided for @salary.
+  ///
+  /// In id, this message translates to:
+  /// **'Gaji bersih'**
+  String get salary;
+
+  /// No description provided for @splitNeeds.
+  ///
+  /// In id, this message translates to:
+  /// **'Kebutuhan 50%'**
+  String get splitNeeds;
+
+  /// No description provided for @splitWants.
+  ///
+  /// In id, this message translates to:
+  /// **'Keinginan 30%'**
+  String get splitWants;
+
+  /// No description provided for @splitSave.
+  ///
+  /// In id, this message translates to:
+  /// **'Tabungan 20% (tidak dibelanjakan)'**
+  String get splitSave;
+
+  /// No description provided for @splitUse.
+  ///
+  /// In id, this message translates to:
+  /// **'Pakai {amount} sebagai target bulanan'**
+  String splitUse(String amount);
+
+  /// No description provided for @cardBalanceLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo'**
+  String get cardBalanceLabel;
+
+  /// No description provided for @cardTapHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk kartu untuk melihat aktivitasnya'**
+  String get cardTapHint;
+
+  /// No description provided for @walletManageOrder.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur urutan & arsip'**
+  String get walletManageOrder;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua'**
+  String get seeAll;
+
+  /// No description provided for @walletActivity.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktivitas {name}'**
+  String walletActivity(String name);
+
+  /// No description provided for @walletOpenActivity.
+  ///
+  /// In id, this message translates to:
+  /// **'Buka aktivitas {name}'**
+  String walletOpenActivity(String name);
+
+  /// No description provided for @walletCloseActivity.
+  ///
+  /// In id, this message translates to:
+  /// **'Tutup aktivitas {name}'**
+  String walletCloseActivity(String name);
+
+  /// No description provided for @walletActLook.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilan'**
+  String get walletActLook;
+
+  /// No description provided for @walletRecentTx.
+  ///
+  /// In id, this message translates to:
+  /// **'TRANSAKSI TERAKHIR'**
+  String get walletRecentTx;
+
+  /// No description provided for @walletNoTx.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada transaksi di dompet ini.'**
+  String get walletNoTx;
+
+  /// No description provided for @coverTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilan kartu'**
+  String get coverTitle;
+
+  /// No description provided for @coverWalletLine.
+  ///
+  /// In id, this message translates to:
+  /// **'Dompet {name}'**
+  String coverWalletLine(String name);
+
+  /// No description provided for @coverStyle.
+  ///
+  /// In id, this message translates to:
+  /// **'Gaya kartu'**
+  String get coverStyle;
+
+  /// No description provided for @coverColor.
+  ///
+  /// In id, this message translates to:
+  /// **'Warna'**
+  String get coverColor;
+
+  /// No description provided for @coverGradient.
+  ///
+  /// In id, this message translates to:
+  /// **'Gradien'**
+  String get coverGradient;
+
+  /// No description provided for @coverImage.
+  ///
+  /// In id, this message translates to:
+  /// **'Gambar'**
+  String get coverImage;
+
+  /// No description provided for @coverPickPhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Pakai foto kartu sendiri'**
+  String get coverPickPhoto;
+
+  /// No description provided for @coverReplacePhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti foto kartu'**
+  String get coverReplacePhoto;
+
+  /// No description provided for @coverOrSample.
+  ///
+  /// In id, this message translates to:
+  /// **'Atau pakai contoh:'**
+  String get coverOrSample;
+
+  /// No description provided for @coverAdjust.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesuaikan foto'**
+  String get coverAdjust;
+
+  /// No description provided for @coverZoom.
+  ///
+  /// In id, this message translates to:
+  /// **'Perbesar'**
+  String get coverZoom;
+
+  /// No description provided for @coverPosition.
+  ///
+  /// In id, this message translates to:
+  /// **'Geser atas–bawah'**
+  String get coverPosition;
+
+  /// No description provided for @coverRemovePhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus foto'**
+  String get coverRemovePhoto;
+
+  /// No description provided for @coverTextTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Teks di atas kartu'**
+  String get coverTextTitle;
+
+  /// No description provided for @coverTextFull.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama + saldo'**
+  String get coverTextFull;
+
+  /// No description provided for @coverTextBalance.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo saja'**
+  String get coverTextBalance;
+
+  /// No description provided for @coverTextNone.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanpa teks'**
+  String get coverTextNone;
+
+  /// No description provided for @coverTextHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pakai \"Saldo saja\" kalau foto kartu sudah memuat logo bank.'**
+  String get coverTextHint;
+
+  /// No description provided for @coverBlur.
+  ///
+  /// In id, this message translates to:
+  /// **'Samarkan nomor kartu'**
+  String get coverBlur;
+
+  /// No description provided for @coverBlurSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Tutup baris nomor dengan efek buram'**
+  String get coverBlurSub;
+
+  /// No description provided for @coverBlurPos.
+  ///
+  /// In id, this message translates to:
+  /// **'Posisi samaran'**
+  String get coverBlurPos;
+
+  /// No description provided for @coverHideBalance.
+  ///
+  /// In id, this message translates to:
+  /// **'Sembunyikan saldo di kartu'**
+  String get coverHideBalance;
+
+  /// No description provided for @coverHideBalanceSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo diganti titik di kartu ini'**
+  String get coverHideBalanceSub;
+
+  /// No description provided for @coverPrivacy.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto bagian depan kartu saja, jangan bagian belakang (ada CVV). Samarkan nomor kartu. Foto disimpan di HP ini saja, tidak ikut sinkron atau backup.'**
+  String get coverPrivacy;
+
+  /// No description provided for @coverPreview.
+  ///
+  /// In id, this message translates to:
+  /// **'Pratinjau kartu {name}'**
+  String coverPreview(String name);
+
+  /// No description provided for @presetHijau.
+  ///
+  /// In id, this message translates to:
+  /// **'Hijau'**
+  String get presetHijau;
+
+  /// No description provided for @presetBiru.
+  ///
+  /// In id, this message translates to:
+  /// **'Biru'**
+  String get presetBiru;
+
+  /// No description provided for @presetUngu.
+  ///
+  /// In id, this message translates to:
+  /// **'Ungu'**
+  String get presetUngu;
+
+  /// No description provided for @presetMerah.
+  ///
+  /// In id, this message translates to:
+  /// **'Merah'**
+  String get presetMerah;
+
+  /// No description provided for @presetCokelat.
+  ///
+  /// In id, this message translates to:
+  /// **'Cokelat'**
+  String get presetCokelat;
+
+  /// No description provided for @presetArang.
+  ///
+  /// In id, this message translates to:
+  /// **'Arang'**
+  String get presetArang;
+
+  /// No description provided for @presetTeal.
+  ///
+  /// In id, this message translates to:
+  /// **'Teal'**
+  String get presetTeal;
+
+  /// No description provided for @presetZaitun.
+  ///
+  /// In id, this message translates to:
+  /// **'Zaitun'**
+  String get presetZaitun;
+
+  /// No description provided for @presetHutan.
+  ///
+  /// In id, this message translates to:
+  /// **'Hutan'**
+  String get presetHutan;
+
+  /// No description provided for @presetLaut.
+  ///
+  /// In id, this message translates to:
+  /// **'Laut'**
+  String get presetLaut;
+
+  /// No description provided for @presetBara.
+  ///
+  /// In id, this message translates to:
+  /// **'Bara'**
+  String get presetBara;
+
+  /// No description provided for @presetAnggur.
+  ///
+  /// In id, this message translates to:
+  /// **'Anggur'**
+  String get presetAnggur;
+
+  /// No description provided for @presetMalam.
+  ///
+  /// In id, this message translates to:
+  /// **'Malam'**
+  String get presetMalam;
+
+  /// No description provided for @presetMawar.
+  ///
+  /// In id, this message translates to:
+  /// **'Mawar'**
+  String get presetMawar;
+
+  /// No description provided for @presetKopi.
+  ///
+  /// In id, this message translates to:
+  /// **'Kopi'**
+  String get presetKopi;
+
+  /// No description provided for @presetLumut.
+  ///
+  /// In id, this message translates to:
+  /// **'Lumut'**
+  String get presetLumut;
+
+  /// No description provided for @presetKartu.
+  ///
+  /// In id, this message translates to:
+  /// **'Kartu'**
+  String get presetKartu;
+
+  /// No description provided for @presetOmbak.
+  ///
+  /// In id, this message translates to:
+  /// **'Ombak'**
+  String get presetOmbak;
+
+  /// No description provided for @presetBatik.
+  ///
+  /// In id, this message translates to:
+  /// **'Batik'**
+  String get presetBatik;
+
+  /// No description provided for @presetSenja.
+  ///
+  /// In id, this message translates to:
+  /// **'Senja'**
+  String get presetSenja;
 }
 
 class _AppLocalizationsDelegate

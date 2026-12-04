@@ -1,4 +1,5 @@
 import '../../../core/database/app_database.dart';
+import 'pay_cycle.dart';
 
 /// Semua data keuangan dalam satu objek domain, plus perhitungan turunannya.
 /// Saldo tidak pernah disimpan: selalu dihitung dari transaksi
@@ -11,6 +12,7 @@ class MoneySnapshot {
     required List<Category> categories,
     required this.transactions,
     this.budgets = const [],
+    this.cycle = const PayCycle(),
   }) : wallets = wallets.where((w) => !w.isArchived).toList(),
        archivedWallets = wallets.where((w) => w.isArchived).toList(),
        categories = _roots(categories).where((c) => !c.isArchived).toList(),
@@ -77,6 +79,10 @@ class MoneySnapshot {
 
   final List<Budget> budgets;
 
+  /// Siklus gajian untuk budget, target bulanan, dan laporan bulanan.
+  /// Kalender keuangan tetap memakai bulan kalender ([inMonth]).
+  final PayCycle cycle;
+
   /// Terbaru dulu.
   final List<MoneyTx> transactions;
 
@@ -105,13 +111,27 @@ class MoneySnapshot {
   Iterable<MoneyTx> onDate(String localDate) =>
       transactions.where((t) => t.localDate == localDate);
 
+  /// Transaksi di bulan kalender [monthKey].
   Iterable<MoneyTx> inMonth(String monthKey) =>
       transactions.where((t) => t.localDate.startsWith(monthKey));
+
+  /// Kunci siklus gajian (`YYYY-MM`) untuk [date].
+  String periodKeyOf(DateTime date) => cycle.keyOf(date);
+
+  /// Transaksi di siklus gajian [periodKey]; sama dengan [inMonth] kalau
+  /// gajian tanggal 1.
+  Iterable<MoneyTx> inPeriod(String periodKey) {
+    if (cycle.isCalendar) return inMonth(periodKey);
+    final (from, to) = cycle.localRangeOf(periodKey);
+    return transactions.where(
+      (t) => t.localDate.compareTo(from) >= 0 && t.localDate.compareTo(to) < 0,
+    );
+  }
 
   static int sumOf(Iterable<MoneyTx> txs, String type) =>
       txs.where((t) => t.type == type).fold(0, (s, t) => s + t.amount);
 
-  /// Budget yang berlaku untuk [monthKey] = baris dengan start_month
+  /// Budget yang berlaku untuk siklus [monthKey] = baris dengan start_month
   /// terbesar yang ≤ bulan itu (docs/data-model.md §4.4). 0 = tanpa budget.
   int budgetFor(String categoryId, String monthKey) {
     Budget? best;
@@ -128,8 +148,8 @@ class MoneySnapshot {
       .where((c) => c.kind == 'expense')
       .fold(0, (sum, c) => sum + budgetFor(c.id, monthKey));
 
-  /// Pengeluaran [categoryId] di bulan itu, termasuk subkategorinya.
-  int spentIn(String categoryId, String monthKey) => inMonth(monthKey)
+  /// Pengeluaran [categoryId] di siklus itu, termasuk subkategorinya.
+  int spentIn(String categoryId, String monthKey) => inPeriod(monthKey)
       .where(
         (t) =>
             t.type == 'expense' &&
@@ -143,7 +163,7 @@ class MoneySnapshot {
   /// induknya), terbesar dulu.
   List<(Category, int)> expenseByCategory(String monthKey) {
     final totals = <String, int>{};
-    for (final t in inMonth(monthKey)) {
+    for (final t in inPeriod(monthKey)) {
       if (t.type != 'expense' || t.categoryId == null) continue;
       final id = rootIdOf(t.categoryId!);
       totals[id] = (totals[id] ?? 0) + t.amount;

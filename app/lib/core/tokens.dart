@@ -7,6 +7,8 @@
 /// Warna ada di [AppPalette] (`theme.dart`), bukan di sini.
 library;
 
+import 'package:flutter/animation.dart';
+
 /// Jarak: padding, margin, dan celah `SizedBox`. Kelipatan 4 (kecuali [xxs]).
 abstract final class AppSpace {
   /// Garis rambut: jarak judul–subjudul yang sangat rapat.
@@ -59,11 +61,26 @@ abstract final class AppFontSize {
 /// Durasi animasi.
 abstract final class AppMotion {
   /// Transisi kecil: ganti state, fade, warna.
-  static const short = Duration(milliseconds: 150);
+  static const short = Duration(milliseconds: 200);
 
   /// Pindah halaman di dalam kartu (geser).
-  static const page = Duration(milliseconds: 250);
+  static const page = Duration(milliseconds: 300);
+
+  /// Panel yang muncul/hilang (keypad, bilah bawah).
+  static const medium = Duration(milliseconds: 350);
+
+  /// Bottom sheet dan isi yang terisi (bar progres).
+  static const long = Duration(milliseconds: 450);
 
   /// Umpan balik instan.
   static const instant = Duration(milliseconds: 100);
+
+  /// Kurva bawaan: cepat di awal, berhenti pelan (Material 3 standard).
+  static const curve = Cubic(0.2, 0, 0, 1);
+
+  /// Elemen masuk layar (Material 3 emphasized decelerate).
+  static const enter = Cubic(0.05, 0.7, 0.1, 1);
+
+  /// Elemen keluar layar (Material 3 emphasized accelerate).
+  static const exit = Cubic(0.3, 0, 0.8, 0.15);
 }

@@ -190,7 +190,8 @@ class _ExpenseDonutChartState extends State<ExpenseDonutChart> {
               },
               borderRadius: BorderRadius.circular(AppRadius.md),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: AppMotion.short,
+                curve: AppMotion.curve,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
                 decoration: BoxDecoration(
                   color: isSelected
@@ -248,7 +249,7 @@ class _ExpenseDonutChartState extends State<ExpenseDonutChart> {
                               Expanded(
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(AppRadius.xs),
-                                  child: LinearProgressIndicator(
+                                  child: AnimatedProgressBar(
                                     value: (item.percentage / 100.0).clamp(0.0, 1.0),
                                     minHeight: 4,
                                     backgroundColor: context.colors.divider,
@@ -398,17 +399,24 @@ class _DonutPainter extends CustomPainter {
   }
 }
 
-/// Bar chart tren pengeluaran mingguan dalam satu bulan.
+/// Bar chart tren pengeluaran mingguan dalam satu siklus (bulan kalender
+/// atau siklus gajian): minggu ke-1 dimulai di [start].
 class WeeklyBarChart extends StatelessWidget {
   const WeeklyBarChart({
     super.key,
     required this.monthTransactions,
-    required this.month,
+    required this.start,
+    required this.end,
     required this.hideAmounts,
   });
 
   final List<MoneyTx> monthTransactions;
-  final DateTime month;
+
+  /// Hari pertama siklus.
+  final DateTime start;
+
+  /// Hari pertama siklus berikutnya (eksklusif).
+  final DateTime end;
   final bool hideAmounts;
 
   @override
@@ -416,23 +424,29 @@ class WeeklyBarChart extends StatelessWidget {
     final l = context.l10n;
     final t = Theme.of(context).textTheme;
 
-    // Hitung jumlah hari dalam bulan ini
-    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    // Selisih hari dari komponen tanggal (aman dari jam musim panas).
+    int dayIndex(DateTime d) => DateTime.utc(d.year, d.month, d.day)
+        .difference(DateTime.utc(start.year, start.month, start.day))
+        .inDays;
+    final days = dayIndex(end);
 
-    // Bagi bulan ke dalam 4 atau 5 minggu (7 hari per minggu)
+    // Bagi siklus ke dalam 4 atau 5 minggu (7 hari per minggu); indeks hari
+    // mulai 0.
     final weekRanges = <(int start, int end)>[
-      (1, 7),
-      (8, 14),
-      (15, 21),
-      (22, 28),
-      if (daysInMonth > 28) (29, daysInMonth),
+      (0, 6),
+      (7, 13),
+      (14, 20),
+      (21, 27),
+      if (days > 28) (28, days - 1),
     ];
+    String dayLabel(int i) =>
+        '${DateTime(start.year, start.month, start.day + i).day}';
 
     final weekExpenses = List<int>.filled(weekRanges.length, 0);
 
     for (final tx in monthTransactions) {
       if (tx.type != 'expense') continue;
-      final day = parseLocalDate(tx.localDate).day;
+      final day = dayIndex(parseLocalDate(tx.localDate));
       for (var i = 0; i < weekRanges.length; i++) {
         final (start, end) = weekRanges[i];
         if (day >= start && day <= end) {
@@ -466,7 +480,8 @@ class WeeklyBarChart extends StatelessWidget {
                 Expanded(
                   child: _WeekBar(
                     weekNumber: i + 1,
-                    range: '${weekRanges[i].$1}–${weekRanges[i].$2}',
+                    range:
+                        '${dayLabel(weekRanges[i].$1)}–${dayLabel(weekRanges[i].$2)}',
                     spent: weekExpenses[i],
                     maxSpent: maxSpent,
                     isHighest: weekExpenses[i] == maxSpent && maxSpent > 0,

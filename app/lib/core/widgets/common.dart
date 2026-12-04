@@ -63,6 +63,41 @@ class FitText extends StatelessWidget {
   );
 }
 
+/// [LinearProgressIndicator] yang terisi dari 0 saat muncul dan bergeser
+/// halus saat nilainya berubah (budget, jatah, impian).
+class AnimatedProgressBar extends StatelessWidget {
+  const AnimatedProgressBar({
+    super.key,
+    required this.value,
+    this.minHeight,
+    this.backgroundColor,
+    this.color,
+    this.valueColor,
+  });
+
+  final double value;
+  final double? minHeight;
+  final Color? backgroundColor;
+  final Color? color;
+  final Animation<Color?>? valueColor;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: value),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppMotion.long,
+    curve: AppMotion.curve,
+    builder: (context, v, _) => LinearProgressIndicator(
+      value: v,
+      minHeight: minHeight,
+      backgroundColor: backgroundColor,
+      color: color,
+      valueColor: valueColor,
+    ),
+  );
+}
+
 /// Judul besar di atas layar tab: tanggal/bulan kecil + judul.
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/common.dart';
 import '../../data/voice_recorder_service.dart';
 import '../../../../core/tokens.dart';
@@ -24,6 +25,7 @@ class VoiceRecordSheet extends StatefulWidget {
   }) {
     return showModalBottomSheet<VoiceRecordingResult>(
       context: context,
+      sheetAnimationStyle: appSheetAnimation,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => VoiceRecordSheet(initialMode: initialMode),
@@ -468,6 +470,7 @@ class _ModeButton extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: AppMotion.short,
+          curve: AppMotion.curve,
           padding: const EdgeInsets.symmetric(vertical: AppSpace.sm, horizontal: AppSpace.xs),
           decoration: BoxDecoration(
             color: selected ? colors.surface : Colors.transparent,

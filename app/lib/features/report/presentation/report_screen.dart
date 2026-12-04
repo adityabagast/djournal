@@ -6,6 +6,7 @@ import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../domain/insights.dart';
 import '../../money/domain/money_snapshot.dart';
+import '../../money/domain/pay_cycle.dart';
 import '../../../providers.dart';
 import '../../../core/widgets/common.dart';
 import '../../money/presentation/money_widgets.dart';
@@ -23,35 +24,21 @@ class ReportScreen extends ConsumerStatefulWidget {
 }
 
 class _ReportScreenState extends ConsumerState<ReportScreen> {
-  late DateTime _selectedMonth;
+  /// Siklus yang dipilih (bulan label siklus gajian); null = siklus berjalan.
+  DateTime? _picked;
   int _chartViewIndex = 0; // 0: Kategori, 1: Mingguan
   String? _selectedCategoryId;
 
-  @override
-  void initState() {
-    super.initState();
-    final now = DateTime.now();
-    _selectedMonth = DateTime(now.year, now.month);
-  }
-
-  void _prevMonth() {
+  void _shiftMonth(DateTime current, int delta) {
     setState(() {
-      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1);
-      _selectedCategoryId = null;
-    });
-  }
-
-  void _nextMonth() {
-    setState(() {
-      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1);
+      _picked = DateTime(current.year, current.month + delta);
       _selectedCategoryId = null;
     });
   }
 
   void _jumpToThisMonth() {
-    final now = DateTime.now();
     setState(() {
-      _selectedMonth = DateTime(now.year, now.month);
+      _picked = null;
       _selectedCategoryId = null;
     });
   }
@@ -64,15 +51,20 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final entries = ref.watch(journalEntriesProvider).value ?? const [];
     final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
     final now = DateTime.now();
+    final cycle = PayCycle(ref.watch(paydayProvider).value ?? 1);
+    final current = parseLocalDate('${cycle.keyOf(now)}-01');
+    final selectedMonth = _picked ?? current;
     final isCurrentMonth =
-        _selectedMonth.year == now.year && _selectedMonth.month == now.month;
-    final monthKey = toMonthKey(_selectedMonth);
+        selectedMonth.year == current.year &&
+        selectedMonth.month == current.month;
+    final monthKey = toMonthKey(selectedMonth);
+    final (cycleStart, cycleEnd) = cycle.rangeOf(monthKey);
 
     return snapAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('$e')),
       data: (snap) {
-        final month = snap.inMonth(monthKey).toList();
+        final month = snap.inPeriod(monthKey).toList();
         final monthIn = MoneySnapshot.sumOf(month, 'income');
         final monthOut = MoneySnapshot.sumOf(month, 'expense');
         final net = monthIn - monthOut;
@@ -141,8 +133,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         ];
 
         final header = ScreenHeader(
-          overline:
-              DateFormat('MMMM y', context.localeTag).format(_selectedMonth),
+          overline: cycle.isCalendar
+              ? DateFormat('MMMM y', context.localeTag).format(selectedMonth)
+              : '${DateFormat('MMMM y', context.localeTag).format(selectedMonth)}'
+                    ' · ${cycleRangeLabel(cycleStart, cycleEnd, context.localeTag)}',
           title: l.navReport,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -170,13 +164,15 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 icon: const Icon(Icons.chevron_left),
                 tooltip: l.prevMonth,
                 visualDensity: VisualDensity.compact,
-                onPressed: _prevMonth,
+                onPressed: () => _shiftMonth(selectedMonth, -1),
               ),
               IconButton(
                 icon: const Icon(Icons.chevron_right),
                 tooltip: l.nextMonth,
                 visualDensity: VisualDensity.compact,
-                onPressed: isCurrentMonth ? null : _nextMonth,
+                onPressed: isCurrentMonth
+                    ? null
+                    : () => _shiftMonth(selectedMonth, 1),
               ),
             ],
           ),
@@ -286,7 +282,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               else
                 WeeklyBarChart(
                   monthTransactions: month,
-                  month: _selectedMonth,
+                  start: cycleStart,
+                  end: cycleEnd,
                   hideAmounts: hideAmounts,
                 ),
             ],

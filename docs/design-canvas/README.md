@@ -90,16 +90,16 @@ Aturan halaman `alur`:
 2. **Hari Ini:** 2.1 Hari Ini + rencana harian (`Today`), 2.2 Streak, 2.3 Pencarian (`Search`), 2.4 Target budget (`GlobalBudget`), 2.5 Detail tagihan (`BillDetail`), 2.6 Tagihan baru (`BillForm`), 2.7 Impian baru (`WishForm`), 2.8 Tambah tabungan (`Deposit`)
 3. **Tambah cepat:** 3.1 Tambah cepat (`Quick`), 3.2 Catat transaksi (`TxForm`), 3.3 Catatan jurnal, baca + tulis + transaksi (`EntryForm`), 3.4 Catatan suara (`Voice`), 3.5 Pengingat dari jurnal (`Reminder`)
 4. **Jurnal:** 4.1 Jurnal (`Journal`)
-5. **Keuangan:** 5.1 Keuangan + kalender (`MoneyCalendar`), 5.2 Kelola dompet (`Wallets`), 5.3 Ubah dompet (`WalletForm`)
+5. **Keuangan:** 5.1 Keuangan + kalender (`MoneyCalendar`), 5.2 Kelola dompet (`Wallets`), 5.3 Ubah dompet (`WalletForm`), 5.4 Dompet bergaya kartu + Tampilan kartu (`WalletCards`)
 6. **Laporan:** 6.1 Laporan (`Report`), 6.2 Budget per kategori (`Budget`)
 7. **Permainan:** 7.1 Permainan (`Games`), 7.2 Roda putar & suit (`Spin`), 7.3 Memory kartu (`Memory`), 7.4 Kocok pertanyaan (`Prompt`)
 8. **Pengaturan:** 8.1 Pengaturan + halaman isinya (`Settings`), 8.2 Warna aksen kustom (`AccentCustom`), 8.3 Atur PIN (`PinSetup`), 8.4 Kelola kategori (`Categories`), 8.5 Masuk akun (`SignIn`), 8.6 Tentang & cek update (`UpdateSettings`), 8.7 Banner versi baru (`UpdateBanner`), 8.8 Kirim masukan (`Feedback`), 8.9 Riwayat versi (`VersionHistory`), 8.10 Masuk server (`AccountServer`)
 
 - **Desktop:** D.1 Aplikasi penuh (`Desktop`, 1280×820), D.2 Jendela mini vs widget (`DesktopMini`) — belum diimplementasi
 - **Sistem desain:** S.1 Maskot, S.2 Design system, S.3 Token UI Fase 1, S.4 Usulan token Fase 2
-- **Arsip:** A.1 Rencana besok (`DailyPlan`, prototipe awal), A.2 Keuangan lama (`Money`), A.3 Judul otomatis (`JournalAutoTitle`), A.4 Kirim masukan dalam app (`FeedbackInApp`, ditunda), A.5 Jurnal gaya buku notes (`JournalBook`, tidak dipilih), A.6 Tulis jurnal lama (`EntryFormOld`), A.7 Pengaturan lama (`SettingsOld`)
+- **Arsip:** A.1 Rencana besok (`DailyPlan`, prototipe awal), A.2 Keuangan lama (`Money`), A.3 Judul otomatis (`JournalAutoTitle`), A.4 Kirim masukan dalam app (`FeedbackInApp`, ditunda), A.5 Jurnal gaya buku notes (`JournalBook`, tidak dipilih), A.6 Tulis jurnal lama (`EntryFormOld`), A.7 Pengaturan lama (`SettingsOld`), A.9 Sembunyikan saldo (`HideBalance`), A.10 Kalkulator (`TxCalc`), A.11 Jatah aman per hari (`DailyAllowance`) — ketiganya disetujui dan digabung ke alur
 
-Semua layar 1–8 sudah diimplementasi di `app/`.
+Semua layar 1–8 sudah diimplementasi di `app/` (per 2026-12-05, termasuk 5.4, keypad kalkulator, jatah aman, tanggal gajian + 50/30/20, dan kartu mini dompet).
 
 ## Aturan data di prototipe
 

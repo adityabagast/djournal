@@ -129,6 +129,7 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                           AnimatedRotation(
                             turns: _archiveOpen ? 0.5 : 0,
                             duration: AppMotion.short,
+                            curve: AppMotion.curve,
                             child: Icon(
                               Icons.expand_more,
                               color: context.colors.muted,

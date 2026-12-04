@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.22.0 — 2026-12-05
+
+**Baru**
+- **Jatah aman hari ini** di Hari Ini menggantikan target harian: sisa target bulanan dibagi rata sampai gajian berikutnya, lengkap dengan perkiraan jatah besok.
+- **Tanggal gajian** di Target budget. Budget kategori, target bulanan, dan Laporan bulanan dihitung dari gajian ke gajian. Tanggal 1 = bulan kalender seperti sebelumnya.
+- **Bantu hitung 50/30/20** dari gaji bersih untuk mengisi target bulanan. Gaji tidak disimpan.
+- **Kalkulator di Catat transaksi**: keypad sendiri yang bisa menghitung + − × ÷ (mis. 25.000 + 20.000). Di desktop bisa lewat keyboard.
+- **Dompet bergaya kartu**: dompet tampil sebagai kartu bertumpuk. Ketuk kartu untuk melihat aktivitasnya, catat, atau transfer. Kartu mini juga tampil di Keuangan.
+- **Tampilan kartu**: pilih warna, gradien, motif, atau foto kartu sendiri, lalu samarkan nomor kartu atau sembunyikan saldo per kartu. Foto hanya disimpan di HP ini, tidak ikut sinkron atau backup.
+
+**Perbaikan**
+- **Ikon mata** di kartu saldo lebih mudah diketuk dan terbaca pembaca layar.
+- **Animasi lebih halus**: kartu dompet bergerak tanpa tersendat, keypad dan lembar bawah muncul dengan geser lembut, kartu rencana meluncur balik saat geseran dibatalkan, foto dibuka dengan fade, dan bar budget, jatah, serta impian terisi perlahan.
+
+**Di balik layar**
+- Tidak ada perubahan database, izin, atau dependensi. Gaya dasar kartu memakai kolom warna dompet yang sudah ada dan ikut sinkron. Memperbarui app tidak menghapus data dan tidak mengeluarkan akun.
+
 ## 0.21.0 — 2026-11-27
 
 **Baru**

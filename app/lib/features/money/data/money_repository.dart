@@ -201,6 +201,17 @@ class MoneyRepository {
     );
   }
 
+  /// Tampilan dasar kartu dompet (`#RRGGBB`, `grad:…`, `pat:…`); ikut sinkron.
+  Future<void> updateWalletColor(String id, String? color) async {
+    await (_db.update(_db.wallets)..where((w) => w.id.equals(id))).write(
+      WalletsCompanion(
+        color: Value(color),
+        updatedAt: Value(DateTime.now().toUtc()),
+        isDirty: const Value(true),
+      ),
+    );
+  }
+
   /// [parentId] terisi = subkategori; urutannya dihitung di antara saudaranya.
   Future<void> addCategory({
     required String kind,
