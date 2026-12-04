@@ -17,11 +17,13 @@ import '../../journal/presentation/entry_rows.dart';
 import '../../money/presentation/tx_form_screen.dart';
 import '../../money/presentation/wallets_screen.dart';
 import '../../search/presentation/search_screen.dart';
+import '../../settings/presentation/hide_amounts_button.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../update/presentation/update_card.dart';
 import '../../reminders/presentation/upcoming_events_card.dart';
 import 'widgets/bills_card.dart';
 import 'widgets/budget_warning_banner.dart';
+import 'widgets/daily_allowance_card.dart';
 import 'widgets/global_budget_card.dart';
 import 'widgets/streak_badge.dart';
 import 'widgets/wishlist_card.dart';
@@ -70,11 +72,15 @@ class TodayScreen extends ConsumerWidget {
               ),
             ),
         ]..sort((a, b) => b.$1.compareTo(a.$1));
+        // Budget kategori mengikuti siklus gajian (gajian tgl 1 = bulan
+        // kalender); labelnya bulan siklus itu.
+        final periodKey = snap.periodKeyOf(now);
+        final periodMonth = parseLocalDate('$periodKey-01');
         final monthOut = MoneySnapshot.sumOf(
-          snap.inMonth(toMonthKey(now)),
+          snap.inPeriod(periodKey),
           'expense',
         );
-        final budget = snap.totalBudget(toMonthKey(now));
+        final budget = snap.totalBudget(periodKey);
 
         final spentCard = AppCard(
           child: Column(
@@ -97,26 +103,7 @@ class TodayScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: AppSpace.sm),
-                            InkWell(
-                              onTap: () => ref
-                                  .read(settingsRepositoryProvider)
-                                  .set(
-                                    'hide_amounts',
-                                    (!hideAmounts).toString(),
-                                  ),
-                              borderRadius: BorderRadius.circular(AppRadius.sm),
-                              child: Padding(
-                                padding: const EdgeInsets.all(AppSpace.xxs),
-                                child: Icon(
-                                  hideAmounts
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                  size: 16,
-                                  color: context.colors.muted,
-                                ),
-                              ),
-                            ),
+                            HideAmountsButton(color: context.colors.muted),
                           ],
                         ),
                         FittedBox(
@@ -150,7 +137,7 @@ class TodayScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpace.lg),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.xs),
-                  child: LinearProgressIndicator(
+                  child: AnimatedProgressBar(
                     value: (monthOut / budget).clamp(0, 1).toDouble(),
                     minHeight: 8,
                     backgroundColor: context.colors.track,
@@ -162,7 +149,7 @@ class TodayScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpace.sm),
                 Text(
                   l.budgetUsage(
-                    DateFormat('MMMM', context.localeTag).format(now),
+                    DateFormat('MMMM', context.localeTag).format(periodMonth),
                     (monthOut * 100 / budget).round(),
                     rupiah(
                       (budget - monthOut).clamp(0, budget),
@@ -278,6 +265,12 @@ class TodayScreen extends ConsumerWidget {
                     flex: 6,
                     child: Column(
                       children: [
+                        DailyAllowanceCard(
+                          snapshot: snap,
+                          now: now,
+                          hideAmounts: hideAmounts,
+                        ),
+                        const SizedBox(height: AppSpace.lg),
                         spentCard,
                         const SizedBox(height: AppSpace.lg),
                         GlobalBudgetCard(
@@ -311,6 +304,12 @@ class TodayScreen extends ConsumerWidget {
                 ],
               )
             else ...[
+              DailyAllowanceCard(
+                snapshot: snap,
+                now: now,
+                hideAmounts: hideAmounts,
+              ),
+              const SizedBox(height: AppSpace.lg),
               spentCard,
               const SizedBox(height: AppSpace.lg),
               GlobalBudgetCard(

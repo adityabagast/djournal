@@ -618,7 +618,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
         await attachments.syncTxAttachment(txId, own);
       }
     }
-    final month = toMonthKey(at);
+    final month = snap.periodKeyOf(at);
     final spent = <String, int>{};
     for (final d in drafts) {
       if (d.type != 'expense' || d.categoryId == null) continue;

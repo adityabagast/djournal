@@ -63,7 +63,9 @@ void main() {
   }
 
   group('ExpenseDonutChart', () {
-    testWidgets('renders items with percentages and respects hideAmounts', (tester) async {
+    testWidgets('renders items with percentages and respects hideAmounts', (
+      tester,
+    ) async {
       final items = [
         CategorySpend(category: catFood, spent: 300000, percentage: 75.0),
         CategorySpend(category: catTransport, spent: 100000, percentage: 25.0),
@@ -103,7 +105,9 @@ void main() {
       expect(find.text('Rp •••••'), findsAtLeastNWidgets(1));
     });
 
-    testWidgets('tap on category selects and updates center info', (tester) async {
+    testWidgets('tap on category selects and updates center info', (
+      tester,
+    ) async {
       String? selectedId;
       final items = [
         CategorySpend(category: catFood, spent: 300000, percentage: 75.0),
@@ -169,7 +173,8 @@ void main() {
         wrap(
           WeeklyBarChart(
             monthTransactions: txs,
-            month: now,
+            start: DateTime(now.year, now.month),
+            end: DateTime(now.year, now.month + 1),
             hideAmounts: false,
           ),
         ),
@@ -248,4 +253,3 @@ void main() {
     });
   });
 }
-

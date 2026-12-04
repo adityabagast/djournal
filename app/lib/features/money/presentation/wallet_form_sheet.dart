@@ -134,7 +134,10 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
       ),
     );
     if (ok != true) return;
+    final look = await ref.read(walletCardLookProvider(w.id).future);
     await ref.read(moneyRepositoryProvider).deleteWallet(w.id);
+    // Foto kartu lokal ikut dihapus.
+    await ref.read(walletCardRepositoryProvider).forget(w.id, look);
     if (mounted) Navigator.of(context).pop();
   }
 

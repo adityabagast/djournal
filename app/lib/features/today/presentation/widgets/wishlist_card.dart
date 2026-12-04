@@ -150,7 +150,7 @@ class WishlistCard extends ConsumerWidget {
               ),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.xs),
-              child: LinearProgressIndicator(
+              child: AnimatedProgressBar(
                 value: progress,
                 minHeight: 6,
                 backgroundColor: context.colors.track,

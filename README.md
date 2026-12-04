@@ -4,7 +4,7 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 
 **🌐 Situs: [adityabagast.github.io/djournal](https://adityabagast.github.io/djournal/)** · [Unduh APK](../../releases/latest) · [Jadi tester](https://appdistribution.firebase.dev/i/7f0a29e4b1386d45)
 
-> Repo ini bernama `djournal` (nama awal proyek). Versi terbaru: **0.21.0**, lihat [CHANGELOG.md](CHANGELOG.md).
+> Repo ini bernama `djournal` (nama awal proyek). Versi terbaru: **0.22.0**, lihat [CHANGELOG.md](CHANGELOG.md).
 
 <table>
   <tr>
@@ -62,12 +62,14 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 
 **Keuangan**
 - Dompet (tunai, bank, e-wallet, lainnya): tambah, ubah saldo (penyesuaian otomatis), arsipkan, hapus
+- **Dompet bergaya kartu**: kartu bertumpuk, ketuk untuk melihat aktivitas, catat, atau transfer. Tampilan kartu bisa warna, gradien, motif, atau foto kartu sendiri (hanya di HP ini), dengan nomor kartu disamarkan
+- **Kalkulator di Catat transaksi**: keypad sendiri yang bisa menghitung + − × ÷
 - **Foto Struk / Bukti Belanja**: lampirkan foto struk belanja di transaksi dengan pratinjau proporsional dan ikon nota `🧾` di linimasa Hari Ini & riwayat transaksi
 - **Mode Privasi**: sembunyikan semua nominal uang (`Rp •••••`) dengan ikon mata instan di kartu saldo/pengeluaran atau sakelar permanen di Pengaturan Keamanan
 - Transaksi pemasukan/pengeluaran per kategori; saldo selalu dihitung dari transaksi
 - Transfer antar dompet (mis. tarik tunai BCA → Tunai), tidak dihitung sebagai pemasukan/pengeluaran
 - Kelola kategori: urutkan, ubah nama/warna/ikon, sembunyikan, gabungkan, hapus
-- Budget bulanan per kategori yang berlanjut ke bulan berikutnya
+- Budget bulanan per kategori yang berlanjut ke bulan berikutnya, dihitung dari tanggal gajian ke gajian (default tanggal 1 = bulan kalender)
 - Laporan & Grafik Pengeluaran: Donut Chart interaktif per kategori, Bar Chart tren mingguan (4–5 minggu), navigasi bulan sebelumnya/berikutnya, serta hubungan mood dan pengeluaran
 
 **Google Drive & Manajemen Data Pintar**
@@ -88,7 +90,8 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 **Hari Ini & Gamifikasi Rutinitas**
 - Satu linimasa descending (terbaru di atas) yang mencampur entri jurnal dan transaksi, kartu tagihan mendatang, kartu wishlist impian, serta bar budget.
 - **🔥 Gamifikasi Streak Api**: Ikon streak rutinitas yang menyala setiap kali menyelesaikan minimal satu aktivitas hari ini (menulis jurnal, mencatat transaksi keuangan, atau menabung).
-- **🎯 Target Budget Global & Peringatan Ambang Batas**: Limit budget pengeluaran terpadu (Harian, Mingguan, atau Bulanan) dengan status 3 tingkat: Aman (<75%), Waspada (75%–99%), dan Bahaya / Overbudget (≥100%) dengan banner peringatan merah.
+- **💸 Jatah Aman Hari Ini**: sisa target bulanan dibagi rata sampai gajian berikutnya, plus perkiraan jatah besok.
+- **🎯 Target Budget Global & Peringatan Ambang Batas**: Limit budget pengeluaran terpadu (Mingguan atau Bulanan, dengan bantu hitung 50/30/20 dari gaji) dengan status 3 tingkat: Aman (<75%), Waspada (75%–99%), dan Bahaya / Overbudget (≥100%) dengan banner peringatan merah.
 - **✨ Target Wishlist & Tabungan Pintar**: Impian belanja terencana dengan kalkulasi otomatis target simpanan per bulan/hari, pilihan alokasi dompet simpanan, serta modal tambah tabungan cepat (*deposit sheet*).
 - **🔔 Pengingat Tagihan & Bayar Cepat**: Pengingat tagihan berulang/berkala dengan deteksi dini mendekati jatuh tempo (H-3 s.d. hari ini) dan tombol Bayar Cepat langsung dari linimasa.
 

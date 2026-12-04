@@ -196,6 +196,7 @@ class _DockTab extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xl),
         child: AnimatedContainer(
           duration: AppMotion.short,
+          curve: AppMotion.curve,
           height: 56,
           padding: const EdgeInsets.symmetric(
             horizontal: HomeDock._tabPadding - 1,

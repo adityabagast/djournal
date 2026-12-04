@@ -9,7 +9,10 @@ import '../../../../providers.dart';
 import '../../../money/presentation/global_budget_sheet.dart';
 import '../../../../core/tokens.dart';
 import '../../../../core/widgets/common.dart';
+import 'daily_allowance_card.dart';
 
+/// Target budget mingguan / bulanan (bulanan = per siklus gajian).
+/// Target harian diganti [DailyAllowanceCard].
 class GlobalBudgetCard extends ConsumerWidget {
   const GlobalBudgetCard({
     super.key,
@@ -24,92 +27,67 @@ class GlobalBudgetCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final t = Theme.of(context).textTheme;
     final period = ref.watch(budgetPeriodProvider);
     final globalBudget = ref.watch(globalBudgetProvider);
 
-    final todayStr = toLocalDate(now);
-    final monthKey = toMonthKey(now);
-
-    // Hitung pengeluaran berdasarkan periode
     final int spent;
     final int limit;
-
     switch (period) {
-      case BudgetPeriod.daily:
-        spent = MoneySnapshot.sumOf(snapshot.onDate(todayStr), 'expense');
-        limit = globalBudget.dailyLimit;
-        break;
       case BudgetPeriod.weekly:
-        // Hitung pengeluaran minggu ini (Mulai Senin)
-        // Pakai komponen tanggal, bukan Duration, supaya tidak meleset
-        // sehari di zona waktu yang punya pergantian jam musim panas.
+        // Minggu ini mulai Senin. Pakai komponen tanggal, bukan Duration,
+        // supaya tidak meleset sehari saat pergantian jam musim panas.
         final monday = now.day - (now.weekday - 1);
         var weekTotal = 0;
         for (var i = 0; i < 7; i++) {
           final d = DateTime(now.year, now.month, monday + i);
-          weekTotal += MoneySnapshot.sumOf(snapshot.onDate(toLocalDate(d)), 'expense');
+          weekTotal += MoneySnapshot.sumOf(
+            snapshot.onDate(toLocalDate(d)),
+            'expense',
+          );
         }
         spent = weekTotal;
         limit = globalBudget.weeklyLimit;
-        break;
       case BudgetPeriod.monthly:
-        spent = MoneySnapshot.sumOf(snapshot.inMonth(monthKey), 'expense');
-        limit = globalBudget.monthlyLimit > 0
-            ? globalBudget.monthlyLimit
-            : snapshot.totalBudget(monthKey);
-        break;
+        spent = MoneySnapshot.sumOf(
+          snapshot.inPeriod(snapshot.periodKeyOf(now)),
+          'expense',
+        );
+        limit = monthlyTarget(ref, snapshot, now);
     }
 
     final alertLevel = GlobalBudget.alertLevelFor(spent, limit);
-    final double progress = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
-    final int pct = limit > 0 ? ((spent / limit) * 100).round() : 0;
-    final int remaining = limit - spent;
+    final progress = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
+    final pct = limit > 0 ? (spent * 100 / limit).round() : 0;
+    final remaining = limit - spent;
 
-    Color progressColor;
-    switch (alertLevel) {
-      case BudgetAlertLevel.safe:
-        progressColor = context.colors.primary;
-        break;
-      case BudgetAlertLevel.warning:
-        progressColor = context.colors.warning;
-        break;
-      case BudgetAlertLevel.danger:
-        progressColor = context.colors.expense;
-        break;
-    }
+    final progressColor = switch (alertLevel) {
+      BudgetAlertLevel.safe => context.colors.primary,
+      BudgetAlertLevel.warning => context.colors.warning,
+      BudgetAlertLevel.danger => context.colors.expense,
+    };
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
-                  'Target Budget Global',
+                  l.budgetTargetTitle,
                   style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-              InkWell(
-                onTap: () => GlobalBudgetSheet.open(context),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
-                  child: Text(
-                    'Atur Target',
-                    style: t.bodySmall?.copyWith(
-                      color: context.colors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+              TextButton(
+                onPressed: () => GlobalBudgetSheet.open(context),
+                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                child: Text(l.allowanceSet),
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.md),
-          // Segmented Switcher
+          const SizedBox(height: AppSpace.xs),
           Container(
             padding: const EdgeInsets.all(AppSpace.xxs),
             decoration: BoxDecoration(
@@ -119,9 +97,20 @@ class GlobalBudgetCard extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                _buildSegment(context, ref, 'Harian', BudgetPeriod.daily, period),
-                _buildSegment(context, ref, 'Mingguan', BudgetPeriod.weekly, period),
-                _buildSegment(context, ref, 'Bulanan', BudgetPeriod.monthly, period),
+                _segment(
+                  context,
+                  ref,
+                  l.periodWeekly,
+                  BudgetPeriod.weekly,
+                  period,
+                ),
+                _segment(
+                  context,
+                  ref,
+                  l.periodMonthly,
+                  BudgetPeriod.monthly,
+                  period,
+                ),
               ],
             ),
           ),
@@ -147,8 +136,8 @@ class GlobalBudgetCard extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: AppSpace.xs),
                       child: Text(
                         limit > 0
-                            ? 'dari ${rupiah(limit, hide: hideAmounts)}'
-                            : 'belum ada target',
+                            ? l.budgetOfTarget(rupiah(limit, hide: hideAmounts))
+                            : l.budgetNoTarget,
                         style: t.bodySmall?.copyWith(
                           color: context.colors.muted,
                         ),
@@ -171,7 +160,7 @@ class GlobalBudgetCard extends ConsumerWidget {
             const SizedBox(height: AppSpace.sm),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: LinearProgressIndicator(
+              child: AnimatedProgressBar(
                 value: progress,
                 minHeight: 8,
                 backgroundColor: context.colors.track,
@@ -185,7 +174,7 @@ class GlobalBudgetCard extends ConsumerWidget {
               children: [
                 if (remaining >= 0)
                   Text(
-                    'Sisa jatah: ${rupiah(remaining, hide: hideAmounts)}',
+                    l.budgetLeftLine(rupiah(remaining, hide: hideAmounts)),
                     style: t.bodySmall?.copyWith(
                       color: context.colors.muted,
                       fontWeight: FontWeight.w500,
@@ -193,7 +182,7 @@ class GlobalBudgetCard extends ConsumerWidget {
                   )
                 else
                   Text(
-                    'Overbudget: ${rupiah(remaining.abs(), hide: hideAmounts)}!',
+                    l.budgetOverLine(rupiah(-remaining, hide: hideAmounts)),
                     style: t.bodySmall?.copyWith(
                       color: context.colors.expense,
                       fontWeight: FontWeight.w700,
@@ -201,7 +190,7 @@ class GlobalBudgetCard extends ConsumerWidget {
                   ),
                 if (alertLevel == BudgetAlertLevel.warning)
                   Text(
-                    '⚠️ Mendekati batas',
+                    l.budgetNear,
                     style: t.bodySmall?.copyWith(
                       color: context.colors.warning,
                       fontWeight: FontWeight.w600,
@@ -209,7 +198,7 @@ class GlobalBudgetCard extends ConsumerWidget {
                   )
                 else if (alertLevel == BudgetAlertLevel.danger)
                   Text(
-                    '🚨 Budget terlampaui',
+                    l.budgetExceeded,
                     style: t.bodySmall?.copyWith(
                       color: context.colors.expense,
                       fontWeight: FontWeight.w700,
@@ -220,7 +209,7 @@ class GlobalBudgetCard extends ConsumerWidget {
           ] else ...[
             const SizedBox(height: AppSpace.sm),
             Text(
-              'Tekan "Atur Target" di atas untuk menetapkan batas anggaran.',
+              l.budgetSetHint,
               style: t.bodySmall?.copyWith(color: context.colors.muted),
             ),
           ],
@@ -229,7 +218,7 @@ class GlobalBudgetCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildSegment(
+  Widget _segment(
     BuildContext context,
     WidgetRef ref,
     String label,
@@ -238,30 +227,38 @@ class GlobalBudgetCard extends ConsumerWidget {
   ) {
     final isSelected = target == current;
     return Expanded(
-      child: GestureDetector(
-        onTap: () => ref.read(budgetPeriodProvider.notifier).setPeriod(target),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-          decoration: BoxDecoration(
-            color: isSelected ? context.colors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : null,
-          ),
-          child: FitText(
-            label,
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        child: InkWell(
+          onTap: () =>
+              ref.read(budgetPeriodProvider.notifier).setPeriod(target),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
             alignment: Alignment.center,
-            style: TextStyle(
-              fontSize: AppFontSize.meta,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? context.colors.ink : context.colors.muted,
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+            decoration: BoxDecoration(
+              color: isSelected ? context.colors.surface : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: context.colors.shadow,
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: FitText(
+              label,
+              alignment: Alignment.center,
+              style: TextStyle(
+                fontSize: AppFontSize.meta,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? context.colors.ink : context.colors.muted,
+              ),
             ),
           ),
         ),

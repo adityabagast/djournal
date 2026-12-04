@@ -19,8 +19,25 @@ void openImageViewer(
       opaque: false,
       barrierColor: Colors.black.withValues(alpha: 0.9),
       barrierDismissible: true,
+      transitionDuration: AppMotion.page,
+      reverseTransitionDuration: AppMotion.short,
       pageBuilder: (context, anim, secAnim) {
         return _ImageViewerScreen(paths: paths, initialIndex: initialIndex);
+      },
+      // Muncul dengan fade + sedikit membesar, tidak langsung meloncat.
+      transitionsBuilder: (context, anim, secAnim, child) {
+        final a = CurvedAnimation(
+          parent: anim,
+          curve: AppMotion.curve,
+          reverseCurve: AppMotion.exit,
+        );
+        return FadeTransition(
+          opacity: a,
+          child: ScaleTransition(
+            scale: Tween(begin: 0.94, end: 1.0).animate(a),
+            child: child,
+          ),
+        );
       },
     ),
   );

@@ -38,12 +38,16 @@ class _PlanSectionState extends ConsumerState<PlanSection> {
   /// Geseran jari yang sedang berlangsung.
   double _drag = 0;
 
+  /// Jari masih menempel: kartu mengikuti jari tanpa animasi.
+  bool _dragging = false;
+
   void _show(bool tomorrow) => setState(() {
     _tomorrow = tomorrow;
     _drag = 0;
   });
 
   void _onDragEnd(DragEndDetails d) {
+    _dragging = false;
     final v = d.primaryVelocity ?? 0;
     if (_drag < -_swipeDistance || v < -_swipeVelocity) {
       _show(true);
@@ -89,19 +93,24 @@ class _PlanSectionState extends ConsumerState<PlanSection> {
         children: [
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onHorizontalDragUpdate: (d) =>
-                setState(() => _drag += d.primaryDelta ?? 0),
+            onHorizontalDragUpdate: (d) => setState(() {
+              _dragging = true;
+              _drag += d.primaryDelta ?? 0;
+            }),
             onHorizontalDragEnd: _onDragEnd,
-            onHorizontalDragCancel: () => setState(() => _drag = 0),
+            onHorizontalDragCancel: () => setState(() {
+              _dragging = false;
+              _drag = 0;
+            }),
             child: ClipRect(
               child: AnimatedSize(
                 duration: AppMotion.page,
-                curve: Curves.easeOut,
+                curve: AppMotion.curve,
                 alignment: Alignment.topCenter,
                 child: AnimatedSwitcher(
                   duration: AppMotion.page,
-                  switchInCurve: Curves.easeOut,
-                  switchOutCurve: Curves.easeIn,
+                  switchInCurve: AppMotion.curve,
+                  switchOutCurve: AppMotion.exit,
                   // Tinggi mengikuti halaman yang baru.
                   layoutBuilder: (current, previous) => Stack(
                     children: [
@@ -120,9 +129,15 @@ class _PlanSectionState extends ConsumerState<PlanSection> {
                       child: child,
                     );
                   },
-                  child: Transform.translate(
+                  // Dilepas sebelum ambang: kartu meluncur balik, tidak
+                  // melompat.
+                  child: TweenAnimationBuilder<double>(
                     key: ValueKey(_tomorrow),
-                    offset: Offset(edge ? _drag / 4 : _drag, 0),
+                    tween: Tween(end: edge ? _drag / 4 : _drag),
+                    duration: _dragging ? Duration.zero : AppMotion.page,
+                    curve: AppMotion.curve,
+                    builder: (context, x, child) =>
+                        Transform.translate(offset: Offset(x, 0), child: child),
                     child: _tomorrow
                         ? _TomorrowPage(
                             plans: tomorrowPlans,
@@ -230,6 +245,7 @@ class _Footer extends StatelessWidget {
               child: Center(
                 child: AnimatedContainer(
                   duration: AppMotion.short,
+                  curve: AppMotion.curve,
                   width: on ? 20 : 8,
                   height: 8,
                   decoration: BoxDecoration(

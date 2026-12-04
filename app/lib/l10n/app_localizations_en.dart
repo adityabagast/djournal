@@ -109,6 +109,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountRequired => 'Please enter an amount.';
 
   @override
+  String get amountNegative => 'Result can\'t be negative';
+
+  @override
+  String get amountTooLarge => 'Amount is too large';
+
+  @override
+  String get amountTypeHint => 'Type an amount';
+
+  @override
+  String amountFieldLabel(String amount) {
+    return 'Amount $amount rupiah, tap to change';
+  }
+
+  @override
+  String get keypadLabel => 'Amount keypad';
+
+  @override
+  String get keypadHint => 'Calculator: + − × ÷';
+
+  @override
+  String get keypadDone => 'Done';
+
+  @override
+  String get keyPlus => 'Plus';
+
+  @override
+  String get keyMinus => 'Minus';
+
+  @override
+  String get keyTimes => 'Times';
+
+  @override
+  String get keyDivide => 'Divide';
+
+  @override
+  String get keyEquals => 'Equals';
+
+  @override
+  String get keyDelete => 'Delete';
+
+  @override
+  String get keyClear => 'Clear';
+
+  @override
+  String get keyTripleZero => 'Triple zero';
+
+  @override
   String get category => 'Category';
 
   @override
@@ -697,6 +744,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hideAmounts => 'Hide amounts';
+
+  @override
+  String get showAmounts => 'Show amounts';
 
   @override
   String get hideAmountsSub =>
@@ -2927,4 +2977,331 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noteNoWallet =>
       'Create a wallet in Money first to record transactions.';
+
+  @override
+  String payCycleLine(String range) {
+    return 'Pay cycle $range';
+  }
+
+  @override
+  String get allowanceTitle => 'Safe to spend today';
+
+  @override
+  String get allowanceSet => 'Set';
+
+  @override
+  String get allowanceSafe => 'On track';
+
+  @override
+  String get allowanceNear => 'Almost used';
+
+  @override
+  String get allowanceOver => 'Over';
+
+  @override
+  String allowanceSpentToday(String amount) {
+    return 'Spent today $amount';
+  }
+
+  @override
+  String allowanceLeft(String left, String tomorrow) {
+    return '$left left today. If you don\'t spend it, tomorrow\'s allowance becomes $tomorrow.';
+  }
+
+  @override
+  String allowanceOverLine(String amount, String tomorrow) {
+    return '$amount over today\'s allowance. Tomorrow\'s drops to $tomorrow.';
+  }
+
+  @override
+  String allowanceLastDay(String left) {
+    return '$left left today. Payday is tomorrow and a new cycle starts.';
+  }
+
+  @override
+  String allowanceLastDayOver(String amount) {
+    return '$amount over today\'s allowance. Payday is tomorrow and a new cycle starts.';
+  }
+
+  @override
+  String allowanceRemaining(String amount, int days, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$amount of the target left for $_temp0 until payday on $date.';
+  }
+
+  @override
+  String allowanceTrack(int pct) {
+    return '$pct percent of today\'s allowance used';
+  }
+
+  @override
+  String get allowanceEmpty =>
+      'Set a target per pay cycle to see how much is safe to spend each day.';
+
+  @override
+  String get budgetTargetTitle => 'Spending target';
+
+  @override
+  String get periodWeekly => 'Weekly';
+
+  @override
+  String get periodMonthly => 'Monthly';
+
+  @override
+  String budgetOfTarget(String amount) {
+    return 'of $amount';
+  }
+
+  @override
+  String get budgetNoTarget => 'no target yet';
+
+  @override
+  String budgetLeftLine(String amount) {
+    return 'Left: $amount';
+  }
+
+  @override
+  String budgetOverLine(String amount) {
+    return 'Over by $amount';
+  }
+
+  @override
+  String get budgetNear => 'Near the limit';
+
+  @override
+  String get budgetExceeded => 'Target exceeded';
+
+  @override
+  String get budgetSetHint => 'Tap \"Set\" to add a target.';
+
+  @override
+  String get budgetSheetSub =>
+      'The monthly target and daily safe-to-spend follow your pay cycle.';
+
+  @override
+  String get targetWeekly => 'Weekly target';
+
+  @override
+  String get targetMonthly => 'Monthly target (per pay cycle)';
+
+  @override
+  String get payday => 'Payday';
+
+  @override
+  String get paydayEarlier => 'Earlier payday';
+
+  @override
+  String get paydayLater => 'Later payday';
+
+  @override
+  String get paydayThisCycle => 'This cycle';
+
+  @override
+  String get paydayNote =>
+      'Day 1 = calendar month. If the day doesn\'t exist in a month, the last day is used.';
+
+  @override
+  String get splitHelper => '50/30/20 helper';
+
+  @override
+  String get splitHelperSub => 'From monthly take-home pay';
+
+  @override
+  String get salary => 'Take-home pay';
+
+  @override
+  String get splitNeeds => 'Needs 50%';
+
+  @override
+  String get splitWants => 'Wants 30%';
+
+  @override
+  String get splitSave => 'Savings 20% (not spent)';
+
+  @override
+  String splitUse(String amount) {
+    return 'Use $amount as the monthly target';
+  }
+
+  @override
+  String get cardBalanceLabel => 'Balance';
+
+  @override
+  String get cardTapHint => 'Tap a card to see its activity';
+
+  @override
+  String get walletManageOrder => 'Reorder & archive';
+
+  @override
+  String get seeAll => 'All';
+
+  @override
+  String walletActivity(String name) {
+    return '$name activity';
+  }
+
+  @override
+  String walletOpenActivity(String name) {
+    return 'Open $name activity';
+  }
+
+  @override
+  String walletCloseActivity(String name) {
+    return 'Close $name activity';
+  }
+
+  @override
+  String get walletActLook => 'Appearance';
+
+  @override
+  String get walletRecentTx => 'RECENT TRANSACTIONS';
+
+  @override
+  String get walletNoTx => 'No transactions in this wallet yet.';
+
+  @override
+  String get coverTitle => 'Card appearance';
+
+  @override
+  String coverWalletLine(String name) {
+    return 'Wallet $name';
+  }
+
+  @override
+  String get coverStyle => 'Card style';
+
+  @override
+  String get coverColor => 'Color';
+
+  @override
+  String get coverGradient => 'Gradient';
+
+  @override
+  String get coverImage => 'Image';
+
+  @override
+  String get coverPickPhoto => 'Use a photo of your card';
+
+  @override
+  String get coverReplacePhoto => 'Replace card photo';
+
+  @override
+  String get coverOrSample => 'Or use a sample:';
+
+  @override
+  String get coverAdjust => 'Adjust photo';
+
+  @override
+  String get coverZoom => 'Zoom';
+
+  @override
+  String get coverPosition => 'Move up–down';
+
+  @override
+  String get coverRemovePhoto => 'Remove photo';
+
+  @override
+  String get coverTextTitle => 'Text on the card';
+
+  @override
+  String get coverTextFull => 'Name + balance';
+
+  @override
+  String get coverTextBalance => 'Balance only';
+
+  @override
+  String get coverTextNone => 'No text';
+
+  @override
+  String get coverTextHint =>
+      'Use \"Balance only\" if the card photo already shows the bank logo.';
+
+  @override
+  String get coverBlur => 'Blur card number';
+
+  @override
+  String get coverBlurSub => 'Cover the number row with a blur';
+
+  @override
+  String get coverBlurPos => 'Blur position';
+
+  @override
+  String get coverHideBalance => 'Hide balance on card';
+
+  @override
+  String get coverHideBalanceSub => 'Balance shows as dots on this card';
+
+  @override
+  String get coverPrivacy =>
+      'Only photograph the front of the card, never the back (it has the CVV). Blur the card number. The photo stays on this phone only and is not synced or backed up.';
+
+  @override
+  String coverPreview(String name) {
+    return 'Card preview for $name';
+  }
+
+  @override
+  String get presetHijau => 'Green';
+
+  @override
+  String get presetBiru => 'Blue';
+
+  @override
+  String get presetUngu => 'Purple';
+
+  @override
+  String get presetMerah => 'Red';
+
+  @override
+  String get presetCokelat => 'Brown';
+
+  @override
+  String get presetArang => 'Charcoal';
+
+  @override
+  String get presetTeal => 'Teal';
+
+  @override
+  String get presetZaitun => 'Olive';
+
+  @override
+  String get presetHutan => 'Forest';
+
+  @override
+  String get presetLaut => 'Ocean';
+
+  @override
+  String get presetBara => 'Ember';
+
+  @override
+  String get presetAnggur => 'Grape';
+
+  @override
+  String get presetMalam => 'Night';
+
+  @override
+  String get presetMawar => 'Rose';
+
+  @override
+  String get presetKopi => 'Coffee';
+
+  @override
+  String get presetLumut => 'Moss';
+
+  @override
+  String get presetKartu => 'Card';
+
+  @override
+  String get presetOmbak => 'Waves';
+
+  @override
+  String get presetBatik => 'Batik';
+
+  @override
+  String get presetSenja => 'Dusk';
 }

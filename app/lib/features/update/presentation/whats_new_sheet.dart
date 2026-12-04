@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/app_sheet.dart';
 import '../providers/update_controller.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/mascot.dart';
@@ -16,6 +17,7 @@ class WhatsNewSheet extends ConsumerWidget {
 
   static Future<void> open(BuildContext context) => showModalBottomSheet(
     context: context,
+    sheetAnimationStyle: appSheetAnimation,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => const WhatsNewSheet(),

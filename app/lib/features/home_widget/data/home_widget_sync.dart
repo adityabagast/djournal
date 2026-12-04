@@ -35,14 +35,18 @@ Map<String, String> buildHomeWidgetData({
   required bool hide,
   required DateTime now,
 }) {
-  final month = toMonthKey(now);
-  final monthOut = MoneySnapshot.sumOf(snap.inMonth(month), 'expense');
+  // Budget mengikuti siklus gajian; nama bulan = bulan siklus.
+  final month = snap.periodKeyOf(now);
+  final monthOut = MoneySnapshot.sumOf(snap.inPeriod(month), 'expense');
   final todayOut = MoneySnapshot.sumOf(
     snap.onDate(toLocalDate(now)),
     'expense',
   );
   final budget = snap.totalBudget(month);
-  final monthName = DateFormat('MMMM', localeTag).format(now);
+  final monthName = DateFormat(
+    'MMMM',
+    localeTag,
+  ).format(parseLocalDate('$month-01'));
   String money(int v) => hide ? _masked : rupiah(v);
 
   final balance = snap.totalBalance;
@@ -55,7 +59,8 @@ Map<String, String> buildHomeWidgetData({
   ]..sort();
   return {
     'nw_date': toLocalDate(now),
-    'nw_month': month,
+    // Penanda data basi di widget native: bulan kalender saat sinkron.
+    'nw_month': toMonthKey(now),
     'nw_locale': localeTag,
     'nw_hide': hide ? '1' : '0',
     'nw_balance': hide

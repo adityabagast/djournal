@@ -46,6 +46,8 @@ import 'package:djournal/features/money/presentation/categories_screen.dart';
 import 'package:djournal/features/money/presentation/global_budget_sheet.dart';
 import 'package:djournal/features/money/presentation/tx_draft_sheet.dart';
 import 'package:djournal/features/money/presentation/tx_form_screen.dart';
+import 'package:djournal/features/money/presentation/wallet_cards_screen.dart';
+import 'package:djournal/features/money/presentation/wallet_cover_screen.dart';
 import 'package:djournal/features/money/presentation/wallet_form_sheet.dart';
 import 'package:djournal/features/money/presentation/wallets_screen.dart';
 import 'package:djournal/features/money/presentation/wishlist_deposit_sheet.dart';
@@ -155,17 +157,21 @@ class _FakeAttachments extends AttachmentRepository {
 
 class _FakeSettings implements SettingsRepository {
   final _values = <String, String>{
-    'daily_budget_limit': '150000',
-    'weekly_budget_limit': '1000000',
-    'monthly_budget_limit': '4000000',
+    'budget_weekly_limit': '1000000',
+    'budget_monthly_limit': '4000000',
+    'payday': '25',
   };
   final _changes = StreamController<void>.broadcast();
 
   @override
   Stream<String?> watch(String key) async* {
-    yield _values[key];
+    // Semua kartu dompet memakai samaran nomor.
+    String? value() => key.startsWith('wallet_card.')
+        ? (_values[key] ?? '{"blur":true,"blurY":0.5}')
+        : _values[key];
+    yield value();
     await for (final _ in _changes.stream) {
-      yield _values[key];
+      yield value();
     }
   }
 
@@ -357,6 +363,11 @@ final _screens = <String, _Screen>{
   'pengaturan': _page(() => const SettingsScreen()),
   'pencarian': _page(() => const SearchScreen()),
   'dompet': _page(() => const WalletsScreen()),
+  'dompet-kartu': _page(() => const WalletCardsScreen()),
+  'dompet-kartu-aktivitas': _page(
+    () => WalletCardsScreen(initialWalletId: _snap.wallets.first.id),
+  ),
+  'dompet-tampilan': _page(() => WalletCoverScreen(wallet: _snap.wallets.first)),
   'kategori': _page(() => const CategoriesScreen()),
   'budget': _page(() => const BudgetScreen()),
   'rencana': _page(() => const PlanScreen()),

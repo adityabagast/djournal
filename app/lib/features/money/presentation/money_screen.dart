@@ -12,10 +12,12 @@ import '../../../core/widgets/common.dart';
 import 'money_widgets.dart';
 import '../../../core/widgets/mascot.dart';
 import '../../search/presentation/search_screen.dart';
+import '../../settings/presentation/hide_amounts_button.dart';
 import 'money_calendar_card.dart';
 import 'tx_form_screen.dart';
+import 'wallet_card_face.dart';
+import 'wallet_cards_screen.dart';
 import 'wallet_form_sheet.dart';
-import 'wallets_screen.dart';
 import '../../../core/tokens.dart';
 
 class MoneyScreen extends ConsumerStatefulWidget {
@@ -100,9 +102,6 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
           monthIn: MoneySnapshot.sumOf(month, 'income'),
           monthOut: MoneySnapshot.sumOf(month, 'expense'),
           hideAmounts: hideAmounts,
-          onToggleHide: () => ref
-              .read(settingsRepositoryProvider)
-              .set('hide_amounts', (!hideAmounts).toString()),
         );
 
         final walletsHeader = Row(
@@ -114,14 +113,14 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
               ),
             ),
             TextButton(
-              onPressed: () => WalletsScreen.open(context),
+              onPressed: () => WalletCardsScreen.open(context),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.only(left: AppSpace.sm, right: 0),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(l.manageAction),
+                  Text(l.seeAll),
                   const Icon(Icons.chevron_right, size: 20),
                 ],
               ),
@@ -358,18 +357,19 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
             walletsHeader,
             const SizedBox(height: AppSpace.xs),
             SizedBox(
-              // Dua baris teks; ikut tinggi font sistem.
-              height: 24 + MediaQuery.textScalerOf(context).scale(42),
+              // Kartu mini; tinggi ikut ukuran font sistem.
+              height: 82 + MediaQuery.textScalerOf(context).scale(16),
               child: ListView(
                 scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
                 children: [
                   for (final (i, w) in snap.wallets.indexed) ...[
                     if (i > 0) const SizedBox(width: AppSpace.md),
-                    _WalletCard(
-                      name: w.name,
+                    _MiniWalletCard(
+                      wallet: w,
                       balance: snap.balanceOf(w.id),
-                      hideAmounts: hideAmounts,
-                      onTap: () => WalletFormSheet.open(context, existing: w),
+                      onTap: () =>
+                          WalletCardsScreen.open(context, walletId: w.id),
                     ),
                   ],
                 ],
@@ -401,14 +401,12 @@ class _BalanceCard extends StatelessWidget {
     required this.monthIn,
     required this.monthOut,
     required this.hideAmounts,
-    required this.onToggleHide,
   });
 
   final int total;
   final int monthIn;
   final int monthOut;
   final bool hideAmounts;
-  final VoidCallback onToggleHide;
 
   @override
   Widget build(BuildContext context) {
@@ -445,37 +443,27 @@ class _BalanceCard extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
         color: context.colors.hero,
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Text(
-                l.totalBalance,
-                style: t.bodySmall?.copyWith(color: context.colors.onHeroMuted),
-              ),
-              const SizedBox(width: AppSpace.sm),
-              InkWell(
-                onTap: onToggleHide,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.xxs),
-                  child: Icon(
-                    hideAmounts
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 16,
-                    color: context.colors.onHeroMuted,
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  // Ruang untuk ikon mata di pojok kanan atas.
+                  padding: const EdgeInsets.only(right: AppSpace.xxxl),
+                  child: Text(
+                    l.totalBalance,
+                    style: t.bodySmall?.copyWith(
+                      color: context.colors.onHeroMuted,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -495,62 +483,45 @@ class _BalanceCard extends StatelessWidget {
               stat(l.expense, monthOut),
             ],
           ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: AppSpace.sm,
+            right: AppSpace.sm,
+            child: HideAmountsButton(
+              color: context.colors.onHero,
+              background: context.colors.onHero.withValues(alpha: 0.14),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _WalletCard extends StatelessWidget {
-  const _WalletCard({
-    required this.name,
+class _MiniWalletCard extends StatelessWidget {
+  const _MiniWalletCard({
+    required this.wallet,
     required this.balance,
-    required this.hideAmounts,
     required this.onTap,
   });
 
-  final String name;
+  final Wallet wallet;
   final int balance;
-  final bool hideAmounts;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Material(
-      color: context.colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(color: context.colors.line),
-      ),
-      child: InkWell(
+    final l = context.l10n;
+    return Semantics(
+      button: true,
+      label: l.walletOpenActivity(wallet.name),
+      child: GestureDetector(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Container(
-          width: 140,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.bodySmall?.copyWith(
-                  color: context.colors.muted,
-                  fontSize: AppFontSize.body,
-                ),
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  signedRupiah(balance, hide: hideAmounts),
-                  style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
+        child: AspectRatio(
+          aspectRatio: walletCardAspect,
+          child: WalletCard(wallet: wallet, balance: balance, compact: true),
         ),
       ),
     );

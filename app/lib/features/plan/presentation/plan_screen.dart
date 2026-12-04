@@ -185,6 +185,7 @@ class _WeekCard extends StatelessWidget {
                             alignment: Alignment.bottomCenter,
                             child: AnimatedContainer(
                               duration: AppMotion.short,
+                              curve: AppMotion.curve,
                               height: barHeight * p.percent / 100,
                               color: c.primary,
                             ),
