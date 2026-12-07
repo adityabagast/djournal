@@ -3177,7 +3177,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get coverPrivacy =>
-      'Foto bagian depan kartu saja, jangan bagian belakang (ada CVV). Samarkan nomor kartu. Foto disimpan di HP ini saja, tidak ikut sinkron atau backup.';
+      'Foto bagian depan kartu saja, jangan bagian belakang (ada CVV). Foto diproses dan disimpan di HP ini saja, tidak ikut sinkron atau backup. Di HP lain, kartu memakai desain atau warna yang kamu pilih.';
 
   @override
   String coverPreview(String name) {
@@ -3233,7 +3233,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get presetLumut => 'Lumut';
 
   @override
-  String get presetKartu => 'Kartu';
+  String get presetKartu => 'Biru klasik';
 
   @override
   String get presetOmbak => 'Ombak';
@@ -3243,4 +3243,113 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get presetSenja => 'Senja';
+
+  @override
+  String get presetTitan => 'Titanium';
+
+  @override
+  String get presetEmas => 'Emas';
+
+  @override
+  String get presetHitam => 'Hitam';
+
+  @override
+  String get presetSamudra => 'Samudra';
+
+  @override
+  String get presetZamrud => 'Zamrud';
+
+  @override
+  String get presetSegar => 'Hijau segar';
+
+  @override
+  String get presetViolet => 'Ungu titik';
+
+  @override
+  String get presetLangit => 'Biru langit';
+
+  @override
+  String get presetJingga => 'Jingga';
+
+  @override
+  String get presetMarun => 'Marun';
+
+  @override
+  String get presetHolo => 'Holografik';
+
+  @override
+  String get presetParang => 'Parang';
+
+  @override
+  String get presetKawung => 'Kawung';
+
+  @override
+  String get presetNeon => 'Garis neon';
+
+  @override
+  String get coverTabDesign => 'Desain';
+
+  @override
+  String get coverTabPhoto => 'Foto kartu';
+
+  @override
+  String coverSuggested(String name) {
+    return 'Disarankan untuk $name';
+  }
+
+  @override
+  String get coverGroupBank => 'Bank & debit';
+
+  @override
+  String get coverGroupEwallet => 'E-wallet & e-money';
+
+  @override
+  String get coverGroupMotif => 'Motif';
+
+  @override
+  String get coverDesignNote =>
+      'Semua desain buatan Nyawtat, tanpa logo bank. Mau persis seperti kartumu? Pakai Foto kartu.';
+
+  @override
+  String get coverSolid => 'Warna polos';
+
+  @override
+  String get coverScan => 'Foto kartumu';
+
+  @override
+  String get coverScanSub =>
+      'Tepi kartu dideteksi, lalu dipotong dan diluruskan otomatis';
+
+  @override
+  String get coverGallery => 'Pilih dari galeri';
+
+  @override
+  String get coverGallerySub => 'Foto kartu yang sudah ada';
+
+  @override
+  String get coverReading => 'Mencari nomor kartu untuk disamarkan…';
+
+  @override
+  String get coverScanDone => 'Kartu diluruskan. Nomor kartu disamarkan.';
+
+  @override
+  String get coverNumberBlurred => 'Nomor kartu disamarkan.';
+
+  @override
+  String get coverNumberNotFound =>
+      'Nomor kartu tidak terbaca. Geser posisi samaran kalau perlu.';
+
+  @override
+  String get coverScanUnavailable =>
+      'Pemindai kartu belum tersedia di HP ini. Coba pilih dari galeri.';
+
+  @override
+  String get cardTipTitle => 'Buat kartunya mirip aslinya';
+
+  @override
+  String get cardTipBody =>
+      'Ketuk kartu, lalu Tampilan: pilih desain atau foto kartumu sendiri.';
+
+  @override
+  String get cardTipClose => 'Tutup petunjuk';
 }

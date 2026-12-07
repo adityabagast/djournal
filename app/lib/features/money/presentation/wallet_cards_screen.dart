@@ -262,6 +262,10 @@ class _WalletCardsScreenState extends ConsumerState<WalletCardsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (!(ref.watch(walletCardTipHiddenProvider).value ?? true)) ...[
+            const _LookTip(),
+            const SizedBox(height: AppSpace.lg),
+          ],
           SizedBox(
             height: stackH,
             child: AnimatedBuilder(
@@ -614,6 +618,59 @@ class _ActivitySheet extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Petunjuk sekali tampil: kartu bisa diberi desain atau foto kartu sendiri.
+class _LookTip extends ConsumerWidget {
+  const _LookTip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.md,
+        AppSpace.xs,
+        AppSpace.md,
+      ),
+      decoration: BoxDecoration(
+        color: c.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.style_outlined, color: c.onPrimarySoft),
+          const SizedBox(width: AppSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.cardTipTitle,
+                  style: t.bodyMedium?.copyWith(
+                    color: c.onPrimarySoft,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  l.cardTipBody,
+                  style: t.bodySmall?.copyWith(color: c.onPrimarySoft),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: l.cardTipClose,
+            onPressed: () => ref.read(walletCardRepositoryProvider).hideTip(),
+            icon: Icon(Icons.close, size: 20, color: c.onPrimarySoft),
+          ),
+        ],
       ),
     );
   }

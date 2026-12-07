@@ -5771,7 +5771,7 @@ abstract class AppLocalizations {
   /// No description provided for @coverPrivacy.
   ///
   /// In id, this message translates to:
-  /// **'Foto bagian depan kartu saja, jangan bagian belakang (ada CVV). Samarkan nomor kartu. Foto disimpan di HP ini saja, tidak ikut sinkron atau backup.'**
+  /// **'Foto bagian depan kartu saja, jangan bagian belakang (ada CVV). Foto diproses dan disimpan di HP ini saja, tidak ikut sinkron atau backup. Di HP lain, kartu memakai desain atau warna yang kamu pilih.'**
   String get coverPrivacy;
 
   /// No description provided for @coverPreview.
@@ -5879,7 +5879,7 @@ abstract class AppLocalizations {
   /// No description provided for @presetKartu.
   ///
   /// In id, this message translates to:
-  /// **'Kartu'**
+  /// **'Biru klasik'**
   String get presetKartu;
 
   /// No description provided for @presetOmbak.
@@ -5899,6 +5899,210 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Senja'**
   String get presetSenja;
+
+  /// No description provided for @presetTitan.
+  ///
+  /// In id, this message translates to:
+  /// **'Titanium'**
+  String get presetTitan;
+
+  /// No description provided for @presetEmas.
+  ///
+  /// In id, this message translates to:
+  /// **'Emas'**
+  String get presetEmas;
+
+  /// No description provided for @presetHitam.
+  ///
+  /// In id, this message translates to:
+  /// **'Hitam'**
+  String get presetHitam;
+
+  /// No description provided for @presetSamudra.
+  ///
+  /// In id, this message translates to:
+  /// **'Samudra'**
+  String get presetSamudra;
+
+  /// No description provided for @presetZamrud.
+  ///
+  /// In id, this message translates to:
+  /// **'Zamrud'**
+  String get presetZamrud;
+
+  /// No description provided for @presetSegar.
+  ///
+  /// In id, this message translates to:
+  /// **'Hijau segar'**
+  String get presetSegar;
+
+  /// No description provided for @presetViolet.
+  ///
+  /// In id, this message translates to:
+  /// **'Ungu titik'**
+  String get presetViolet;
+
+  /// No description provided for @presetLangit.
+  ///
+  /// In id, this message translates to:
+  /// **'Biru langit'**
+  String get presetLangit;
+
+  /// No description provided for @presetJingga.
+  ///
+  /// In id, this message translates to:
+  /// **'Jingga'**
+  String get presetJingga;
+
+  /// No description provided for @presetMarun.
+  ///
+  /// In id, this message translates to:
+  /// **'Marun'**
+  String get presetMarun;
+
+  /// No description provided for @presetHolo.
+  ///
+  /// In id, this message translates to:
+  /// **'Holografik'**
+  String get presetHolo;
+
+  /// No description provided for @presetParang.
+  ///
+  /// In id, this message translates to:
+  /// **'Parang'**
+  String get presetParang;
+
+  /// No description provided for @presetKawung.
+  ///
+  /// In id, this message translates to:
+  /// **'Kawung'**
+  String get presetKawung;
+
+  /// No description provided for @presetNeon.
+  ///
+  /// In id, this message translates to:
+  /// **'Garis neon'**
+  String get presetNeon;
+
+  /// No description provided for @coverTabDesign.
+  ///
+  /// In id, this message translates to:
+  /// **'Desain'**
+  String get coverTabDesign;
+
+  /// No description provided for @coverTabPhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto kartu'**
+  String get coverTabPhoto;
+
+  /// No description provided for @coverSuggested.
+  ///
+  /// In id, this message translates to:
+  /// **'Disarankan untuk {name}'**
+  String coverSuggested(String name);
+
+  /// No description provided for @coverGroupBank.
+  ///
+  /// In id, this message translates to:
+  /// **'Bank & debit'**
+  String get coverGroupBank;
+
+  /// No description provided for @coverGroupEwallet.
+  ///
+  /// In id, this message translates to:
+  /// **'E-wallet & e-money'**
+  String get coverGroupEwallet;
+
+  /// No description provided for @coverGroupMotif.
+  ///
+  /// In id, this message translates to:
+  /// **'Motif'**
+  String get coverGroupMotif;
+
+  /// No description provided for @coverDesignNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua desain buatan Nyawtat, tanpa logo bank. Mau persis seperti kartumu? Pakai Foto kartu.'**
+  String get coverDesignNote;
+
+  /// No description provided for @coverSolid.
+  ///
+  /// In id, this message translates to:
+  /// **'Warna polos'**
+  String get coverSolid;
+
+  /// No description provided for @coverScan.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto kartumu'**
+  String get coverScan;
+
+  /// No description provided for @coverScanSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Tepi kartu dideteksi, lalu dipotong dan diluruskan otomatis'**
+  String get coverScanSub;
+
+  /// No description provided for @coverGallery.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih dari galeri'**
+  String get coverGallery;
+
+  /// No description provided for @coverGallerySub.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto kartu yang sudah ada'**
+  String get coverGallerySub;
+
+  /// No description provided for @coverReading.
+  ///
+  /// In id, this message translates to:
+  /// **'Mencari nomor kartu untuk disamarkan…'**
+  String get coverReading;
+
+  /// No description provided for @coverScanDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Kartu diluruskan. Nomor kartu disamarkan.'**
+  String get coverScanDone;
+
+  /// No description provided for @coverNumberBlurred.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor kartu disamarkan.'**
+  String get coverNumberBlurred;
+
+  /// No description provided for @coverNumberNotFound.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor kartu tidak terbaca. Geser posisi samaran kalau perlu.'**
+  String get coverNumberNotFound;
+
+  /// No description provided for @coverScanUnavailable.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemindai kartu belum tersedia di HP ini. Coba pilih dari galeri.'**
+  String get coverScanUnavailable;
+
+  /// No description provided for @cardTipTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat kartunya mirip aslinya'**
+  String get cardTipTitle;
+
+  /// No description provided for @cardTipBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk kartu, lalu Tampilan: pilih desain atau foto kartumu sendiri.'**
+  String get cardTipBody;
+
+  /// No description provided for @cardTipClose.
+  ///
+  /// In id, this message translates to:
+  /// **'Tutup petunjuk'**
+  String get cardTipClose;
 }
 
 class _AppLocalizationsDelegate

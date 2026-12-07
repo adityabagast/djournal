@@ -68,14 +68,19 @@ class AttachmentRepository {
       imageQuality: 80,
     );
     if (picked == null) return null;
+    return importImageFile(picked.path);
+  }
 
+  /// Salin file gambar dari luar (mis. hasil pemindai) ke folder lampiran
+  /// app. Mengembalikan path file baru (`att_…`).
+  Future<String> importImageFile(String sourcePath) async {
     final appDir = await getApplicationDocumentsDirectory();
     final attachDir = Directory(p.join(appDir.path, 'attachments'));
     if (!await attachDir.exists()) {
       await attachDir.create(recursive: true);
     }
 
-    final ext = p.extension(picked.path).toLowerCase();
+    final ext = p.extension(sourcePath).toLowerCase();
     final safeExt =
         (ext == '.jpg' || ext == '.jpeg' || ext == '.png' || ext == '.webp')
         ? ext
@@ -83,8 +88,7 @@ class AttachmentRepository {
     final fileName = 'att_${newId()}$safeExt';
     final targetPath = p.join(attachDir.path, fileName);
 
-    final file = File(picked.path);
-    await file.copy(targetPath);
+    await File(sourcePath).copy(targetPath);
     return targetPath;
   }
 

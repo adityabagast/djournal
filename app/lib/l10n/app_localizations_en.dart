@@ -3238,7 +3238,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverPrivacy =>
-      'Only photograph the front of the card, never the back (it has the CVV). Blur the card number. The photo stays on this phone only and is not synced or backed up.';
+      'Photograph only the front of the card, never the back (it has the CVV). The photo is processed and stored on this phone only, never synced or backed up. On other phones, the card uses the design or color you picked.';
 
   @override
   String coverPreview(String name) {
@@ -3294,7 +3294,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presetLumut => 'Moss';
 
   @override
-  String get presetKartu => 'Card';
+  String get presetKartu => 'Classic blue';
 
   @override
   String get presetOmbak => 'Waves';
@@ -3304,4 +3304,113 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get presetSenja => 'Dusk';
+
+  @override
+  String get presetTitan => 'Titanium';
+
+  @override
+  String get presetEmas => 'Gold';
+
+  @override
+  String get presetHitam => 'Black';
+
+  @override
+  String get presetSamudra => 'Ocean';
+
+  @override
+  String get presetZamrud => 'Emerald';
+
+  @override
+  String get presetSegar => 'Fresh green';
+
+  @override
+  String get presetViolet => 'Violet dots';
+
+  @override
+  String get presetLangit => 'Sky blue';
+
+  @override
+  String get presetJingga => 'Orange';
+
+  @override
+  String get presetMarun => 'Maroon';
+
+  @override
+  String get presetHolo => 'Holographic';
+
+  @override
+  String get presetParang => 'Parang';
+
+  @override
+  String get presetKawung => 'Kawung';
+
+  @override
+  String get presetNeon => 'Neon lines';
+
+  @override
+  String get coverTabDesign => 'Design';
+
+  @override
+  String get coverTabPhoto => 'Card photo';
+
+  @override
+  String coverSuggested(String name) {
+    return 'Suggested for $name';
+  }
+
+  @override
+  String get coverGroupBank => 'Bank & debit';
+
+  @override
+  String get coverGroupEwallet => 'E-wallet & e-money';
+
+  @override
+  String get coverGroupMotif => 'Patterns';
+
+  @override
+  String get coverDesignNote =>
+      'All designs are made by Nyawtat, with no bank logos. Want it to look exactly like your card? Use Card photo.';
+
+  @override
+  String get coverSolid => 'Solid colors';
+
+  @override
+  String get coverScan => 'Photograph your card';
+
+  @override
+  String get coverScanSub =>
+      'Edges are detected, then cropped and straightened automatically';
+
+  @override
+  String get coverGallery => 'Choose from gallery';
+
+  @override
+  String get coverGallerySub => 'A card photo you already have';
+
+  @override
+  String get coverReading => 'Looking for the card number to blur…';
+
+  @override
+  String get coverScanDone => 'Card straightened. Card number blurred.';
+
+  @override
+  String get coverNumberBlurred => 'Card number blurred.';
+
+  @override
+  String get coverNumberNotFound =>
+      'Couldn\'t read the card number. Move the blur band if needed.';
+
+  @override
+  String get coverScanUnavailable =>
+      'The card scanner isn\'t available on this phone yet. Try choosing from the gallery.';
+
+  @override
+  String get cardTipTitle => 'Make it look like your real card';
+
+  @override
+  String get cardTipBody =>
+      'Tap a card, then Appearance: pick a design or photograph your own card.';
+
+  @override
+  String get cardTipClose => 'Dismiss tip';
 }

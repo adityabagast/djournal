@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../domain/money_snapshot.dart';
 import '../../../core/database/database_providers.dart';
+import '../../../core/attachments/attachment_providers.dart';
+import '../data/card_photo_service.dart';
 import '../data/money_repository.dart';
 import '../data/wallet_card_repository.dart';
 import '../domain/pay_cycle.dart';
@@ -15,6 +17,16 @@ final moneyRepositoryProvider = Provider(
 
 final walletCardRepositoryProvider = Provider(
   (ref) => WalletCardRepository(ref.watch(settingsRepositoryProvider)),
+);
+
+/// Pindai foto kartu dan cari baris nomornya (ML Kit, di HP).
+final cardPhotoServiceProvider = Provider(
+  (ref) => CardPhotoService(ref.watch(attachmentRepositoryProvider)),
+);
+
+/// Petunjuk tampilan kartu di layar Dompet sudah ditutup.
+final walletCardTipHiddenProvider = StreamProvider(
+  (ref) => ref.watch(walletCardRepositoryProvider).watchTipHidden(),
 );
 
 /// Pengaturan kartu dompet lokal (foto, samaran, sembunyikan saldo).
