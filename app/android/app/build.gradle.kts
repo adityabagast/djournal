@@ -91,7 +91,15 @@ flutter {
     source = "../.."
 }
 
+// OCR nomor kartu memakai model dari Google Play services (diunduh Play
+// services, bukan oleh app) supaya APK tidak bertambah ±12 MB. API-nya sama
+// dengan versi bawaan yang dipakai plugin google_mlkit_text_recognition.
+configurations.all {
+    exclude(group = "com.google.mlkit", module = "text-recognition")
+}
+
 dependencies {
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     // FileProvider untuk membuka APK update di installer Android.
     implementation("androidx.core:core:1.13.1")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")

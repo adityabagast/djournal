@@ -9,6 +9,9 @@ library;
 
 enum CoverKind { color, gradient, pattern }
 
+/// Kelompok desain di galeri Tampilan kartu.
+enum CardDesignGroup { bank, ewallet, motif }
+
 class WalletCover {
   const WalletCover._(this.kind, this.key, this.colors);
 
@@ -43,13 +46,108 @@ class WalletCover {
     'lumut': [0xFF5F7A2E, 0xFF26330F],
   };
 
-  /// Motif bawaan (digambar di presentation).
+  /// Desain kartu bawaan (digambar di presentation). Semua desain orisinal,
+  /// tanpa logo atau gambar kartu bank sungguhan. Disimpan sebagai `pat:<nama>`;
+  /// app versi lama yang belum mengenal nama baru memakai [defaultFor].
   static const patternPresets = <String, List<int>>{
-    'kartu': [0xFF0B3D6B, 0xFF1A5F9E],
+    // Bank & debit (ada chip).
+    'kartu': [0xFF0B2A5B, 0xFF1D4E89],
+    'titan': [0xFF2B2F33, 0xFF50565C],
+    'emas': [0xFF4A360B, 0xFF8A6A22],
+    'hitam': [0xFF0B0B0C, 0xFF1A1B1D],
+    'samudra': [0xFF0A3D62, 0xFF0C4F80],
+    'zamrud': [0xFF0F4D3A, 0xFF16775A],
+    // E-wallet & e-money.
+    'segar': [0xFF0B6B3C, 0xFF0F8A4D],
+    'violet': [0xFF3B1F73, 0xFF5E37A6],
+    'langit': [0xFF0B4F93, 0xFF1670BF],
+    'jingga': [0xFF8E340B, 0xFFB9531A],
+    'marun': [0xFF5E1020, 0xFF932236],
+    'holo': [0xFF3A2E6E, 0xFF2B6E7A, 0xFF6E2E5A],
+    // Motif.
     'ombak': [0xFF0E4D6E, 0xFF16648A],
     'batik': [0xFF6E3418],
+    'parang': [0xFF5B2A12, 0xFF8C5A26],
+    'kawung': [0xFF1F2A44],
+    'neon': [0xFF0D0F14],
     'senja': [0xFFE39A55, 0xFFC85E3C, 0xFF5A2F59],
   };
+
+  /// Kelompok di galeri desain.
+  static const designGroups = <CardDesignGroup, List<String>>{
+    CardDesignGroup.bank: [
+      'kartu',
+      'titan',
+      'emas',
+      'hitam',
+      'samudra',
+      'zamrud',
+    ],
+    CardDesignGroup.ewallet: [
+      'segar',
+      'violet',
+      'langit',
+      'jingga',
+      'marun',
+      'holo',
+    ],
+    CardDesignGroup.motif: [
+      'ombak',
+      'batik',
+      'parang',
+      'kawung',
+      'neon',
+      'senja',
+    ],
+  };
+
+  /// Desain bergaya kartu bank: digambar dengan chip dan simbol nirkontak.
+  static bool hasChip(String key) =>
+      designGroups[CardDesignGroup.bank]!.contains(key);
+
+  /// Kata di nama dompet → desain yang warnanya mirip. Hanya kecocokan warna;
+  /// tidak ada logo atau gambar kartu bank yang ditiru.
+  static const _suggestByName = <String, List<String>>{
+    'bca': ['kartu', 'langit', 'titan'],
+    'mandiri': ['kartu', 'emas', 'titan'],
+    'bri': ['langit', 'kartu', 'samudra'],
+    'brimo': ['langit', 'kartu', 'samudra'],
+    'bni': ['jingga', 'zamrud', 'kartu'],
+    'btn': ['kartu', 'jingga', 'titan'],
+    'bsi': ['zamrud', 'segar', 'emas'],
+    'cimb': ['marun', 'hitam', 'titan'],
+    'blu': ['samudra', 'langit', 'kartu'],
+    'jago': ['jingga', 'emas', 'hitam'],
+    'seabank': ['jingga', 'langit', 'kartu'],
+    'jenius': ['langit', 'samudra', 'hitam'],
+    'gopay': ['segar', 'zamrud', 'samudra'],
+    'ovo': ['violet', 'holo', 'kartu'],
+    'dana': ['langit', 'samudra', 'kartu'],
+    'shopeepay': ['jingga', 'marun', 'emas'],
+    'shopee': ['jingga', 'marun', 'emas'],
+    'linkaja': ['marun', 'jingga', 'hitam'],
+    'flazz': ['kartu', 'langit', 'holo'],
+    'tunai': ['zamrud', 'emas', 'batik'],
+    'cash': ['zamrud', 'emas', 'batik'],
+  };
+
+  /// Tiga desain yang disarankan untuk dompet bernama [name].
+  static List<String> suggestFor(String name, String walletType) {
+    final words = name.toLowerCase().split(RegExp(r'[^a-z0-9]+'));
+    for (final w in words) {
+      if (_suggestByName[w] case final s?) return s;
+    }
+    final joined = words.join();
+    for (final e in _suggestByName.entries) {
+      if (e.key.length >= 5 && joined.contains(e.key)) return e.value;
+    }
+    return switch (walletType) {
+      'bank' => const ['kartu', 'titan', 'hitam'],
+      'ewallet' => const ['segar', 'violet', 'langit'],
+      'cash' => const ['zamrud', 'emas', 'batik'],
+      _ => const ['hitam', 'holo', 'neon'],
+    };
+  }
 
   static WalletCover color(String key) =>
       WalletCover._(CoverKind.color, key, [colorPresets[key]!]);

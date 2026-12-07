@@ -43,6 +43,14 @@ class WalletCardRepository {
     }
   }
 
+  static const _tipKey = 'wallet_card_tip_off';
+
+  /// Petunjuk "Buat kartunya mirip aslinya" di layar Dompet sudah ditutup.
+  Stream<bool> watchTipHidden() =>
+      _settings.watch(_tipKey).map((v) => v == '1');
+
+  Future<void> hideTip() => _settings.set(_tipKey, '1');
+
   /// Hapus pengaturan dan foto kartu (mis. saat dompet dihapus).
   Future<void> forget(String walletId, WalletCardLook? look) async {
     await _settings.remove(_key(walletId));

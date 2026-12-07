@@ -17,3 +17,10 @@
 
 # home_widget
 -keep class io.flutter.plugins.** { *; }
+
+# ML Kit text recognition: plugin mengacu ke model aksara lain (compileOnly);
+# app hanya memakai aksara Latin.
+-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**

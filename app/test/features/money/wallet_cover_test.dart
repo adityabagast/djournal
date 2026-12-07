@@ -45,4 +45,37 @@ void main() {
     expect(bad.imagePath, isNull);
     expect(look.copyWith(clearImage: true).imagePath, isNull);
   });
+
+  test('desain baru disimpan sebagai pat:<nama> dan dikelompokkan', () {
+    final all = WalletCover.designGroups.values.expand((k) => k).toList();
+    expect(all.toSet(), WalletCover.patternPresets.keys.toSet());
+    expect(all.length, all.toSet().length);
+    for (final k in all) {
+      expect(WalletCover.parse('pat:$k', 'bank').encode(), 'pat:$k');
+    }
+    expect(WalletCover.hasChip('kartu'), isTrue);
+    expect(WalletCover.hasChip('segar'), isFalse);
+  });
+
+  test('saran desain dari nama dompet, lalu dari jenisnya', () {
+    expect(WalletCover.suggestFor('BCA Utama', 'bank'), [
+      'kartu',
+      'langit',
+      'titan',
+    ]);
+    expect(WalletCover.suggestFor('GoPay', 'ewallet').first, 'segar');
+    expect(WalletCover.suggestFor('ShopeePay', 'ewallet').first, 'jingga');
+    expect(WalletCover.suggestFor('Tabungan', 'bank'), [
+      'kartu',
+      'titan',
+      'hitam',
+    ]);
+    // "bri" tidak cocok di tengah kata lain.
+    expect(WalletCover.suggestFor('Fabrikasi', 'other').first, 'hitam');
+    for (final type in ['cash', 'bank', 'ewallet', 'other']) {
+      final s = WalletCover.suggestFor('x', type);
+      expect(s, hasLength(3));
+      expect(s.every(WalletCover.patternPresets.containsKey), isTrue);
+    }
+  });
 }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.23.0 — 2026-12-07
+
+**Baru**
+- **Galeri desain kartu**: 18 desain kartu buatan Nyawtat (bank & debit, e-wallet, dan motif seperti batik, parang, dan kawung), tanpa logo bank. Tiap dompet mendapat 3 saran desain dari namanya, mis. BCA, GoPay, atau Tunai.
+- **Foto kartu lebih mudah**: foto kartumu dengan pemindai. Tepi kartu dideteksi, lalu foto dipotong dan diluruskan otomatis, dan baris nomor kartu langsung disamarkan. Semua diproses di HP (Android).
+- **Saldo di foto kartu** tampil di pita bawah yang buram, jadi tidak menimpa tulisan di kartu.
+- **Petunjuk di layar Dompet** supaya menu Tampilan kartu mudah ditemukan.
+
+**Perbaikan**
+- **Layar Tampilan kartu ditata ulang**: pratinjau kartu tetap di atas, pilihan dibagi ke tab Desain, Warna, dan Foto kartu. Motif "Kartu" kini bernama Biru klasik dengan tampilan baru, dan samaran nomor hanya dipakai untuk foto kartu.
+
+**Di balik layar**
+- Dependensi baru: `google_mlkit_document_scanner` (pemindai kartu) dan `google_mlkit_text_recognition` (membaca nomor kartu). Keduanya memakai modul Google Play services yang diunduh oleh Play services, jadi ukuran APK hampir tidak bertambah. Pemrosesan tetap di HP, tanpa izin Android baru, dan foto tidak dikirim ke mana pun.
+- Desain baru memakai kolom warna dompet yang sudah ada (`pat:<nama>`); app versi lama menampilkan warna bawaan untuk desain yang belum dikenalnya. Tanpa perubahan database atau migration Supabase. Memperbarui app tidak menghapus data dan tidak mengeluarkan akun.
+
 ## 0.22.0 — 2026-12-05
 
 **Baru**

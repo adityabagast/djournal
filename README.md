@@ -4,7 +4,7 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 
 **🌐 Situs: [adityabagast.github.io/djournal](https://adityabagast.github.io/djournal/)** · [Unduh APK](../../releases/latest) · [Jadi tester](https://appdistribution.firebase.dev/i/7f0a29e4b1386d45)
 
-> Repo ini bernama `djournal` (nama awal proyek). Versi terbaru: **0.22.0**, lihat [CHANGELOG.md](CHANGELOG.md).
+> Repo ini bernama `djournal` (nama awal proyek). Versi terbaru: **0.23.0**, lihat [CHANGELOG.md](CHANGELOG.md).
 
 <table>
   <tr>
@@ -62,7 +62,7 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 
 **Keuangan**
 - Dompet (tunai, bank, e-wallet, lainnya): tambah, ubah saldo (penyesuaian otomatis), arsipkan, hapus
-- **Dompet bergaya kartu**: kartu bertumpuk, ketuk untuk melihat aktivitas, catat, atau transfer. Tampilan kartu bisa warna, gradien, motif, atau foto kartu sendiri (hanya di HP ini), dengan nomor kartu disamarkan
+- **Dompet bergaya kartu**: kartu bertumpuk, ketuk untuk melihat aktivitas, catat, atau transfer. Tampilan kartu bisa 18 desain orisinal (dengan saran dari nama dompet), warna, gradien, atau foto kartu sendiri yang dipindai, dipotong, dan diluruskan otomatis (hanya di HP ini), dengan nomor kartu disamarkan otomatis
 - **Kalkulator di Catat transaksi**: keypad sendiri yang bisa menghitung + − × ÷
 - **Foto Struk / Bukti Belanja**: lampirkan foto struk belanja di transaksi dengan pratinjau proporsional dan ikon nota `🧾` di linimasa Hari Ini & riwayat transaksi
 - **Mode Privasi**: sembunyikan semua nominal uang (`Rp •••••`) dengan ikon mata instan di kartu saldo/pengeluaran atau sakelar permanen di Pengaturan Keamanan
