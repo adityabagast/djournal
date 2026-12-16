@@ -7,6 +7,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../../../core/tokens.dart';
+import '../../../core/widgets/press_scale.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/common.dart';
 import '../../../providers.dart';
@@ -353,19 +354,13 @@ class _WalletCardsScreenState extends ConsumerState<WalletCardsScreen>
       label: w.id == _selected
           ? l.walletCloseActivity(w.name)
           : l.walletOpenActivity(w.name),
-      child: _PressScale(
+      child: PressTap(
         onTap: () => _select(w.id),
         child: RepaintBoundary(
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x38000000),
-                  blurRadius: 32,
-                  offset: Offset(0, 14),
-                ),
-              ],
+              boxShadow: walletShadow,
             ),
             child: WalletCard(wallet: w, balance: balance),
           ),
@@ -406,36 +401,6 @@ class _WalletCardsScreenState extends ConsumerState<WalletCardsScreen>
       ),
     );
   }
-}
-
-/// Mengecil sedikit saat ditekan.
-class _PressScale extends StatefulWidget {
-  const _PressScale({required this.onTap, required this.child});
-
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  State<_PressScale> createState() => _PressScaleState();
-}
-
-class _PressScaleState extends State<_PressScale> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTapDown: (_) => setState(() => _down = true),
-    onTapCancel: () => setState(() => _down = false),
-    onTapUp: (_) => setState(() => _down = false),
-    onTap: widget.onTap,
-    child: AnimatedScale(
-      scale: _down ? 0.97 : 1,
-      duration: const Duration(milliseconds: 200),
-      curve: const Cubic(0.32, 0.72, 0, 1),
-      child: widget.child,
-    ),
-  );
 }
 
 class _ActivitySheet extends StatelessWidget {
@@ -496,23 +461,17 @@ class _ActivitySheet extends StatelessWidget {
       ),
     );
 
-    return Material(
-      color: c.surface,
-      elevation: 0,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+    const radius = BorderRadius.vertical(top: Radius.circular(AppRadius.xl));
+    // Bayangan di luar Material: di dalamnya ia terpotong dan menutupi isi.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: bottomPanelShadow(c),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: c.shadow,
-              blurRadius: 30,
-              offset: const Offset(0, -10),
-            ),
-          ],
-        ),
+      child: Material(
+        color: c.surface,
+        shape: const RoundedRectangleBorder(borderRadius: radius),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

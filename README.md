@@ -4,7 +4,7 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 
 **🌐 Situs: [adityabagast.github.io/djournal](https://adityabagast.github.io/djournal/)** · [Unduh APK](../../releases/latest) · [Jadi tester](https://appdistribution.firebase.dev/i/7f0a29e4b1386d45)
 
-> Repo ini bernama `djournal` (nama awal proyek). Versi terbaru: **0.23.0**, lihat [CHANGELOG.md](CHANGELOG.md).
+> Repo ini bernama `djournal` (nama awal proyek). Versi terbaru: **0.24.0**, lihat [CHANGELOG.md](CHANGELOG.md).
 
 <table>
   <tr>
@@ -33,10 +33,10 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 
 ## Pasang
 
-1. Unduh **`app-arm64-v8a-release.apk`** (~24 MB) dari [Releases](../../releases/latest). HP lama yang gagal memasangnya: pakai `app-armeabi-v7a-release.apk`.
+1. Unduh **`app-arm64-v8a-release.apk`** (~40 MB) dari [Releases](../../releases/latest). HP lama yang gagal memasangnya: pakai `app-armeabi-v7a-release.apk`.
 2. Buka file itu di HP lalu pilih **Instal**. Versi baru bisa langsung dipasang di atas versi lama; data tetap aman.
 
-> Untuk membangun APK rilis sendiri dengan ukuran teroptimasi (~24 MB, hemat 67% dibanding fat APK):
+> Untuk membangun APK rilis sendiri per arsitektur (~40 MB):
 > ```powershell
 > cd app
 > flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols
@@ -64,6 +64,7 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 - Dompet (tunai, bank, e-wallet, lainnya): tambah, ubah saldo (penyesuaian otomatis), arsipkan, hapus
 - **Dompet bergaya kartu**: kartu bertumpuk, ketuk untuk melihat aktivitas, catat, atau transfer. Tampilan kartu bisa 18 desain orisinal (dengan saran dari nama dompet), warna, gradien, atau foto kartu sendiri yang dipindai, dipotong, dan diluruskan otomatis (hanya di HP ini), dengan nomor kartu disamarkan otomatis
 - **Kalkulator di Catat transaksi**: keypad sendiri yang bisa menghitung + − × ÷
+- **Scan struk**: foto struk kasir, pilih bukti bayar dari galeri, atau bagikan dari aplikasi bank/e-wallet; jumlah, toko, waktu, kategori, dan dompet terisi sendiri. Dibaca di HP, dan ditanya dulu kalau tidak pasti
 - **Foto Struk / Bukti Belanja**: lampirkan foto struk belanja di transaksi dengan pratinjau proporsional dan ikon nota `🧾` di linimasa Hari Ini & riwayat transaksi
 - **Mode Privasi**: sembunyikan semua nominal uang (`Rp •••••`) dengan ikon mata instan di kartu saldo/pengeluaran atau sakelar permanen di Pengaturan Keamanan
 - Transaksi pemasukan/pengeluaran per kategori; saldo selalu dihitung dari transaksi
@@ -75,6 +76,7 @@ Aplikasi pribadi yang menggabungkan **jurnal harian** dan **catatan keuangan** d
 **Google Drive & Manajemen Data Pintar**
 - **Cadangan Google Drive Otomatis**: simpan riwayat aman langsung di Google Drive Anda sendiri
 - **Format Excel (.xlsx) Siap Google Sheets**: file cadangan diunggah sebagai spreadsheet Excel yang bisa langsung dibuka, dibaca, dan dianalisis di Google Sheets (4 lembar kerja: `📑 Transaksi`, `📖 Jurnal`, `💵 Dompet`, `🎯 Budget`)
+- **Foto & rekaman suara ikut dicadangkan** ke folder `Nyawtat/Lampiran` di Drive Anda dan kembali ke catatannya saat dipulihkan (bisa dimatikan atau hanya lewat Wi-Fi)
 - **Buka di Google Sheets**: tombol cepat untuk membuka dan melihat spreadsheet langsung di browser atau app Google Sheets
 - **Pemulihan 100% Utuh**: data sistem cadangan tertanam di sheet sistem file Excel sehingga pemulihan dari Google Drive mengembalikan seluruh relasi database secara utuh
 - **Filter Rentang Waktu (Period Range Filter)**: pilihan rentang cadangan fleksibel:

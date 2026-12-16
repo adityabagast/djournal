@@ -6,6 +6,7 @@ import '../data/pin_store.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/mascot.dart';
 import '../../../core/tokens.dart';
+import '../../../core/widgets/press_scale.dart';
 
 /// Layar PIN hijau seperti desain: maskot gembok, judul, 4 titik, keypad.
 /// Dipakai untuk membuka kunci, membuat PIN, dan konfirmasi PIN.
@@ -247,17 +248,24 @@ class _KeyButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: filled ? context.colors.surface : Colors.transparent,
-        elevation: filled ? 1 : 0,
-        shadowColor: context.colors.shadow.withValues(alpha: 0.25),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox.square(
-            dimension: MediaQuery.sizeOf(context).height < 860 ? 62 : 72,
-            child: Center(child: child),
+      child: PressScale(
+        builder: (press) => DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: filled ? controlShadow(context.colors) : null,
+          ),
+          child: Material(
+            color: filled ? context.colors.surface : Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              onHighlightChanged: press,
+              child: SizedBox.square(
+                dimension: MediaQuery.sizeOf(context).height < 860 ? 62 : 72,
+                child: Center(child: child),
+              ),
+            ),
           ),
         ),
       ),

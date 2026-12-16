@@ -10,30 +10,61 @@ const _excelMime =
 /// akan dikenali lagi.
 const _markerKey = 'nyawtat';
 const _markerValue = 'backup';
+const _mediaMarkerValue = 'media';
+const _mediaFolderName = 'Lampiran';
 
-/// Id folder backup di akun Drive yang aktif; dibuat kalau belum ada.
-/// Id tidak disimpan di HP supaya tetap benar saat ganti akun atau folder
-/// dihapus.
-Future<String> _ensureBackupFolder(drive.DriveApi api) async {
+Future<String?> findMediaFolder(drive.DriveApi api) =>
+    _findFolder(api, _mediaMarkerValue);
+
+/// Folder foto & suara di dalam folder backup; dibuat kalau belum ada.
+Future<String> ensureMediaFolder(drive.DriveApi api) async {
+  final existing = await findMediaFolder(api);
+  if (existing != null) return existing;
+  final parent = await _ensureBackupFolder(api);
+  return _createFolder(
+    api,
+    _mediaFolderName,
+    _mediaMarkerValue,
+    parents: [parent],
+  );
+}
+
+Future<String?> _findFolder(drive.DriveApi api, String marker) async {
   final found = await api.files.list(
-    q: "appProperties has { key='$_markerKey' and value='$_markerValue' } "
+    q:
+        "appProperties has { key='$_markerKey' and value='$marker' } "
         "and mimeType = '$_folderMime' "
         "and 'me' in owners and trashed = false",
     orderBy: 'createdTime',
     pageSize: 1,
     $fields: 'files(id)',
   );
-  final existing = found.files?.firstOrNull?.id;
-  if (existing != null) return existing;
+  return found.files?.firstOrNull?.id;
+}
 
+Future<String> _createFolder(
+  drive.DriveApi api,
+  String name,
+  String marker, {
+  List<String>? parents,
+}) async {
   final created = await api.files.create(
     drive.File()
-      ..name = _folderName
+      ..name = name
       ..mimeType = _folderMime
-      ..appProperties = {_markerKey: _markerValue},
+      ..parents = parents
+      ..appProperties = {_markerKey: marker},
     $fields: 'id',
   );
   return created.id!;
+}
+
+/// Id folder backup di akun Drive yang aktif; dibuat kalau belum ada.
+/// Id tidak disimpan di HP supaya tetap benar saat ganti akun atau folder
+/// dihapus.
+Future<String> _ensureBackupFolder(drive.DriveApi api) async {
+  return await _findFolder(api, _markerValue) ??
+      await _createFolder(api, _folderName, _markerValue);
 }
 
 /// Unggah backup Excel ke folder Nyawtat. Kalau foldernya gagal disiapkan,

@@ -72,8 +72,12 @@ abstract final class AppMotion {
   /// Bottom sheet dan isi yang terisi (bar progres).
   static const long = Duration(milliseconds: 450);
 
-  /// Umpan balik instan.
+  /// Umpan balik instan: pindah tab, dock, pilihan segmen.
   static const instant = Duration(milliseconds: 100);
+
+  /// Tombol ditekan: mengecil ke [pressScale].
+  static const press = Duration(milliseconds: 150);
+  static const pressScale = 0.96;
 
   /// Kurva bawaan: cepat di awal, berhenti pelan (Material 3 standard).
   static const curve = Cubic(0.2, 0, 0, 1);

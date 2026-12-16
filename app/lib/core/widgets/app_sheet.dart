@@ -18,11 +18,14 @@ Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isScrollControlled = false,
+  bool isDismissible = true,
   BoxConstraints? constraints,
 }) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
+    isDismissible: isDismissible,
+    enableDrag: isDismissible,
     constraints: constraints,
     sheetAnimationStyle: appSheetAnimation,
     backgroundColor: context.colors.surface,

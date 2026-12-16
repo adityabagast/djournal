@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 
 import '../../../core/platform/platform_info.dart';
+import '../../money/data/receipt_scan_service.dart';
+import '../../money/providers/money_providers.dart';
+import '../../lock/providers/lock_controller.dart';
 import '../../../core/theme.dart';
 import '../../home_widget/data/home_widget_sync.dart';
 import '../../account/providers/account_controller.dart';
@@ -40,6 +43,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<Uri?>? _widgetClicks;
 
+  /// Hanya diisi di Android.
+  ReceiptScanService? _receipts;
+
   @override
   void initState() {
     super.initState();
@@ -47,7 +53,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref.read(accountProvider);
     // Sync setiap app kembali dibuka dari background.
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.read(accountProvider.notifier).sync(),
+      onResume: () {
+        ref.read(accountProvider.notifier).sync();
+        _openSharedReceipt();
+      },
     );
     if (PlatformInfo.isAndroid) {
       // Cek versi baru di GitHub (paling sering sekali sehari, diam kalau offline).
@@ -55,13 +64,35 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ref.read(homeWidgetSyncProvider);
       HomeWidget.initiallyLaunchedFromHomeWidget().then(_openFromWidget);
       _widgetClicks = HomeWidget.widgetClicked.listen(_openFromWidget);
+      // Gambar dari Bagikan › Nyawtat baru dibaca setelah app tidak terkunci.
+      _receipts = ref.read(receiptScanServiceProvider);
+      _receipts?.listenShared(_openSharedReceipt);
+      ref.listenManual(
+        lockProvider,
+        (_, _) => _openSharedReceipt(),
+        fireImmediately: true,
+      );
     }
+  }
+
+  Future<void> _openSharedReceipt() async {
+    final receipts = _receipts;
+    if (receipts == null) return;
+    final lock = ref.read(lockProvider);
+    if (lock.loading || lock.locked) return;
+    // Belum di depan: kunci PIN mungkin baru aktif saat app kembali tampil.
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    final path = await receipts.takeShared();
+    if (path == null || !mounted) return;
+    unawaited(TxFormScreen.open(context, sharedReceipt: path));
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
     _widgetClicks?.cancel();
+    _receipts?.listenShared(null);
     _pages.dispose();
     super.dispose();
   }

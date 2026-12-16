@@ -233,3 +233,32 @@ Bill billFromJson(Map<String, dynamic> j, {bool dirty = false}) => Bill(
   isPaid: j['isPaid'] as bool,
   paidAt: _parseTsOrNull(j['paidAt']),
 );
+
+Map<String, dynamic> attachmentToJson(Attachment a) => {
+  ..._base(a.id, a.createdAt, a.updatedAt, a.deletedAt),
+  'entryId': a.entryId,
+  'transactionId': a.transactionId,
+  'localPath': a.localPath,
+  'remoteKey': a.remoteKey,
+  'mimeType': a.mimeType,
+  'sizeBytes': a.sizeBytes,
+  'width': a.width,
+  'height': a.height,
+};
+
+Attachment attachmentFromJson(Map<String, dynamic> j, {bool dirty = false}) =>
+    Attachment(
+      id: j['id'] as String,
+      createdAt: _parseTs(j['createdAt']),
+      updatedAt: _parseTs(j['updatedAt']),
+      deletedAt: _parseTsOrNull(j['deletedAt']),
+      isDirty: dirty,
+      entryId: j['entryId'] as String?,
+      transactionId: j['transactionId'] as String?,
+      localPath: j['localPath'] as String?,
+      remoteKey: j['remoteKey'] as String?,
+      mimeType: j['mimeType'] as String,
+      sizeBytes: (j['sizeBytes'] as num).toInt(),
+      width: (j['width'] as num?)?.toInt(),
+      height: (j['height'] as num?)?.toInt(),
+    );

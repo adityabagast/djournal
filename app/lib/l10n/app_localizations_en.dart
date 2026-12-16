@@ -1619,6 +1619,126 @@ class AppLocalizationsEn extends AppLocalizations {
       'Data successfully restored from Google Drive!';
 
   @override
+  String get driveIncludeMedia => 'Include photos & audio';
+
+  @override
+  String driveIncludeMediaSub(int photos, int voices, String size) {
+    return '$photos photos · $voices recordings · $size, uses your Drive space';
+  }
+
+  @override
+  String get driveIncludeMediaOff =>
+      'Only notes and transactions are backed up';
+
+  @override
+  String get driveWifiOnly => 'Upload media on Wi-Fi only';
+
+  @override
+  String get driveWifiOnlySub => 'Notes still upload on mobile data';
+
+  @override
+  String get driveFinding => 'Looking for a backup…';
+
+  @override
+  String get driveBackingUp => 'Backing up…';
+
+  @override
+  String get driveRestoring => 'Restoring…';
+
+  @override
+  String get driveKeepOpen => 'Keep Nyawtat open until this finishes.';
+
+  @override
+  String get driveStepData => 'Notes & transactions';
+
+  @override
+  String get driveStepPhotos => 'Photos';
+
+  @override
+  String get driveStepVoices => 'Voice recordings';
+
+  @override
+  String get driveStepDone => 'Done';
+
+  @override
+  String get driveStepWaiting => 'Waiting';
+
+  @override
+  String get driveStepWorking => 'Working…';
+
+  @override
+  String get driveCancel => 'Stop';
+
+  @override
+  String get driveSkipped => 'skipped';
+
+  @override
+  String get driveBackupDoneTitle => 'Backup saved';
+
+  @override
+  String get driveRestoreDoneTitle => 'Data restored';
+
+  @override
+  String get driveFailedTitle => 'Not finished';
+
+  @override
+  String get driveSavedWhere => 'Saved in the Nyawtat folder on Google Drive.';
+
+  @override
+  String driveBackupDoneMedia(int records, int photos, int voices) {
+    return '$records records, $photos photos and $voices recordings are safe. Next time only new files are uploaded.';
+  }
+
+  @override
+  String driveBackupDoneData(int records) {
+    return '$records records are safe. Photos and audio were not included.';
+  }
+
+  @override
+  String get driveWaitingWifi =>
+      'Your notes are safe. Photos and audio were not uploaded on mobile data; back up again on Wi-Fi.';
+
+  @override
+  String driveRestoreDoneMedia(int records, int files) {
+    return '$records records and $files photo and audio files are back.';
+  }
+
+  @override
+  String driveRestoreDoneData(int records) {
+    return '$records records are back.';
+  }
+
+  @override
+  String driveMissingFiles(int count) {
+    return '$count files were not found on Drive. The notes were restored without them.';
+  }
+
+  @override
+  String driveLatestBackup(String time) {
+    return 'Latest backup: $time';
+  }
+
+  @override
+  String get driveDataSaved =>
+      'Notes and transactions are already saved on Drive.';
+
+  @override
+  String get driveErrorOffline => 'No internet. Try again once connected.';
+
+  @override
+  String get driveErrorQuota =>
+      'Google Drive is full. Free up space, or back up without photos and audio.';
+
+  @override
+  String get driveErrorNoBackup => 'There is no backup file on Google Drive.';
+
+  @override
+  String get driveErrorSignIn => 'Sign in to Google again, then retry.';
+
+  @override
+  String get driveErrorOther => 'Something went wrong. Try again.';
+
+  @override
   String get localDataTitle => 'Local Storage';
 
   @override
@@ -1626,7 +1746,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localBackupSub =>
-      'Save Excel (.xlsx) or Backup (.json) file to device';
+      'Save Excel (.xlsx) or Backup (.json) file to device, without photos and audio';
 
   @override
   String get localRestore => 'Restore / Import Data';
@@ -3413,4 +3533,134 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardTipClose => 'Dismiss tip';
+
+  @override
+  String get receiptScan => 'Scan receipt';
+
+  @override
+  String get receiptScanSub =>
+      'Amount, store, date, and category fill in by themselves';
+
+  @override
+  String get receiptOnDevice =>
+      'Receipts are read on this phone, never sent to a server.';
+
+  @override
+  String get receiptCamera => 'Take a photo';
+
+  @override
+  String get receiptCameraSub => 'Open the camera';
+
+  @override
+  String get receiptGallery => 'Choose from gallery';
+
+  @override
+  String get receiptGallerySub => 'A receipt photo or a screenshot';
+
+  @override
+  String get receiptShareHint =>
+      'From a payment app? Tap Share there, then pick Nyawtat.';
+
+  @override
+  String get receiptDetach => 'Remove receipt photo';
+
+  @override
+  String get receiptReading => 'Reading receipt';
+
+  @override
+  String get receiptReadingStep => 'Looking for the total, store, and date…';
+
+  @override
+  String get receiptSavedSub =>
+      'Filled in from the receipt. Take a quick look.';
+
+  @override
+  String get receiptPhoto => 'Receipt';
+
+  @override
+  String get receiptPhotoOn => 'Photo attached';
+
+  @override
+  String get receiptEdit => 'Edit';
+
+  @override
+  String get receiptDone => 'Done';
+
+  @override
+  String get receiptUndo => 'Undo';
+
+  @override
+  String get receiptUndone => 'Transaction undone';
+
+  @override
+  String get receiptAnother => 'Scan another';
+
+  @override
+  String get receiptUnreadable => 'Couldn\'t read the receipt';
+
+  @override
+  String get receiptUnreadableSub => 'Try another photo like this:';
+
+  @override
+  String get receiptTipLight => 'Flatten the receipt in good light';
+
+  @override
+  String get receiptTipTotal => 'Make sure the total is in the photo';
+
+  @override
+  String get receiptTipLong => 'Long receipt? Just photograph the total';
+
+  @override
+  String get receiptRetake => 'Retake photo';
+
+  @override
+  String get receiptManual => 'Fill in myself';
+
+  @override
+  String get receiptManualNote =>
+      'If you fill it in yourself, the photo stays attached.';
+
+  @override
+  String get receiptDuplicate => 'This receipt is already recorded';
+
+  @override
+  String get receiptDuplicateSub =>
+      'A transaction has the same total and time.';
+
+  @override
+  String get receiptDuplicateSkip => 'Don\'t record again';
+
+  @override
+  String get receiptDuplicateKeep => 'Record anyway';
+
+  @override
+  String get receiptPickTotal =>
+      'There are several totals. Which one is right?';
+
+  @override
+  String get receiptCheckTotal => 'Please check the total first.';
+
+  @override
+  String get receiptComputed => 'Calculated';
+
+  @override
+  String get receiptNotSaved => 'Not saved yet';
+
+  @override
+  String get receiptPickWallet =>
+      'We couldn\'t tell which wallet paid. Pick one first.';
+
+  @override
+  String receiptWalletMissing(String app) {
+    return 'Paid with $app, but there\'s no wallet for it yet. Pick a wallet first.';
+  }
+
+  @override
+  String get receiptAttached => 'Receipt attached';
+
+  @override
+  String get receiptFilled => 'Filled in from the receipt';
+
+  @override
+  String get receiptReplace => 'Replace';
 }

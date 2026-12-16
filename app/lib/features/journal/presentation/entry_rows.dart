@@ -296,7 +296,6 @@ class EntryListRow extends ConsumerWidget {
                                 mood: entry.mood!,
                                 color: context.colors.primary,
                                 size: 16,
-                                strokeWidth: 1.8,
                               ),
                               const SizedBox(width: AppSpace.xs),
                               Text(

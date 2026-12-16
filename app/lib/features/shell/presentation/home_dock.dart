@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme.dart';
 import '../../../core/tokens.dart';
+import '../../../core/widgets/press_scale.dart';
 
 /// Navigasi mengapung di bawah (HP): 4 tab dengan tombol tambah di tengah.
 ///
@@ -46,18 +47,7 @@ class HomeDock extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        boxShadow: [
-          BoxShadow(
-            color: c.shadow.withValues(alpha: c.isDark ? 0.45 : 0.16),
-            blurRadius: 32,
-            offset: const Offset(0, 12),
-          ),
-          BoxShadow(
-            color: c.shadow.withValues(alpha: c.isDark ? 0.2 : 0.06),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: floatingShadow(c),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -71,6 +61,10 @@ class HomeDock extends StatelessWidget {
                   ? const Color(0xFF1E2421).withValues(alpha: 0.88)
                   : Colors.white.withValues(alpha: 0.86),
               borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.fromBorderSide(edgeSide(c)),
             ),
             child: LayoutBuilder(
               builder: (context, box) => _row(context, box.maxWidth),
@@ -141,20 +135,19 @@ class HomeDock extends StatelessWidget {
         const SizedBox(width: AppSpace.xs),
         Tooltip(
           message: addLabel,
-          child: Material(
-            color: c.primary,
-            elevation: 6,
-            shadowColor: c.isDark
-                ? Colors.black
-                : c.primary.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: InkWell(
-              onTap: onAdd,
+          child: PressScale(
+            builder: (press) => Material(
+              color: c.primary,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: SizedBox(
-                width: fab,
-                height: fab,
-                child: Icon(Icons.add, color: c.onPrimary, size: 28),
+              child: InkWell(
+                onTap: onAdd,
+                onHighlightChanged: press,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: SizedBox(
+                  width: fab,
+                  height: fab,
+                  child: Icon(Icons.add, color: c.onPrimary, size: 28),
+                ),
               ),
             ),
           ),
@@ -182,6 +175,18 @@ class _DockTab extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// Menebalkan garis ikon aktif. Font Material Icons hanya punya satu
+  /// ketebalan, jadi salinannya digeser tipis ke empat arah.
+  static List<Shadow> _bold(Color color) => [
+    for (final o in const [
+      Offset(0.25, 0),
+      Offset(-0.25, 0),
+      Offset(0, 0.25),
+      Offset(0, -0.25),
+    ])
+      Shadow(color: color, offset: o),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -195,7 +200,7 @@ class _DockTab extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.xl),
         child: AnimatedContainer(
-          duration: AppMotion.short,
+          duration: AppMotion.instant,
           curve: AppMotion.curve,
           height: 56,
           padding: const EdgeInsets.symmetric(
@@ -208,7 +213,12 @@ class _DockTab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 22),
+              Icon(
+                icon,
+                color: color,
+                size: 22,
+                shadows: selected ? _bold(color) : null,
+              ),
               const SizedBox(height: AppSpace.xxs),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -216,7 +226,10 @@ class _DockTab extends StatelessWidget {
                   label,
                   maxLines: 1,
                   textScaler: TextScaler.noScaling,
-                  style: labelStyle.copyWith(color: color),
+                  style: labelStyle.copyWith(
+                    color: color,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  ),
                 ),
               ),
             ],

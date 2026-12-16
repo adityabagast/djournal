@@ -11,13 +11,12 @@ import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../data/backup_service.dart';
 import '../data/excel_report.dart';
-import '../data/google_drive_service.dart';
 import '../data/import/money_manager_import.dart';
 import '../domain/backup_period.dart';
+import '../providers/drive_job_controller.dart';
+import 'drive_backup_card.dart';
 import '../../../providers.dart';
 import '../../../core/widgets/common.dart';
-import '../../account/presentation/account_card.dart';
-import '../../account/presentation/account_screen.dart';
 import '../../../core/tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
 
@@ -55,6 +54,12 @@ class _DataSectionState extends ConsumerState<DataSection> {
     );
   }
 
+  Future<ImportResult> _importBackup(String json) async {
+    final root = await ref.read(mediaRootProvider)();
+    return BackupService(ref.read(databaseProvider))
+        .importJson(json, mediaRoot: root);
+  }
+
   Future<void> _pickCustomDateRange() async {
     final now = DateTime.now();
     final picked = await showDateRangePicker(
@@ -76,12 +81,14 @@ class _DataSectionState extends ConsumerState<DataSection> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final drive = ref.watch(googleDriveProvider);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildGoogleDriveCard(context, drive),
+        DriveBackupCard(
+          period: _selectedPeriod,
+          onPeriodChanged: (p) => setState(() => _selectedPeriod = p),
+          onPickRange: _pickCustomDateRange,
+        ),
         const SizedBox(height: AppSpace.xl),
         Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -103,133 +110,7 @@ class _DataSectionState extends ConsumerState<DataSection> {
     );
   }
 
-  // ══ 1. KARTU GOOGLE DRIVE CLOUD BACKUP ══
-  Widget _buildGoogleDriveCard(BuildContext context, GoogleDriveInfo drive) {
-    final l = context.l10n;
-    final colors = context.colors;
-
-    return ServiceCard(
-      title: 'Google Drive',
-      tag: drive.isConnected
-          ? l.googleDriveConnected
-          : l.googleDriveNotConnected,
-      tagOk: drive.isConnected,
-      status: driveStatus(context, l, drive).text,
-      children: drive.isConnected
-          ? [
-              Text(
-                l.backupRangeHint,
-                style: TextStyle(
-                  fontSize: AppFontSize.meta,
-                  color: colors.muted,
-                ),
-              ),
-              const SizedBox(height: AppSpace.sm),
-              Wrap(
-                spacing: AppSpace.sm,
-                runSpacing: AppSpace.xs,
-                children: [
-                  for (final (label, selected, onTap) in [
-                    (
-                      l.rangeAll,
-                      _selectedPeriod.type == BackupPeriodType.all,
-                      () => setState(
-                        () => _selectedPeriod = const BackupPeriod.all(),
-                      ),
-                    ),
-                    (
-                      l.rangeThisYear,
-                      _selectedPeriod.type == BackupPeriodType.thisYear,
-                      () => setState(
-                        () => _selectedPeriod = BackupPeriod.thisYear(),
-                      ),
-                    ),
-                    (
-                      l.rangeThisMonth,
-                      _selectedPeriod.type == BackupPeriodType.thisMonth,
-                      () => setState(
-                        () => _selectedPeriod = BackupPeriod.thisMonth(),
-                      ),
-                    ),
-                    (
-                      _selectedPeriod.type == BackupPeriodType.custom
-                          ? _selectedPeriod.label(l)
-                          : l.rangeCustom,
-                      _selectedPeriod.type == BackupPeriodType.custom,
-                      () {
-                        _pickCustomDateRange();
-                      },
-                    ),
-                  ])
-                    _periodChip(
-                      label: label,
-                      isSelected: selected,
-                      onTap: onTap,
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.md),
-              FilledButton(
-                onPressed: drive.isUploading
-                    ? null
-                    : () => _backupToGoogleDrive(context),
-                child: Text(drive.isUploading ? l.backupNowLoading : l.backupNow),
-              ),
-              if (drive.lastFileUrl != null) ...[
-                const SizedBox(height: AppSpace.sm),
-                OutlinedButton(
-                  onPressed: () =>
-                      ref.read(googleDriveProvider.notifier).openInSheets(),
-                  child: Text(l.openInSheets),
-                ),
-              ],
-              const SizedBox(height: AppSpace.sm),
-              OutlinedButton(
-                onPressed: () => _restoreFromGoogleDrive(context),
-                child: Text(l.restoreFromDrive),
-              ),
-            ]
-          : [
-              FilledButton(
-                onPressed: () => connectDrive(context, ref),
-                child: Text(l.connect),
-              ),
-            ],
-    );
-  }
-
-  Widget _periodChip({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final colors = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: AppSpace.sm),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.primary : colors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(
-            color: isSelected ? colors.primary : colors.divider,
-            width: 1.2,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: AppFontSize.caption,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? Colors.white : colors.ink,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ══ 2. PENYIMPANAN LOKAL (2 OPSI RINGKAS) ══
+  // ══ PENYIMPANAN LOKAL (2 OPSI RINGKAS) ══
   Widget _buildLocalSection(BuildContext context) {
     final l = context.l10n;
     final colors = context.colors;
@@ -288,106 +169,6 @@ class _DataSectionState extends ConsumerState<DataSection> {
     );
   }
 
-  // ══ LOGIKA PENCADANGAN GOOGLE DRIVE ══
-  Future<void> _backupToGoogleDrive(BuildContext context) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final money = ref.read(moneySnapshotProvider).value;
-    final entries = ref.read(journalEntriesProvider).value;
-
-    if (money == null || entries == null) return;
-
-    try {
-      // Data pemulihan selalu lengkap: Pulihkan memakai cadangan terbaru.
-      // Pilihan periode hanya membatasi isi tabelnya.
-      final rawJson =
-          await BackupService(ref.read(databaseProvider)).exportJson();
-      final bytes = buildExcelReport(
-        l: l,
-        money: money,
-        entries: entries,
-        now: DateTime.now(),
-        period: _selectedPeriod,
-        rawBackupJson: rawJson,
-      );
-
-      final success = await ref
-          .read(googleDriveProvider.notifier)
-          .backupToDrive(
-            bytes: bytes,
-            fileName: 'Nyawtat_Cadangan_${_stamp()}.xlsx',
-          );
-
-      if (success && mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(l.backupNowSuccess)));
-      }
-    } catch (e) {
-      debugPrint('Backup to Drive error: $e');
-      if (mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(l.exportFailed)));
-      }
-    }
-  }
-
-  Future<void> _restoreFromGoogleDrive(BuildContext context) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final driveService = ref.read(googleDriveServiceProvider);
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.restoreFromDrive),
-        content: Text(l.restoreFromDriveConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l.importAction),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-
-    try {
-      final latest = await driveService.getLatestBackup();
-      if (latest == null || latest.id == null) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Tidak ada file cadangan di Google Drive.'),
-          ),
-        );
-        return;
-      }
-
-      final bytes = await driveService.downloadFile(latest.id!);
-      if (bytes == null) {
-        messenger.showSnackBar(SnackBar(content: Text(l.importInvalid)));
-        return;
-      }
-
-      final rawJson = extractRawBackupJsonFromExcel(bytes);
-      if (rawJson != null) {
-        final result = await BackupService(ref.read(databaseProvider))
-            .importJson(rawJson);
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l.importDone(result.imported, result.skipped)),
-          ),
-        );
-      } else {
-        messenger.showSnackBar(SnackBar(content: Text(l.importInvalid)));
-      }
-    } catch (e) {
-      debugPrint('Restore from Drive error: $e');
-      messenger.showSnackBar(SnackBar(content: Text(l.importInvalid)));
-    }
-  }
-
   // ══ MODAL EKSPOR LOKAL (EXCEL / JSON DENGAN RENTANG) ══
   void _openLocalExportModal(BuildContext context) {
     final l = context.l10n;
@@ -403,7 +184,12 @@ class _DataSectionState extends ConsumerState<DataSection> {
           builder: (ctx, setModalState) {
             return SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.lg, AppSpace.xl, AppSpace.xxl),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.xl,
+                  AppSpace.lg,
+                  AppSpace.xl,
+                  AppSpace.xxl,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -566,23 +352,23 @@ class _DataSectionState extends ConsumerState<DataSection> {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        _periodChip(
+                        PeriodChip(
                           label: l.rangeAll,
-                          isSelected: period.type == BackupPeriodType.all,
+                          selected: period.type == BackupPeriodType.all,
                           onTap: () => setModalState(
                             () => period = const BackupPeriod.all(),
                           ),
                         ),
-                        _periodChip(
+                        PeriodChip(
                           label: '${l.rangeThisYear} (${DateTime.now().year})',
-                          isSelected: period.type == BackupPeriodType.thisYear,
+                          selected: period.type == BackupPeriodType.thisYear,
                           onTap: () => setModalState(
                             () => period = BackupPeriod.thisYear(),
                           ),
                         ),
-                        _periodChip(
+                        PeriodChip(
                           label: l.rangeThisMonth,
-                          isSelected: period.type == BackupPeriodType.thisMonth,
+                          selected: period.type == BackupPeriodType.thisMonth,
                           onTap: () => setModalState(
                             () => period = BackupPeriod.thisMonth(),
                           ),
@@ -685,8 +471,7 @@ class _DataSectionState extends ConsumerState<DataSection> {
         if (ok != true || !context.mounted) return;
 
         try {
-          final result = await BackupService(ref.read(databaseProvider))
-              .importJson(rawJson);
+          final result = await _importBackup(rawJson);
           messenger.showSnackBar(
             SnackBar(
               content: Text(l.importDone(result.imported, result.skipped)),
@@ -721,8 +506,7 @@ class _DataSectionState extends ConsumerState<DataSection> {
         );
         if (ok != true || !context.mounted) return;
 
-        final result = await BackupService(ref.read(databaseProvider))
-            .importJson(content);
+        final result = await _importBackup(content);
         messenger.showSnackBar(
           SnackBar(
             content: Text(l.importDone(result.imported, result.skipped)),
@@ -866,7 +650,9 @@ class _MmPreviewDialog extends StatelessWidget {
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpace.sm,
+                          ),
                           child: Icon(
                             Icons.arrow_forward,
                             size: 14,

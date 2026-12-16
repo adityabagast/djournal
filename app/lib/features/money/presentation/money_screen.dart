@@ -19,6 +19,7 @@ import 'wallet_card_face.dart';
 import 'wallet_cards_screen.dart';
 import 'wallet_form_sheet.dart';
 import '../../../core/tokens.dart';
+import '../../../core/widgets/press_scale.dart';
 
 class MoneyScreen extends ConsumerStatefulWidget {
   const MoneyScreen({super.key});
@@ -517,11 +518,17 @@ class _MiniWalletCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: l.walletOpenActivity(wallet.name),
-      child: GestureDetector(
+      child: PressTap(
         onTap: onTap,
         child: AspectRatio(
           aspectRatio: walletCardAspect,
-          child: WalletCard(wallet: wallet, balance: balance, compact: true),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              boxShadow: walletSmallShadow,
+            ),
+            child: WalletCard(wallet: wallet, balance: balance, compact: true),
+          ),
         ),
       ),
     );

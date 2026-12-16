@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,8 +15,13 @@ import 'money_widgets.dart';
 import '../../../core/widgets/image_viewer.dart';
 import '../../../core/widgets/mascot.dart';
 import '../domain/amount_expression.dart';
+import '../domain/receipt_draft.dart';
+import '../domain/receipt_parser.dart';
 import 'amount_keypad.dart';
 import 'categories_screen.dart';
+import 'receipt_form_widgets.dart';
+import 'receipt_reading_screen.dart';
+import 'receipt_sheets.dart';
 import 'wallet_form_sheet.dart';
 import '../../../core/tokens.dart';
 
@@ -27,9 +34,17 @@ class TxFormScreen extends ConsumerStatefulWidget {
     this.initialDate,
     this.initialWalletId,
     this.initialType,
+    this.sharedReceipt,
+    this.fromScan = false,
   });
 
   final MoneyTx? existing;
+
+  /// Gambar struk dari Bagikan › Nyawtat; langsung dibaca saat form terbuka.
+  final String? sharedReceipt;
+
+  /// [existing] baru saja dibuat dari scan struk.
+  final bool fromScan;
 
   /// Dompet dan jenis awal untuk transaksi baru (mis. dari kartu dompet).
   final String? initialWalletId;
@@ -44,6 +59,7 @@ class TxFormScreen extends ConsumerStatefulWidget {
     DateTime? initialDate,
     String? initialWalletId,
     String? initialType,
+    String? sharedReceipt,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
@@ -52,6 +68,7 @@ class TxFormScreen extends ConsumerStatefulWidget {
           initialDate: initialDate,
           initialWalletId: initialWalletId,
           initialType: initialType,
+          sharedReceipt: sharedReceipt,
         ),
       ),
     );
@@ -79,6 +96,19 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
   String? _toWalletId;
   late DateTime _occurredAt;
   String? _receiptPath;
+
+  /// Struk yang mengisi form ini, kalau ada.
+  ReceiptScan? _scan;
+  late bool _fromScan = widget.fromScan;
+
+  /// Dompet dipilih sendiri oleh user, bukan bawaan form.
+  late bool _walletPicked =
+      widget.existing != null || widget.initialWalletId != null;
+
+  /// Struk tidak jelas dibayar dari dompet mana: user harus memilih.
+  bool _askWallet = false;
+  String? _payApp;
+  final _walletKey = GlobalKey();
   bool _showAmountError = false;
   bool _saving = false;
 
@@ -94,7 +124,7 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
     _toWalletId = e?.toWalletId;
     _occurredAt =
         e?.occurredAt.toLocal() ?? widget.initialDate ?? DateTime.now();
-    _keypad = e == null;
+    _keypad = e == null && widget.sharedReceipt == null;
     // Keyboard sistem dan keypad tidak tampil bersamaan.
     _noteFocus.addListener(() {
       if (_noteFocus.hasFocus && _keypad) _closeKeypad();
@@ -109,6 +139,9 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
           setState(() => _receiptPath = att.localPath);
         }
       });
+    }
+    if (widget.sharedReceipt case final path?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _readReceipt(path));
     }
   }
 
@@ -153,6 +186,213 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
     setState(() => _receiptPath = null);
   }
 
+  Future<void> _scanReceipt() async {
+    FocusScope.of(context).unfocus();
+    final source = await ReceiptSourceSheet.show(
+      context,
+      canDetach: _fromScan && _receiptPath != null,
+    );
+    if (!mounted) return;
+    switch (source) {
+      case ReceiptSource.camera:
+        await _captureReceipt();
+      case ReceiptSource.gallery:
+        final path = await ref.read(receiptScanServiceProvider).pick();
+        if (path != null && mounted) await _readReceipt(path);
+      case ReceiptSource.detach:
+        _removeReceipt();
+      case null:
+    }
+  }
+
+  Future<void> _captureReceipt() async {
+    final path = await ref.read(receiptScanServiceProvider).capture();
+    if (path != null && mounted) await _readReceipt(path);
+  }
+
+  /// Baca struk di [path]. Total yang jelas langsung dicatat; selain itu form
+  /// diisi dan user yang menyimpan.
+  Future<void> _readReceipt(String path) async {
+    final service = ref.read(receiptScanServiceProvider);
+    final scan = await ReceiptReadingScreen.open(context, path);
+    if (!mounted) return;
+    if (scan == null) {
+      await service.discard(path);
+      _leaveIfShared();
+      return;
+    }
+    if (scan.total == null) {
+      final retake = await ReceiptUnreadableSheet.show(context);
+      if (!mounted) return;
+      if (retake == false) {
+        final stored = await service.store(path);
+        if (!mounted) return;
+        setState(() {
+          _receiptPath = stored;
+          _keypad = true;
+        });
+        return;
+      }
+      await service.discard(path);
+      if (retake == true && mounted) {
+        await _captureReceipt();
+      } else {
+        _leaveIfShared();
+      }
+      return;
+    }
+
+    final snap = await _loadedSnapshot();
+    if (!mounted) return;
+    final draft = receiptDraft(
+      scan,
+      snap,
+      now: widget.initialDate ?? DateTime.now(),
+      walletId: _walletPicked ? _walletId : null,
+    );
+    final same = receiptDuplicate(scan, draft, snap);
+    if (same != null && same.id != widget.existing?.id) {
+      final keep = await ReceiptDuplicateSheet.show(context, (
+        amount: same.amount,
+        note: same.note ?? '',
+        category: null,
+        wallet: snap.walletById[same.walletId]?.name ?? '',
+        occurredAt: same.occurredAt,
+      ));
+      if (!mounted) return;
+      if (keep != true) {
+        await service.discard(path);
+        _leaveIfShared();
+        return;
+      }
+    }
+
+    // Isian user di form tidak boleh hilang karena disimpan otomatis.
+    final untouched =
+        !_isEdit &&
+        _scan == null &&
+        _type == 'expense' &&
+        _expr.amount == 0 &&
+        _note.text.trim().isEmpty;
+    final stored = await service.store(path);
+    if (!mounted) return;
+    if (scan.sure && untouched && draft.walletId != null) {
+      await _saveScanned(draft, snap, stored);
+    } else {
+      _fillFromScan(scan, draft, stored);
+    }
+  }
+
+  void _fillFromScan(ReceiptScan scan, ReceiptDraft draft, String stored) {
+    setState(() {
+      _type = 'expense';
+      _expr = AmountExpression.of(draft.amount);
+      // Catatan yang diketik user dipertahankan; hasil scan lama diganti.
+      if (_note.text.trim().isEmpty || _fromScan) _note.text = draft.note;
+      _categoryId = draft.categoryId;
+      _walletId = draft.walletId;
+      _walletPicked = false;
+      _askWallet = draft.walletId == null;
+      _payApp = draft.payApp;
+      if (scan.when != null) _occurredAt = draft.occurredAt;
+      _receiptPath = stored;
+      _scan = scan;
+      _fromScan = true;
+      _keypad = false;
+      _showAmountError = false;
+    });
+  }
+
+  Future<void> _saveScanned(
+    ReceiptDraft draft,
+    MoneySnapshot snap,
+    String stored,
+  ) async {
+    final l = context.l10n;
+    final category = snap.categoryById[draft.categoryId];
+    final overBudget =
+        category != null &&
+        _exceedsBudget(category.id, draft.amount, at: draft.occurredAt);
+    final repo = ref.read(moneyRepositoryProvider);
+    setState(() => _saving = true);
+    final txId = await repo.saveTransaction(
+      type: 'expense',
+      amount: draft.amount,
+      walletId: draft.walletId!,
+      categoryId: draft.categoryId,
+      note: draft.note,
+      occurredAt: draft.occurredAt,
+    );
+    await ref.read(attachmentRepositoryProvider).syncTxAttachment(txId, stored);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _keypad = false;
+    });
+
+    final action = await ReceiptSavedSheet.show(
+      context,
+      (
+        amount: draft.amount,
+        note: draft.note,
+        category: category == null ? null : categoryPath(l, snap, category),
+        wallet: snap.walletById[draft.walletId]?.name ?? '',
+        occurredAt: draft.occurredAt,
+      ),
+      warning: overBudget
+          ? l.toastBudgetOver(
+              categoryLabel(l, snap.categoryById[snap.rootIdOf(category.id)]!),
+            )
+          : null,
+    );
+    if (!mounted) return;
+    switch (action) {
+      case ReceiptSavedAction.edit:
+        final saved = ref
+            .read(moneySnapshotProvider)
+            .value
+            ?.transactions
+            .where((t) => t.id == txId)
+            .firstOrNull;
+        if (saved == null) return Navigator.of(context).pop();
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => TxFormScreen(existing: saved, fromScan: true),
+          ),
+        );
+      case ReceiptSavedAction.undo:
+        await repo.deleteTransaction(txId);
+        if (!mounted) return;
+        showMascotSnackBar(context, MascotPose.halo, l.receiptUndone);
+        _leaveIfShared();
+      case ReceiptSavedAction.another:
+        await _scanReceipt();
+      case null:
+        Navigator.of(context).pop();
+    }
+  }
+
+  /// Form yang dibuka lewat Bagikan tidak ditinggal kosong.
+  void _leaveIfShared() {
+    if (widget.sharedReceipt != null && mounted) Navigator.of(context).pop();
+  }
+
+  /// Data keuangan; ditunggu kalau app baru dibuka lewat Bagikan.
+  Future<MoneySnapshot> _loadedSnapshot() async {
+    final now = ref.read(moneySnapshotProvider).value;
+    if (now != null) return now;
+    final ready = Completer<MoneySnapshot>();
+    final sub = ref.listenManual(moneySnapshotProvider, (_, next) {
+      final value = next.value;
+      if (value != null && !ready.isCompleted) ready.complete(value);
+    });
+    try {
+      return await ready.future;
+    } finally {
+      sub.close();
+    }
+  }
+
   void _openKeypad() {
     FocusScope.of(context).unfocus();
     setState(() => _keypad = true);
@@ -179,6 +419,21 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
         _showAmountError = true;
         _keypad = true;
       });
+      return;
+    }
+    if (_askWallet && _walletId == null) {
+      showMascotSnackBar(
+        context,
+        MascotPose.halo,
+        context.l10n.receiptPickWallet,
+      );
+      if (_walletKey.currentContext case final hint?) {
+        await Scrollable.ensureVisible(
+          hint,
+          alignment: 0.5,
+          duration: AppMotion.short,
+        );
+      }
       return;
     }
     setState(() => _saving = true);
@@ -222,10 +477,10 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
 
   /// Apakah pengeluaran ini membuat kategorinya lewat budget bulan itu.
   /// Budget dipasang di kategori utama, jadi subkategori ikut induknya.
-  bool _exceedsBudget(String categoryId, int amount) {
+  bool _exceedsBudget(String categoryId, int amount, {DateTime? at}) {
     final snap = ref.read(moneySnapshotProvider).value;
     if (_type != 'expense' || snap == null) return false;
-    final month = snap.periodKeyOf(_occurredAt);
+    final month = snap.periodKeyOf(at ?? _occurredAt);
     final rootId = snap.rootIdOf(categoryId);
     final budget = snap.budgetFor(rootId, month);
     if (budget <= 0) return false;
@@ -333,8 +588,9 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
       for (final id in {e?.walletId, e?.toWalletId})
         if (snap.walletById[id]?.isArchived ?? false) snap.walletById[id]!,
     ];
-    _walletId ??= wallets.isEmpty ? null : wallets.first.id;
     final isTransfer = _type == 'transfer';
+    if (isTransfer || wallets.isEmpty) _askWallet = false;
+    if (!_askWallet) _walletId ??= wallets.firstOrNull?.id;
     // Tujuan transfer harus dompet lain yang masih ada.
     if (isTransfer &&
         (_toWalletId == _walletId ||
@@ -342,6 +598,28 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
       _toWalletId = wallets.where((w) => w.id != _walletId).firstOrNull?.id;
     }
     final canSave = !isTransfer || _toWalletId != null;
+    final receiptPath = _receiptPath;
+    final Widget? receiptTop;
+    if (_scan case final scan? when !scan.sure) {
+      receiptTop = ReceiptTotalCheck(
+        choices: scan.choices,
+        amount: _expr.amount,
+        isNew: !_isEdit,
+        onPick: (amount) => setState(() => _expr = AmountExpression.of(amount)),
+        onRetake: _captureReceipt,
+      );
+    } else if (_fromScan && receiptPath != null) {
+      receiptTop = ReceiptAttachedRow(
+        path: receiptPath,
+        onReplace: _scanReceipt,
+      );
+    } else if (!_isEdit &&
+        _type == 'expense' &&
+        ref.watch(receiptScanServiceProvider).canScan) {
+      receiptTop = ReceiptScanCard(onTap: _scanReceipt);
+    } else {
+      receiptTop = null;
+    }
 
     final now = DateTime.now();
     final sameDay = toLocalDate(_occurredAt) == toLocalDate(now);
@@ -374,7 +652,12 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.xl),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.xl,
+          AppSpace.sm,
+          AppSpace.xl,
+          AppSpace.xl,
+        ),
         children: [
           // Jenis transaksi: segmented control seperti desain.
           Container(
@@ -413,6 +696,10 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
             onTap: _openKeypad,
           ),
           const SizedBox(height: AppSpace.xl),
+          if (receiptTop != null) ...[
+            receiptTop,
+            const SizedBox(height: AppSpace.xl),
+          ],
           if (isTransfer)
             _TransferWallets(
               wallets: wallets,
@@ -483,10 +770,20 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
             const SizedBox(height: AppSpace.xl),
             label(l.wallet),
             const SizedBox(height: AppSpace.sm),
+            if (_askWallet)
+              Padding(
+                key: _walletKey,
+                padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                child: ReceiptWalletHint(app: _payApp),
+              ),
             TxWalletChips(
               wallets: wallets,
               selectedId: _walletId,
-              onSelect: (id) => setState(() => _walletId = id),
+              onSelect: (id) => setState(() {
+                _walletId = id;
+                _walletPicked = true;
+                _askWallet = false;
+              }),
             ),
           ],
           const SizedBox(height: AppSpace.xl),
@@ -536,14 +833,17 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
               hintText: isTransfer ? l.transferNoteHint : l.noteHint,
             ),
           ),
-          const SizedBox(height: AppSpace.xl),
-          label('Foto Struk / Bukti Transaksi'),
-          const SizedBox(height: AppSpace.sm),
-          TxReceiptSection(
-            receiptPath: _receiptPath,
-            onPickReceipt: _pickReceipt,
-            onRemoveReceipt: _removeReceipt,
-          ),
+          // Foto struk sudah tampil di atas kalau baru discan.
+          if (receiptTop is! ReceiptAttachedRow) ...[
+            const SizedBox(height: AppSpace.xl),
+            label('Foto Struk / Bukti Transaksi'),
+            const SizedBox(height: AppSpace.sm),
+            TxReceiptSection(
+              receiptPath: _receiptPath,
+              onPickReceipt: _pickReceipt,
+              onRemoveReceipt: _removeReceipt,
+            ),
+          ],
         ],
       ),
       // Keypad dan tombol simpan bergantian dengan geser + fade; tinggi bilah
@@ -557,31 +857,36 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
                 onDone: _closeKeypad,
               )
             : Container(
-        key: const ValueKey('save'),
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          12 + MediaQuery.paddingOf(context).bottom,
-        ),
-        decoration: BoxDecoration(
-          color: context.colors.background,
-          border: Border(top: BorderSide(color: context.colors.line)),
-        ),
-        child: FilledButton(
-          onPressed: _saving || !canSave ? null : () => _save(snap, wallets),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-          ),
-          child: Text(
-            isTransfer ? l.saveTransfer : l.saveTx,
-            style: const TextStyle(fontSize: AppFontSize.title, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ),
+                key: const ValueKey('save'),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  12 + MediaQuery.paddingOf(context).bottom,
+                ),
+                decoration: BoxDecoration(
+                  color: context.colors.background,
+                  border: Border(top: BorderSide(color: context.colors.line)),
+                ),
+                child: FilledButton(
+                  onPressed: _saving || !canSave
+                      ? null
+                      : () => _save(snap, wallets),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                  ),
+                  child: Text(
+                    isTransfer ? l.saveTransfer : l.saveTx,
+                    style: const TextStyle(
+                      fontSize: AppFontSize.title,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -654,23 +959,11 @@ class _Segment extends StatelessWidget {
           onTap();
         },
         child: AnimatedContainer(
-          duration: AppMotion.short,
+          duration: AppMotion.instant,
           curve: AppMotion.curve,
           height: 40,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? context.colors.raised : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: context.colors.shadow.withValues(alpha: 0.12),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : null,
-          ),
+          decoration: segmentDecoration(context.colors, selected: selected),
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
           child: FitText(
             label,
@@ -718,7 +1011,10 @@ class TxCategoryPill extends StatelessWidget {
             onTap();
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.md,
+              vertical: AppSpace.sm,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -934,7 +1230,12 @@ class _TransferWallets extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.lg,
+        AppSpace.lg,
+        AppSpace.lg,
+      ),
       decoration: BoxDecoration(
         color: context.colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -986,7 +1287,12 @@ class _TransferWallets extends StatelessWidget {
             )
           else
             Container(
-              padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.sm, AppSpace.sm),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                AppSpace.sm,
+                AppSpace.sm,
+                AppSpace.sm,
+              ),
               decoration: BoxDecoration(
                 color: context.colors.warnSoft,
                 borderRadius: BorderRadius.circular(AppRadius.md),

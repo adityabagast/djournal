@@ -415,6 +415,13 @@ ThemeData buildTheme(Brightness brightness, {Color accent = AppColors.hero}) {
     fontFamily: 'Poppins',
     colorScheme: scheme,
     scaffoldBackgroundColor: c.background,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadePageTransitionsBuilder(),
+        TargetPlatform.windows: FadePageTransitionsBuilder(),
+        TargetPlatform.linux: FadePageTransitionsBuilder(),
+      },
+    ),
     extensions: [c],
   );
   final text = base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink);
@@ -519,6 +526,80 @@ List<BoxShadow>? cardShadow(AppPalette c) => c.isDark
         ),
       ];
 
+/// Bayangan kecil: segmen terpilih, tombol PIN.
+List<BoxShadow> controlShadow(AppPalette c) => [
+  BoxShadow(
+    color: c.shadow.withValues(alpha: c.isDark ? 0.4 : 0.1),
+    blurRadius: 3,
+    offset: const Offset(0, 1),
+  ),
+];
+
+/// Elemen yang mengapung di atas isi: dock.
+List<BoxShadow> floatingShadow(AppPalette c) => [
+  BoxShadow(
+    color: c.shadow.withValues(alpha: c.isDark ? 0.45 : 0.1),
+    blurRadius: 32,
+    offset: const Offset(0, 12),
+  ),
+];
+
+/// Panel yang menempel di bawah layar: keypad, sheet aktivitas dompet.
+List<BoxShadow> bottomPanelShadow(AppPalette c) => [
+  BoxShadow(
+    color: c.shadow.withValues(alpha: c.isDark ? 0.45 : 0.1),
+    blurRadius: 30,
+    offset: const Offset(0, -10),
+  ),
+];
+
+/// Kartu dompet besar. Warnanya sama di mode terang dan gelap.
+const walletShadow = [
+  BoxShadow(
+    color: Color(0x38000000),
+    blurRadius: 32,
+    offset: Offset(0, 14),
+  ),
+];
+
+/// Kartu dompet kecil di Keuangan.
+const walletSmallShadow = [
+  BoxShadow(color: Color(0x29000000), blurRadius: 20, offset: Offset(0, 8)),
+];
+
+/// Garis tepi tipis pengganti bayangan di mode gelap.
+BorderSide edgeSide(AppPalette c) => c.isDark
+    ? BorderSide(color: Colors.white.withValues(alpha: 0.05))
+    : BorderSide.none;
+
+/// Segmen di dalam track berbentuk kapsul.
+BoxDecoration segmentDecoration(AppPalette c, {required bool selected}) =>
+    BoxDecoration(
+      color: selected ? c.raised : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      boxShadow: selected ? controlShadow(c) : null,
+    );
+
+/// Pindah layar: halaman baru muncul dengan fade singkat.
+class FadePageTransitionsBuilder extends PageTransitionsBuilder {
+  const FadePageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => AppMotion.short;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => FadeTransition(
+    opacity: animation.drive(CurveTween(curve: AppMotion.curve)),
+    child: child,
+  );
+}
+
 /// Kartu tanpa garis tepi dengan bayangan halus, dipakai di hampir semua
 /// layar.
 class AppCard extends StatelessWidget {
@@ -545,9 +626,7 @@ class AppCard extends StatelessWidget {
         color: c.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
-          side: c.isDark
-              ? BorderSide(color: Colors.white.withValues(alpha: 0.05))
-              : BorderSide.none,
+          side: edgeSide(c),
         ),
         child: Container(
           width: double.infinity,

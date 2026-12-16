@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pratinjau: cadangan Drive + foto & suara</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+.ph{--hero:#1F5F4E;--primary:#1F5F4E;--onprimary:#fff;--psoft:#DCEBE4;--onpsoft:#1F5F4E}
+.ph .body{height:844px;overflow-y:auto;scrollbar-width:none;padding-bottom:32px}
+.ph .body::-webkit-scrollbar{display:none}
+.ph .body>*{flex-shrink:0}
+.ph .sheet{max-height:92%;overflow-y:auto}
+.ph .opsi{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--divider);padding-top:10px}
+.ph .opsi .tx span{white-space:normal}
+.ph .banner{border-radius:18px;padding:12px 14px;font-size:12.5px;line-height:1.5}
+.ph .step{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;min-height:30px}
+.ph .step.wait{color:var(--faint)}
+.ph .btn:disabled{opacity:.5;cursor:default}
+</style>
+
+<style>
+/* Nyawtat app tokens (app/lib/core/theme.dart AppPalette). Accent vars come from the artboard root. */
+.ph{--bg:#F6F5F1;--surface:#FFFFFF;--ink:#1B1F1D;--muted:#5C625F;--faint:#8A8F8C;--line:#E9E6DF;--divider:#F1EFEA;--cardshadow:0 1px 2px rgba(27,31,29,.04),0 6px 20px rgba(27,31,29,.05);--track:#ECEAE4;--subtle:#FAF9F6;
+  --expense:#A3401C;--income:#17624A;--warning:#9A5B12;--warnsoft:#FBF3D6;--onwarnsoft:#5B4A12;--dangersoft:#FBE4DC;--ondangersoft:#7A2A10;
+  --flame:#C2410C;--flamesoft:#FFEDE1;--mint:#CDEBDD;--shadow:rgba(27,31,29,.10);--blue:#1D4E89;
+  position:relative;overflow:hidden;width:390px;background:var(--bg);color:var(--ink);font-family:'Poppins',system-ui,sans-serif;font-size:14px;box-sizing:border-box}
+.ph.dark{--bg:#111513;--surface:#1A1F1D;--ink:#E6EBE8;--muted:#A0A8A4;--faint:#848C88;--line:#2A302D;--divider:#222826;--cardshadow:0 0 0 1px rgba(255,255,255,.04);--track:#2B322F;--subtle:#161A18;
+  --expense:#F2A285;--income:#7DD3AE;--warning:#E8B46A;--warnsoft:#3A3019;--onwarnsoft:#E8D29A;--dangersoft:#3D211A;--ondangersoft:#F6BFA9;
+  --flame:#FB923C;--flamesoft:#3A2416;--mint:#111513;--shadow:rgba(0,0,0,.5);--blue:#9DC0EA}
+.ph *{box-sizing:border-box}
+.ph svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ph button,.ph a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+.ph input,.ph textarea{font:inherit;color:inherit}
+.ph h2,.ph h3,.ph h4,.ph p{margin:0}
+.body{display:flex;flex-direction:column;gap:16px;padding:22px 20px 124px}
+.hdr{display:flex;align-items:center;gap:8px;min-height:44px}
+.hdr .t{flex:1;min-width:0}
+.hdr small,.sm{font-size:12px;color:var(--muted)}
+.hdr h2{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.hdr h2.s{font-size:19px;font-weight:600}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:transparent;border:0!important;flex:none;color:var(--ink)}
+.ib.flat{background:none;border:0!important}
+.ib svg{width:20px;height:20px}
+.streak{display:flex;align-items:center;gap:4px;background:var(--flamesoft)!important;color:var(--flame)!important;border-radius:999px;padding:0 12px!important;height:36px;font-size:12.5px;font-weight:600}
+.streak svg{width:16px;height:16px;fill:currentColor;stroke:none}
+.card{background:var(--surface);border:0;box-shadow:var(--cardshadow);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.h3{font-size:14.5px;font-weight:600}
+.muted{color:var(--muted)}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:8px;background:var(--track);border-radius:999px;overflow:hidden}
+.fill{height:100%;background:var(--primary);border-radius:999px}
+.seg{display:flex;background:var(--track);border-radius:999px;padding:3px}
+.seg button{flex:1;padding:9px 6px!important;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--muted)!important}
+.seg button.on{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 1px 3px var(--shadow)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--primary)!important;color:var(--onprimary)!important;border-radius:999px;padding:12px 20px!important;font-weight:600;font-size:13.5px;min-height:44px}
+.btn.sm{padding:8px 14px!important;font-size:12.5px;border-radius:999px;min-height:36px}
+.btn.soft{background:var(--psoft)!important;color:var(--onpsoft)!important}
+.btn.ghost{background:transparent!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.btn.danger{color:var(--expense)!important}
+.btn.block{width:100%}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.link{color:var(--primary)!important;font-weight:600;font-size:12.5px}
+.state{font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.ok{background:var(--psoft);color:var(--onpsoft)}.warn{background:var(--warnsoft);color:var(--onwarnsoft)}.bad{background:var(--dangersoft);color:var(--ondangersoft)}
+.li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--divider);width:100%;text-align:left}
+.li:first-child{border-top:0}
+.tm{width:38px;flex:none;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.av{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--psoft);color:var(--onpsoft)}
+.av svg{width:18px;height:18px}
+.tx{flex:1;min-width:0}
+.tx b{display:block;font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{font-weight:600;font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.exp{color:var(--expense)}.inc{color:var(--income)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line)!important;box-shadow:none;background:var(--surface)!important;border-radius:999px;padding:0 13px!important;height:36px;font-size:12.5px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--psoft)!important;color:var(--onpsoft)!important;border-color:transparent!important}
+.chip svg{width:15px;height:15px}
+.hero{background:var(--hero);color:#fff;border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.hero small{color:rgba(255,255,255,.85);font-size:12px}
+.wal{flex:1;min-width:0;background:var(--surface);border:0;box-shadow:var(--cardshadow);border-radius:18px;padding:12px}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);padding:2px 4px 0}
+.dayhead b{color:var(--ink);font-weight:600}
+.entry{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--divider)}
+.entry:first-child{border-top:0;padding-top:2px}
+.entry h4{margin:0 0 3px;font-size:14px;font-weight:600}
+.entry p{font-size:12.5px;line-height:1.55;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:11px;font-weight:500;background:var(--psoft);color:var(--onpsoft);border-radius:999px;padding:3px 9px;display:inline-flex;align-items:center;gap:4px}
+.tag.plain{background:var(--track);color:var(--ink)}
+.tag svg{width:14px;height:14px}
+.sec{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.06em;padding:4px 4px 0}
+.set{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--divider);width:100%;text-align:left;min-height:56px}
+.set:first-child{border-top:0}
+.set>svg{width:18px;height:18px;color:var(--faint)}
+.tgl{width:46px;height:28px;flex:none;border-radius:999px;background:var(--track)!important;position:relative}
+.tgl i{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tgl.on{background:var(--primary)!important}.tgl.on i{left:22px}
+.qa{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:12px!important;border-radius:18px;border:0!important;background:var(--subtle)!important;min-height:60px}
+.qa b{display:block;font-size:13.5px;font-weight:600}.qa span{font-size:11.5px;color:var(--muted)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-size:12px;font-weight:500;color:var(--muted)}
+.inp{border:1px solid transparent;background:var(--subtle);border-radius:16px;padding:11px 13px;font-size:14px;width:100%;outline:none;min-height:46px}
+textarea.inp{min-height:96px;resize:none;line-height:1.55}
+.dock{position:absolute;left:22px;right:22px;bottom:22px;height:64px;border-radius:999px;background:var(--surface);border:0;box-shadow:0 12px 32px var(--shadow);display:flex;align-items:center;padding:0 6px}
+.dock a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted)!important;padding:6px 0;border-radius:18px}
+.dock a svg{width:21px;height:21px}
+.dock a.on{color:var(--onpsoft)!important;background:var(--psoft);font-weight:600;border-radius:999px}
+.dock a.fab{flex:none;width:50px;height:50px;border-radius:50%;background:var(--primary);color:var(--onprimary)!important;display:grid;place-items:center;margin:0 4px;padding:0}
+.dock a.fab svg{width:24px;height:24px}
+.veil{position:absolute;inset:0;background:rgba(10,14,12,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:32px 32px 0 0;padding:10px 20px 30px;display:flex;flex-direction:column;gap:14px}
+.grip{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 4px}
+.sheet h3{font-size:18px;font-weight:700}
+.sub{font-size:12.5px;color:var(--muted);margin-top:-8px!important}
+.ghostcard{background:var(--surface);box-shadow:var(--cardshadow);border-radius:22px}
+.mascot{display:flex;gap:12px;align-items:center;background:var(--psoft);color:var(--onpsoft);border-radius:20px;padding:12px 14px}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--divider);font-size:13.5px}
+.kv:first-child{border-top:0}
+.drag{color:var(--faint);display:grid}.drag svg{width:18px;height:18px}
+.moods{display:flex;gap:6px}
+.moods button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted)!important;padding:8px 0!important;border-radius:14px;border:0!important;background:var(--subtle)!important}
+.moods svg{width:26px;height:26px}
+.moods button.on{background:var(--psoft)!important;color:var(--onpsoft)!important;border-color:transparent!important}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cgrid button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;padding:8px 2px!important;border-radius:14px;border:1px solid transparent!important}
+.cgrid button.on{border-color:var(--primary)!important;background:var(--psoft)!important}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 28px}
+.pad button{width:72px;height:72px;border-radius:50%;font-size:26px;font-weight:500;background:rgba(255,255,255,.14)!important;display:grid;place-items:center}
+.pad button.nb{background:none!important}
+.pad svg{width:26px;height:26px}
+.pad.light button{background:var(--track)!important}.pad.light button.nb{background:none!important}
+.dots{display:flex;gap:16px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor}
+.dots i.on{background:currentColor}
+.wave{display:flex;align-items:center;gap:2px;height:26px}
+.wave i{flex:1;background:var(--faint);border-radius:2px}
+mark{background:var(--warnsoft);color:var(--onwarnsoft);border-radius:4px;padding:0 2px}
+
+</style>
+<style>
+body{background:#d9d7d0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px;font-family:Poppins,system-ui,sans-serif}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:13px;color:#1B1F1D}
+#root{border-radius:36px;overflow:hidden}
+</style></head><body>
+<div class="ctl">
+<label>Kondisi <select id="kondisi"><option value="normal">normal</option><option value="belum terhubung">belum terhubung</option><option value="offline">offline</option><option value="drive penuh">drive penuh</option><option value="foto hilang">foto hilang</option></select></label>
+<label>Aksen <select id="accent"><option value="#1F5F4E">Hijau</option><option value="#1D4E89">Biru</option><option value="#5B3E9E">Ungu</option><option value="#A23B4F">Merah</option></select></label>
+<label><input type="checkbox" id="dark"> Gelap</label>
+</div>
+<div id="root"></div>
+<template id="tpl">
+<div class="ph {{mode}}" style="height: 844px; --hero: {{hero}}; --primary: {{primary}}; --onprimary: {{onprimary}}; --psoft: {{psoft}}; --onpsoft: {{onpsoft}}">
+<div class="body">
+<div class="hdr">
+<a href="Settings.dc.html" class="ib" aria-label="Kembali"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<div class="t"><h2 class="s">Cadangan</h2><small>Google Drive, ekspor, impor</small></div>
+</div>
+
+<sc-if value="{{isOffline}}" hint-placeholder-val="{{false}}"><div class="banner warn" role="status">Tidak ada internet. Cadangkan dan pulihkan bisa dipakai lagi setelah tersambung.</div></sc-if>
+<sc-if value="{{isFull}}" hint-placeholder-val="{{false}}"><div class="banner bad" role="status">Ruang Google Drive penuh. Kosongkan ruang, atau cadangkan tanpa foto dan suara.</div></sc-if>
+
+<div class="card">
+<div class="ch"><span class="h3">Google Drive</span><span class="state {{tagCls}}">{{tag}}</span></div>
+<span class="sm">{{status}}</span>
+
+<sc-if value="{{isOff}}" hint-placeholder-val="{{false}}">
+<button type="button" class="btn block" onClick="{{connect}}">Hubungkan</button>
+</sc-if>
+
+<sc-if value="{{isOn}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span class="sm">Rentang tabel di file Excel. Data pemulihan selalu lengkap.</span>
+<div class="chips">
+<sc-for list="{{ranges}}" as="r" hint-placeholder-count="3"><button type="button" class="chip {{r.cls}}" onClick="{{r.pick}}">{{r.n}}</button></sc-for>
+</div>
+<div class="opsi">
+<div class="tx"><b>Sertakan foto &amp; suara</b><span>{{mediaSub}}</span></div>
+<button type="button" class="tgl {{mediaCls}}" role="switch" aria-checked="{{media}}" aria-label="Sertakan foto dan suara" onClick="{{toggleMedia}}"><i></i></button>
+</div>
+<sc-if value="{{media}}" hint-placeholder-val="{{true}}">
+<div class="opsi">
+<div class="tx"><b>Unggah media hanya lewat Wi-Fi</b><span>Catatan tetap diunggah lewat data seluler</span></div>
+<button type="button" class="tgl {{wifiCls}}" role="switch" aria-checked="{{wifi}}" aria-label="Unggah media hanya lewat Wi-Fi" onClick="{{toggleWifi}}"><i></i></button>
+</div>
+</sc-if>
+<button type="button" class="btn block" onClick="{{backup}}" disabled="{{blocked}}">Cadangkan ke Drive</button>
+<button type="button" class="btn ghost block" onClick="{{openRestore}}" disabled="{{isOffline}}">Pulihkan dari Drive</button>
+</div>
+</sc-if>
+</div>
+
+<div class="sec">PENYIMPANAN LOKAL</div>
+<div class="card" style="padding: 4px 18px; gap: 0">
+<div class="set"><div class="tx"><b>Cadangan lokal</b><span>Excel atau JSON, tanpa foto dan suara</span></div></div>
+<div class="set"><div class="tx"><b>Pulihkan dari file</b><span>Pilih file cadangan di perangkat</span></div></div>
+</div>
+</div>
+
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{false}}">
+<div class="veil"></div>
+<div class="sheet" role="dialog" aria-label="{{sheetTitle}}">
+<div class="grip"></div>
+<h3>{{sheetTitle}}</h3>
+<p class="sub">{{sheetSub}}</p>
+
+<sc-if value="{{isConfirm}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div>
+<div class="kv"><span>Catatan &amp; transaksi</span><b>1.240</b></div>
+<div class="kv"><span>Foto</span><b>{{confirmPhoto}}</b></div>
+<div class="kv"><span>Rekaman suara</span><b>{{confirmVoice}}</b></div>
+</div>
+<span class="sm">Cadangan digabung ke data di perangkat. Yang lebih baru di perangkat tidak ditimpa.</span>
+<button type="button" class="btn block" onClick="{{restore}}">Pulihkan</button>
+<button type="button" class="btn ghost block" onClick="{{close}}">Batal</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isRunning}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="track" role="progressbar" aria-valuenow="{{pct}}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width: {{pct}}%"></div></div>
+<div aria-live="polite">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><div class="step {{s.cls}}"><span>{{s.n}}</span><b class="num">{{s.v}}</b></div></sc-for>
+</div>
+<button type="button" class="btn ghost block" onClick="{{cancel}}">Batalkan</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="mascot" role="status">{{doneText}}</div>
+<sc-if value="{{hasMissing}}" hint-placeholder-val="{{false}}"><div class="banner warn">2 foto tidak ditemukan di Drive. Catatannya tetap dipulihkan, tanpa foto itu.</div></sc-if>
+<button type="button" class="btn block" onClick="{{close}}">Selesai</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</template>
+<script>
+class DCLogic { constructor() { this.props = {}; this.state = {}; } setState(p) { Object.assign(this.state, p); this.render(); } }
+
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.accent ?? '#1F5F4E';
+const d = !!this.props.dark;
+const k = this.props.kondisi ?? 'normal';
+const m = (x, y, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(x), B = p(y); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const st = this.state || {};
+const PHOTOS = 48, VOICES = 12;
+const media = st.media ?? true, wifi = st.wifi ?? true;
+const range = st.range || 'all';
+const on = k !== 'belum terhubung' || !!st.linked;
+const sheet = st.sheet || null, job = st.job || 'backup', step = st.step || 0;
+
+const stop = () => { clearInterval(this.timer); };
+const run = (kind) => {
+stop();
+this.setState({ sheet: 'run', job: kind, step: 0 });
+this.timer = setInterval(() => {
+const next = ((this.state || {}).step || 0) + 4;
+if (next >= 100) {
+stop();
+this.setState({ sheet: 'done', step: 100, last: kind === 'backup' ? { media: media } : (this.state || {}).last });
+} else this.setState({ step: next });
+}, 120);
+};
+
+const part = (from, to, total) => Math.max(0, Math.min(total, Math.round((step - from) / (to - from) * total)));
+const verb = job === 'backup' ? 'Mengunggah' : 'Mengunduh';
+const rows = [['Catatan & transaksi', 0, 20, 0]].concat(media ? [['Foto', 20, 70, PHOTOS], ['Rekaman suara', 70, 100, VOICES]] : []);
+const pct = media ? step : Math.min(100, step * 5);
+const steps = rows.map(([n, from, to, total]) => {
+const at = media ? step : pct * 0.2;
+const done = at >= to, active = at >= from && !done;
+return { n: n, cls: at < from ? 'wait' : '', v: done ? 'Selesai' : !active ? 'Menunggu' : total ? part(from, to, total) + ' / ' + total : verb + '…' };
+});
+
+const last = st.last;
+return {
+mode: d ? 'dark' : '', hero: a, primary: d ? m(a, '#ffffff', 0.45) : a, onprimary: d ? m(a, '#000000', 0.62) : '#ffffff', psoft: d ? m(a, '#1A1F1D', 0.68) : m(a, '#ffffff', 0.84), onpsoft: d ? m(a, '#ffffff', 0.6) : a,
+isOn: on, isOff: !on, isOffline: k === 'offline', isFull: k === 'drive penuh' && media,
+tag: on ? 'Terhubung' : 'Belum terhubung', tagCls: on ? 'ok' : 'warn',
+status: !on ? 'Masuk dengan akun Google untuk mencadangkan.' : last ? 'Cadangan terakhir: baru saja' + (last.media ? ', dengan foto & suara' : ', tanpa foto & suara') : 'Cadangan terakhir: 3 hari lalu',
+connect: () => this.setState({ linked: true }),
+ranges: [['all', 'Semua'], ['year', 'Tahun ini'], ['month', 'Bulan ini']].map(([id, n]) => ({ n: n, cls: id === range ? 'on' : '', pick: () => this.setState({ range: id }) })),
+media: media, mediaCls: media ? 'on' : '', wifi: wifi, wifiCls: wifi ? 'on' : '',
+mediaSub: media ? PHOTOS + ' foto · ' + VOICES + ' rekaman · 31 MB, memakai ruang Drive-mu' : 'Hanya catatan dan transaksi yang dicadangkan',
+toggleMedia: () => this.setState({ media: !media }),
+toggleWifi: () => this.setState({ wifi: !wifi }),
+blocked: k === 'offline' || (k === 'drive penuh' && media),
+backup: () => run('backup'),
+openRestore: () => this.setState({ sheet: 'confirm', job: 'restore' }),
+restore: () => run('restore'),
+cancel: () => { stop(); this.setState({ sheet: null, step: 0 }); },
+close: () => { stop(); this.setState({ sheet: null }); },
+sheetOpen: !!sheet, isConfirm: sheet === 'confirm', isRunning: sheet === 'run', isDone: sheet === 'done',
+sheetTitle: sheet === 'confirm' ? 'Pulihkan dari Drive' : sheet === 'done' ? (job === 'backup' ? 'Cadangan tersimpan' : 'Data dipulihkan') : (job === 'backup' ? 'Mencadangkan…' : 'Memulihkan…'),
+sheetSub: sheet === 'confirm' ? 'Cadangan terbaru: 7 Des 2026, 20.15' : sheet === 'run' ? 'Jangan tutup Nyawtat sampai selesai.' : job === 'backup' ? 'Tersimpan di folder Nyawtat di Google Drive.' : 'Foto dan suara kembali ke catatannya masing-masing.',
+confirmPhoto: media ? String(PHOTOS) : 'dilewati', confirmVoice: media ? String(VOICES) : 'dilewati',
+pct: Math.round(pct), steps: steps,
+doneText: job === 'backup' ? (media ? '1.240 catatan, ' + PHOTOS + ' foto, dan ' + VOICES + ' rekaman aman. Berikutnya hanya file baru yang diunggah.' : '1.240 catatan aman. Foto dan suara tidak ikut.') : (media ? '1.240 catatan, ' + (k === 'foto hilang' ? PHOTOS - 2 : PHOTOS) + ' foto, dan ' + VOICES + ' rekaman kembali.' : '1.240 catatan kembali.'),
+hasMissing: job === 'restore' && media && k === 'foto hilang'
+};
+}
+}
+
+
+const get = (o, p) => p.trim().split('.').reduce((v, k) => v == null ? v : v[k], o);
+const fill = (t, v) => t.replace(/\{\{([^}]+)\}\}/g, (_, p) => get(v, p) ?? '');
+const solo = (t) => (t || '').match(/^\{\{([^}]+)\}\}$/);
+function walk(node, vals, parent) {
+  if (node.nodeType === 3) { parent.append(fill(node.nodeValue, vals)); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-if') {
+    if (get(vals, solo(node.getAttribute('value'))[1])) node.childNodes.forEach((c) => walk(c, vals, parent));
+    return;
+  }
+  if (tag === 'sc-for') {
+    const as = node.getAttribute('as');
+    for (const item of get(vals, solo(node.getAttribute('list'))[1]) || [])
+      node.childNodes.forEach((c) => walk(c, { ...vals, [as]: item }, parent));
+    return;
+  }
+  const el = document.createElementNS(node.namespaceURI, tag);
+  for (const { name, value } of node.attributes) {
+    const m = solo(value);
+    if (name.startsWith('on') && m) el.addEventListener(name.slice(2), get(vals, m[1]));
+    else if (name === 'disabled') { if (!m || get(vals, m[1])) el.setAttribute(name, ''); }
+    else el.setAttribute(name, fill(value, vals));
+  }
+  node.childNodes.forEach((c) => walk(c, vals, el));
+  parent.append(el);
+}
+const app = new Component();
+const root = document.getElementById('root');
+function render() {
+  const top = root.querySelector('.body')?.scrollTop || 0;
+  const frag = document.createDocumentFragment();
+  document.getElementById('tpl').content.childNodes.forEach((c) => walk(c, app.renderVals(), frag));
+  root.replaceChildren(frag);
+  const b = root.querySelector('.body'); if (b) b.scrollTop = top;
+}
+app.render = render;
+document.getElementById('kondisi').addEventListener('change', (e) => { clearInterval(app.timer); app.state = {}; app.props.kondisi = e.target.value; render(); });
+document.getElementById('dark').addEventListener('change', (e) => { app.props.dark = e.target.checked; render(); });
+document.getElementById('accent').addEventListener('change', (e) => { app.props.accent = e.target.value; render(); });
+root.addEventListener('click', (e) => { if (e.target.closest('a')) e.preventDefault(); });
+render();
+
+</script></body></html>

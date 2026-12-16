@@ -6,6 +6,7 @@ import '../../../core/database/database_providers.dart';
 import '../../../core/attachments/attachment_providers.dart';
 import '../data/card_photo_service.dart';
 import '../data/money_repository.dart';
+import '../data/receipt_scan_service.dart';
 import '../data/wallet_card_repository.dart';
 import '../domain/pay_cycle.dart';
 import '../domain/wallet_cover.dart';
@@ -22,6 +23,11 @@ final walletCardRepositoryProvider = Provider(
 /// Pindai foto kartu dan cari baris nomornya (ML Kit, di HP).
 final cardPhotoServiceProvider = Provider(
   (ref) => CardPhotoService(ref.watch(attachmentRepositoryProvider)),
+);
+
+/// Foto, baca, dan simpan struk (ML Kit, di HP).
+final receiptScanServiceProvider = Provider(
+  (ref) => ReceiptScanService(ref.watch(attachmentRepositoryProvider)),
 );
 
 /// Petunjuk tampilan kartu di layar Dompet sudah ditutup.

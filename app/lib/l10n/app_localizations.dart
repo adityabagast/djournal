@@ -2972,6 +2972,210 @@ abstract class AppLocalizations {
   /// **'Data berhasil dipulihkan dari Google Drive!'**
   String get restoreFromDriveSuccess;
 
+  /// No description provided for @driveIncludeMedia.
+  ///
+  /// In id, this message translates to:
+  /// **'Sertakan foto & suara'**
+  String get driveIncludeMedia;
+
+  /// No description provided for @driveIncludeMediaSub.
+  ///
+  /// In id, this message translates to:
+  /// **'{photos} foto · {voices} rekaman · {size}, memakai ruang Drive-mu'**
+  String driveIncludeMediaSub(int photos, int voices, String size);
+
+  /// No description provided for @driveIncludeMediaOff.
+  ///
+  /// In id, this message translates to:
+  /// **'Hanya catatan dan transaksi yang dicadangkan'**
+  String get driveIncludeMediaOff;
+
+  /// No description provided for @driveWifiOnly.
+  ///
+  /// In id, this message translates to:
+  /// **'Unggah media hanya lewat Wi-Fi'**
+  String get driveWifiOnly;
+
+  /// No description provided for @driveWifiOnlySub.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan tetap diunggah lewat data seluler'**
+  String get driveWifiOnlySub;
+
+  /// No description provided for @driveFinding.
+  ///
+  /// In id, this message translates to:
+  /// **'Mencari cadangan…'**
+  String get driveFinding;
+
+  /// No description provided for @driveBackingUp.
+  ///
+  /// In id, this message translates to:
+  /// **'Mencadangkan…'**
+  String get driveBackingUp;
+
+  /// No description provided for @driveRestoring.
+  ///
+  /// In id, this message translates to:
+  /// **'Memulihkan…'**
+  String get driveRestoring;
+
+  /// No description provided for @driveKeepOpen.
+  ///
+  /// In id, this message translates to:
+  /// **'Jangan tutup Nyawtat sampai selesai.'**
+  String get driveKeepOpen;
+
+  /// No description provided for @driveStepData.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan & transaksi'**
+  String get driveStepData;
+
+  /// No description provided for @driveStepPhotos.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto'**
+  String get driveStepPhotos;
+
+  /// No description provided for @driveStepVoices.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekaman suara'**
+  String get driveStepVoices;
+
+  /// No description provided for @driveStepDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai'**
+  String get driveStepDone;
+
+  /// No description provided for @driveStepWaiting.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu'**
+  String get driveStepWaiting;
+
+  /// No description provided for @driveStepWorking.
+  ///
+  /// In id, this message translates to:
+  /// **'Memproses…'**
+  String get driveStepWorking;
+
+  /// No description provided for @driveCancel.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan'**
+  String get driveCancel;
+
+  /// No description provided for @driveSkipped.
+  ///
+  /// In id, this message translates to:
+  /// **'dilewati'**
+  String get driveSkipped;
+
+  /// No description provided for @driveBackupDoneTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Cadangan tersimpan'**
+  String get driveBackupDoneTitle;
+
+  /// No description provided for @driveRestoreDoneTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Data dipulihkan'**
+  String get driveRestoreDoneTitle;
+
+  /// No description provided for @driveFailedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum berhasil'**
+  String get driveFailedTitle;
+
+  /// No description provided for @driveSavedWhere.
+  ///
+  /// In id, this message translates to:
+  /// **'Tersimpan di folder Nyawtat di Google Drive.'**
+  String get driveSavedWhere;
+
+  /// No description provided for @driveBackupDoneMedia.
+  ///
+  /// In id, this message translates to:
+  /// **'{records} catatan, {photos} foto, dan {voices} rekaman aman. Berikutnya hanya file baru yang diunggah.'**
+  String driveBackupDoneMedia(int records, int photos, int voices);
+
+  /// No description provided for @driveBackupDoneData.
+  ///
+  /// In id, this message translates to:
+  /// **'{records} catatan aman. Foto dan suara tidak ikut.'**
+  String driveBackupDoneData(int records);
+
+  /// No description provided for @driveWaitingWifi.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan aman. Foto dan suara belum diunggah karena sedang memakai data seluler; cadangkan lagi saat tersambung Wi-Fi.'**
+  String get driveWaitingWifi;
+
+  /// No description provided for @driveRestoreDoneMedia.
+  ///
+  /// In id, this message translates to:
+  /// **'{records} catatan dan {files} file foto & suara kembali.'**
+  String driveRestoreDoneMedia(int records, int files);
+
+  /// No description provided for @driveRestoreDoneData.
+  ///
+  /// In id, this message translates to:
+  /// **'{records} catatan kembali.'**
+  String driveRestoreDoneData(int records);
+
+  /// No description provided for @driveMissingFiles.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} file tidak ditemukan di Drive. Catatannya tetap dipulihkan, tanpa file itu.'**
+  String driveMissingFiles(int count);
+
+  /// No description provided for @driveLatestBackup.
+  ///
+  /// In id, this message translates to:
+  /// **'Cadangan terbaru: {time}'**
+  String driveLatestBackup(String time);
+
+  /// No description provided for @driveDataSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan dan transaksi sudah tersimpan di Drive.'**
+  String get driveDataSaved;
+
+  /// No description provided for @driveErrorOffline.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada internet. Coba lagi setelah tersambung.'**
+  String get driveErrorOffline;
+
+  /// No description provided for @driveErrorQuota.
+  ///
+  /// In id, this message translates to:
+  /// **'Ruang Google Drive penuh. Kosongkan ruang, atau cadangkan tanpa foto dan suara.'**
+  String get driveErrorQuota;
+
+  /// No description provided for @driveErrorNoBackup.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada file cadangan di Google Drive.'**
+  String get driveErrorNoBackup;
+
+  /// No description provided for @driveErrorSignIn.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk lagi ke akun Google, lalu coba lagi.'**
+  String get driveErrorSignIn;
+
+  /// No description provided for @driveErrorOther.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal. Coba lagi.'**
+  String get driveErrorOther;
+
   /// No description provided for @localDataTitle.
   ///
   /// In id, this message translates to:
@@ -2987,7 +3191,7 @@ abstract class AppLocalizations {
   /// No description provided for @localBackupSub.
   ///
   /// In id, this message translates to:
-  /// **'Simpan file Excel (.xlsx) atau Cadangan (.json) ke HP'**
+  /// **'Simpan file Excel (.xlsx) atau Cadangan (.json) ke HP, tanpa foto dan suara'**
   String get localBackupSub;
 
   /// No description provided for @localRestore.
@@ -6103,6 +6307,246 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Tutup petunjuk'**
   String get cardTipClose;
+
+  /// No description provided for @receiptScan.
+  ///
+  /// In id, this message translates to:
+  /// **'Scan struk'**
+  String get receiptScan;
+
+  /// No description provided for @receiptScanSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah, toko, tanggal, dan kategori terisi sendiri'**
+  String get receiptScanSub;
+
+  /// No description provided for @receiptOnDevice.
+  ///
+  /// In id, this message translates to:
+  /// **'Struk dibaca di HP ini, tidak dikirim ke server.'**
+  String get receiptOnDevice;
+
+  /// No description provided for @receiptCamera.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto struk'**
+  String get receiptCamera;
+
+  /// No description provided for @receiptCameraSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Buka kamera'**
+  String get receiptCameraSub;
+
+  /// No description provided for @receiptGallery.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih dari galeri'**
+  String get receiptGallery;
+
+  /// No description provided for @receiptGallerySub.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto struk atau screenshot nota online'**
+  String get receiptGallerySub;
+
+  /// No description provided for @receiptShareHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Dari aplikasi pembayaran? Tekan Bagikan di sana, lalu pilih Nyawtat.'**
+  String get receiptShareHint;
+
+  /// No description provided for @receiptDetach.
+  ///
+  /// In id, this message translates to:
+  /// **'Lepas foto struk'**
+  String get receiptDetach;
+
+  /// No description provided for @receiptReading.
+  ///
+  /// In id, this message translates to:
+  /// **'Membaca struk'**
+  String get receiptReading;
+
+  /// No description provided for @receiptReadingStep.
+  ///
+  /// In id, this message translates to:
+  /// **'Mencari total, toko, dan tanggal…'**
+  String get receiptReadingStep;
+
+  /// No description provided for @receiptSavedSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Diisi dari struk. Cek sebentar, ya.'**
+  String get receiptSavedSub;
+
+  /// No description provided for @receiptPhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Nota'**
+  String get receiptPhoto;
+
+  /// No description provided for @receiptPhotoOn.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto terlampir'**
+  String get receiptPhotoOn;
+
+  /// No description provided for @receiptEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah'**
+  String get receiptEdit;
+
+  /// No description provided for @receiptDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai'**
+  String get receiptDone;
+
+  /// No description provided for @receiptUndo.
+  ///
+  /// In id, this message translates to:
+  /// **'Urungkan'**
+  String get receiptUndo;
+
+  /// No description provided for @receiptUndone.
+  ///
+  /// In id, this message translates to:
+  /// **'Transaksi diurungkan'**
+  String get receiptUndone;
+
+  /// No description provided for @receiptAnother.
+  ///
+  /// In id, this message translates to:
+  /// **'Scan struk lain'**
+  String get receiptAnother;
+
+  /// No description provided for @receiptUnreadable.
+  ///
+  /// In id, this message translates to:
+  /// **'Struknya belum terbaca'**
+  String get receiptUnreadable;
+
+  /// No description provided for @receiptUnreadableSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Coba foto lagi dengan cara ini:'**
+  String get receiptUnreadableSub;
+
+  /// No description provided for @receiptTipLight.
+  ///
+  /// In id, this message translates to:
+  /// **'Ratakan struk di tempat yang terang'**
+  String get receiptTipLight;
+
+  /// No description provided for @receiptTipTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Pastikan baris total ikut terfoto'**
+  String get receiptTipTotal;
+
+  /// No description provided for @receiptTipLong.
+  ///
+  /// In id, this message translates to:
+  /// **'Struk panjang? Foto bagian totalnya saja'**
+  String get receiptTipLong;
+
+  /// No description provided for @receiptRetake.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto ulang'**
+  String get receiptRetake;
+
+  /// No description provided for @receiptManual.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi sendiri'**
+  String get receiptManual;
+
+  /// No description provided for @receiptManualNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Kalau diisi sendiri, fotonya tetap dilampirkan.'**
+  String get receiptManualNote;
+
+  /// No description provided for @receiptDuplicate.
+  ///
+  /// In id, this message translates to:
+  /// **'Struk ini sudah dicatat'**
+  String get receiptDuplicate;
+
+  /// No description provided for @receiptDuplicateSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Ada transaksi dengan total dan waktu yang sama.'**
+  String get receiptDuplicateSub;
+
+  /// No description provided for @receiptDuplicateSkip.
+  ///
+  /// In id, this message translates to:
+  /// **'Jangan catat lagi'**
+  String get receiptDuplicateSkip;
+
+  /// No description provided for @receiptDuplicateKeep.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap catat'**
+  String get receiptDuplicateKeep;
+
+  /// No description provided for @receiptPickTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Ada beberapa total. Mana yang benar?'**
+  String get receiptPickTotal;
+
+  /// No description provided for @receiptCheckTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Cek totalnya dulu, ya.'**
+  String get receiptCheckTotal;
+
+  /// No description provided for @receiptComputed.
+  ///
+  /// In id, this message translates to:
+  /// **'Hasil hitungan'**
+  String get receiptComputed;
+
+  /// No description provided for @receiptNotSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum tersimpan'**
+  String get receiptNotSaved;
+
+  /// No description provided for @receiptPickWallet.
+  ///
+  /// In id, this message translates to:
+  /// **'Dompetnya belum ketahuan. Pilih dulu, ya.'**
+  String get receiptPickWallet;
+
+  /// No description provided for @receiptWalletMissing.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibayar pakai {app}, tapi dompetnya belum ada di sini. Pilih dompetnya dulu, ya.'**
+  String receiptWalletMissing(String app);
+
+  /// No description provided for @receiptAttached.
+  ///
+  /// In id, this message translates to:
+  /// **'Nota terlampir'**
+  String get receiptAttached;
+
+  /// No description provided for @receiptFilled.
+  ///
+  /// In id, this message translates to:
+  /// **'Diisi dari struk'**
+  String get receiptFilled;
+
+  /// No description provided for @receiptReplace.
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti'**
+  String get receiptReplace;
 }
 
 class _AppLocalizationsDelegate

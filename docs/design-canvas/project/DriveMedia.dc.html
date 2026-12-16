@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Cadangan Drive + foto &amp; suara</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/dd28f63f6270c6ede0c32193cdae89b5">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+.ph{--hero:#1F5F4E;--primary:#1F5F4E;--onprimary:#fff;--psoft:#DCEBE4;--onpsoft:#1F5F4E}
+.ph .body{height:844px;overflow-y:auto;scrollbar-width:none;padding-bottom:32px}
+.ph .body::-webkit-scrollbar{display:none}
+.ph .body>*{flex-shrink:0}
+.ph .sheet{max-height:92%;overflow-y:auto}
+.ph .opsi{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--divider);padding-top:10px}
+.ph .opsi .tx span{white-space:normal}
+.ph .banner{border-radius:18px;padding:12px 14px;font-size:12.5px;line-height:1.5}
+.ph .step{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;min-height:30px}
+.ph .step.wait{color:var(--faint)}
+.ph .btn:disabled{opacity:.5;cursor:default}
+</style>
+</helmet>
+<div class="ph {{mode}}" style="height: 844px; --hero: {{hero}}; --primary: {{primary}}; --onprimary: {{onprimary}}; --psoft: {{psoft}}; --onpsoft: {{onpsoft}}">
+<div class="body">
+<div class="hdr">
+<a href="Settings.dc.html" class="ib" aria-label="Kembali"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<div class="t"><h2 class="s">Cadangan</h2><small>Google Drive, ekspor, impor</small></div>
+</div>
+
+<sc-if value="{{isOffline}}" hint-placeholder-val="{{false}}"><div class="banner warn" role="status">Tidak ada internet. Cadangkan dan pulihkan bisa dipakai lagi setelah tersambung.</div></sc-if>
+<sc-if value="{{isFull}}" hint-placeholder-val="{{false}}"><div class="banner bad" role="status">Ruang Google Drive penuh. Kosongkan ruang, atau cadangkan tanpa foto dan suara.</div></sc-if>
+
+<div class="card">
+<div class="ch"><span class="h3">Google Drive</span><span class="state {{tagCls}}">{{tag}}</span></div>
+<span class="sm">{{status}}</span>
+
+<sc-if value="{{isOff}}" hint-placeholder-val="{{false}}">
+<button type="button" class="btn block" onClick="{{connect}}">Hubungkan</button>
+</sc-if>
+
+<sc-if value="{{isOn}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span class="sm">Rentang tabel di file Excel. Data pemulihan selalu lengkap.</span>
+<div class="chips">
+<sc-for list="{{ranges}}" as="r" hint-placeholder-count="3"><button type="button" class="chip {{r.cls}}" onClick="{{r.pick}}">{{r.n}}</button></sc-for>
+</div>
+<div class="opsi">
+<div class="tx"><b>Sertakan foto &amp; suara</b><span>{{mediaSub}}</span></div>
+<button type="button" class="tgl {{mediaCls}}" role="switch" aria-checked="{{media}}" aria-label="Sertakan foto dan suara" onClick="{{toggleMedia}}"><i></i></button>
+</div>
+<sc-if value="{{media}}" hint-placeholder-val="{{true}}">
+<div class="opsi">
+<div class="tx"><b>Unggah media hanya lewat Wi-Fi</b><span>Catatan tetap diunggah lewat data seluler</span></div>
+<button type="button" class="tgl {{wifiCls}}" role="switch" aria-checked="{{wifi}}" aria-label="Unggah media hanya lewat Wi-Fi" onClick="{{toggleWifi}}"><i></i></button>
+</div>
+</sc-if>
+<button type="button" class="btn block" onClick="{{backup}}" disabled="{{blocked}}">Cadangkan ke Drive</button>
+<button type="button" class="btn ghost block" onClick="{{openRestore}}" disabled="{{isOffline}}">Pulihkan dari Drive</button>
+</div>
+</sc-if>
+</div>
+
+<div class="sec">PENYIMPANAN LOKAL</div>
+<div class="card" style="padding: 4px 18px; gap: 0">
+<div class="set"><div class="tx"><b>Cadangan lokal</b><span>Excel atau JSON, tanpa foto dan suara</span></div></div>
+<div class="set"><div class="tx"><b>Pulihkan dari file</b><span>Pilih file cadangan di perangkat</span></div></div>
+</div>
+</div>
+
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{false}}">
+<div class="veil"></div>
+<div class="sheet" role="dialog" aria-label="{{sheetTitle}}">
+<div class="grip"></div>
+<h3>{{sheetTitle}}</h3>
+<p class="sub">{{sheetSub}}</p>
+
+<sc-if value="{{isConfirm}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div>
+<div class="kv"><span>Catatan &amp; transaksi</span><b>1.240</b></div>
+<div class="kv"><span>Foto</span><b>{{confirmPhoto}}</b></div>
+<div class="kv"><span>Rekaman suara</span><b>{{confirmVoice}}</b></div>
+</div>
+<span class="sm">Cadangan digabung ke data di perangkat. Yang lebih baru di perangkat tidak ditimpa.</span>
+<button type="button" class="btn block" onClick="{{restore}}">Pulihkan</button>
+<button type="button" class="btn ghost block" onClick="{{close}}">Batal</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isRunning}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="track" role="progressbar" aria-valuenow="{{pct}}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width: {{pct}}%"></div></div>
+<div aria-live="polite">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><div class="step {{s.cls}}"><span>{{s.n}}</span><b class="num">{{s.v}}</b></div></sc-for>
+</div>
+<button type="button" class="btn ghost block" onClick="{{cancel}}">Batalkan</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="mascot" role="status">{{doneText}}</div>
+<sc-if value="{{hasMissing}}" hint-placeholder-val="{{false}}"><div class="banner warn">2 foto tidak ditemukan di Drive. Catatannya tetap dipulihkan, tanpa foto itu.</div></sc-if>
+<button type="button" class="btn block" onClick="{{close}}">Selesai</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1F5F4E","options":["#1F5F4E","#1D4E89","#5B3E9E","#A23B4F"]},"dark":{"editor":"boolean","default":false},"kondisi":{"editor":"enum","default":"normal","options":["normal","belum terhubung","offline","drive penuh","foto hilang"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.accent ?? '#1F5F4E';
+const d = !!this.props.dark;
+const k = this.props.kondisi ?? 'normal';
+const m = (x, y, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(x), B = p(y); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const st = this.state || {};
+const PHOTOS = 48, VOICES = 12;
+const media = st.media ?? true, wifi = st.wifi ?? true;
+const range = st.range || 'all';
+const on = k !== 'belum terhubung' || !!st.linked;
+const sheet = st.sheet || null, job = st.job || 'backup', step = st.step || 0;
+
+const stop = () => { clearInterval(this.timer); };
+const run = (kind) => {
+stop();
+this.setState({ sheet: 'run', job: kind, step: 0 });
+this.timer = setInterval(() => {
+const next = ((this.state || {}).step || 0) + 4;
+if (next >= 100) {
+stop();
+this.setState({ sheet: 'done', step: 100, last: kind === 'backup' ? { media: media } : (this.state || {}).last });
+} else this.setState({ step: next });
+}, 120);
+};
+
+const part = (from, to, total) => Math.max(0, Math.min(total, Math.round((step - from) / (to - from) * total)));
+const verb = job === 'backup' ? 'Mengunggah' : 'Mengunduh';
+const rows = [['Catatan & transaksi', 0, 20, 0]].concat(media ? [['Foto', 20, 70, PHOTOS], ['Rekaman suara', 70, 100, VOICES]] : []);
+const pct = media ? step : Math.min(100, step * 5);
+const steps = rows.map(([n, from, to, total]) => {
+const at = media ? step : pct * 0.2;
+const done = at >= to, active = at >= from && !done;
+return { n: n, cls: at < from ? 'wait' : '', v: done ? 'Selesai' : !active ? 'Menunggu' : total ? part(from, to, total) + ' / ' + total : verb + '…' };
+});
+
+const last = st.last;
+return {
+mode: d ? 'dark' : '', hero: a, primary: d ? m(a, '#ffffff', 0.45) : a, onprimary: d ? m(a, '#000000', 0.62) : '#ffffff', psoft: d ? m(a, '#1A1F1D', 0.68) : m(a, '#ffffff', 0.84), onpsoft: d ? m(a, '#ffffff', 0.6) : a,
+isOn: on, isOff: !on, isOffline: k === 'offline', isFull: k === 'drive penuh' && media,
+tag: on ? 'Terhubung' : 'Belum terhubung', tagCls: on ? 'ok' : 'warn',
+status: !on ? 'Masuk dengan akun Google untuk mencadangkan.' : last ? 'Cadangan terakhir: baru saja' + (last.media ? ', dengan foto & suara' : ', tanpa foto & suara') : 'Cadangan terakhir: 3 hari lalu',
+connect: () => this.setState({ linked: true }),
+ranges: [['all', 'Semua'], ['year', 'Tahun ini'], ['month', 'Bulan ini']].map(([id, n]) => ({ n: n, cls: id === range ? 'on' : '', pick: () => this.setState({ range: id }) })),
+media: media, mediaCls: media ? 'on' : '', wifi: wifi, wifiCls: wifi ? 'on' : '',
+mediaSub: media ? PHOTOS + ' foto · ' + VOICES + ' rekaman · 31 MB, memakai ruang Drive-mu' : 'Hanya catatan dan transaksi yang dicadangkan',
+toggleMedia: () => this.setState({ media: !media }),
+toggleWifi: () => this.setState({ wifi: !wifi }),
+blocked: k === 'offline' || (k === 'drive penuh' && media),
+backup: () => run('backup'),
+openRestore: () => this.setState({ sheet: 'confirm', job: 'restore' }),
+restore: () => run('restore'),
+cancel: () => { stop(); this.setState({ sheet: null, step: 0 }); },
+close: () => { stop(); this.setState({ sheet: null }); },
+sheetOpen: !!sheet, isConfirm: sheet === 'confirm', isRunning: sheet === 'run', isDone: sheet === 'done',
+sheetTitle: sheet === 'confirm' ? 'Pulihkan dari Drive' : sheet === 'done' ? (job === 'backup' ? 'Cadangan tersimpan' : 'Data dipulihkan') : (job === 'backup' ? 'Mencadangkan…' : 'Memulihkan…'),
+sheetSub: sheet === 'confirm' ? 'Cadangan terbaru: 7 Des 2026, 20.15' : sheet === 'run' ? 'Jangan tutup Nyawtat sampai selesai.' : job === 'backup' ? 'Tersimpan di folder Nyawtat di Google Drive.' : 'Foto dan suara kembali ke catatannya masing-masing.',
+confirmPhoto: media ? String(PHOTOS) : 'dilewati', confirmVoice: media ? String(VOICES) : 'dilewati',
+pct: Math.round(pct), steps: steps,
+doneText: job === 'backup' ? (media ? '1.240 catatan, ' + PHOTOS + ' foto, dan ' + VOICES + ' rekaman aman. Berikutnya hanya file baru yang diunggah.' : '1.240 catatan aman. Foto dan suara tidak ikut.') : (media ? '1.240 catatan, ' + (k === 'foto hilang' ? PHOTOS - 2 : PHOTOS) + ' foto, dan ' + VOICES + ' rekaman kembali.' : '1.240 catatan kembali.'),
+hasMissing: job === 'restore' && media && k === 'foto hilang'
+};
+}
+}
+</script>
+</body>
+</html>
