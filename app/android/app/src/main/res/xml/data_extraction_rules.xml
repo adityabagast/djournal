@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+. Auto Backup ke Google dibatasi 25 MB; kalau lewat, tidak ada
+     yang ter-backup. Foto dan suara dikeluarkan supaya jurnal dan keuangan
+     selalu muat. Pindah HP langsung (device-transfer) tidak dibatasi di sini,
+     jadi lampiran tetap ikut. Samakan dengan backup_rules.xml. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="app_flutter/attachments/" />
+        <exclude domain="root" path="app_flutter/voice_notes/" />
+    </cloud-backup>
+</data-extraction-rules>

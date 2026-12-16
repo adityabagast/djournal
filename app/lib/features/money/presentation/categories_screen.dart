@@ -283,26 +283,13 @@ class _KindTabs extends StatelessWidget {
                     onChanged(kind);
                   },
                   child: AnimatedContainer(
-                    duration: AppMotion.short,
+                    duration: AppMotion.instant,
                     curve: AppMotion.curve,
                     height: 40,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: value == kind
-                          ? context.colors.raised
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      boxShadow: value == kind
-                          ? [
-                              BoxShadow(
-                                color: context.colors.shadow.withValues(
-                                  alpha: 0.12,
-                                ),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ]
-                          : null,
+                    decoration: segmentDecoration(
+                      context.colors,
+                      selected: value == kind,
                     ),
                     child: Text(
                       text,

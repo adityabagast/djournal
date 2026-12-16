@@ -252,13 +252,7 @@ class AmountKeypad extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AppRadius.xl),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: c.shadow,
-                blurRadius: 30,
-                offset: const Offset(0, -10),
-              ),
-            ],
+            boxShadow: bottomPanelShadow(c),
           ),
           padding: EdgeInsets.fromLTRB(
             AppSpace.md,

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.24.0 — 2026-12-17
+
+**Baru**
+- **Scan struk** di Catat transaksi: foto struk kasir atau pilih bukti bayar dari galeri. Jumlah, toko, waktu, kategori, dan dompet terisi sendiri (Android).
+- **Bagikan ke Nyawtat**: dari aplikasi bank, e-wallet, atau galeri, tekan Bagikan lalu pilih Nyawtat. Bukti bayarnya langsung dibaca.
+- **Langsung tersimpan kalau jelas, ditanya kalau ragu**: transaksi yang tersimpan otomatis bisa diubah atau diurungkan. Kalau total atau dompetnya tidak pasti, kamu yang memilih. Struk yang sama tidak tercatat dua kali tanpa ditanya.
+- **Foto dan rekaman suara ikut cadangan Google Drive**, dan kembali ke catatannya saat dipulihkan. Bisa dimatikan, atau diunggah hanya lewat Wi-Fi.
+
+**Perbaikan**
+- **Cadangan bawaan Android** (Auto Backup) tidak lagi memuat foto dan rekaman suara, supaya jurnal dan keuangan tidak melewati batas 25 MB. Untuk foto dan suara, pakai cadangan Google Drive.
+- **Tampilan lebih rapi**: bayangan, garis tepi mode gelap, dan pilihan tab kini seragam. Tombol terasa saat ditekan, dan pindah layar memakai fade singkat.
+
+**Di balik layar**
+- Struk dibaca di HP, tidak dikirim ke server. Pembaca teksnya kini ikut di dalam APK supaya bisa dipakai tanpa internet, jadi ukuran APK bertambah.
+- Izin Android baru: `ACCESS_NETWORK_STATE`, untuk pilihan "hanya lewat Wi-Fi". Tidak ada perubahan database, migration Supabase, atau paket baru.
+- Cadangan lama tidak mencatat foto milik catatan mana. Setelah memperbarui, buat cadangan Drive baru supaya foto dan suara ikut.
+- Memperbarui app tidak menghapus data dan tidak mengeluarkan akun.
+
 ## 0.23.0 — 2026-12-07
 
 **Baru**

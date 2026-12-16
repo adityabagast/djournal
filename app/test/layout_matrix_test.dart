@@ -21,6 +21,8 @@ import 'package:djournal/features/account/presentation/sign_in_screen.dart';
 import 'package:djournal/features/account/providers/account_controller.dart';
 import 'package:djournal/features/backup/data/google_drive_service.dart';
 import 'package:djournal/features/backup/presentation/backup_screen.dart';
+import 'package:djournal/features/backup/presentation/drive_job_sheet.dart';
+import 'package:djournal/features/backup/providers/drive_job_controller.dart';
 import 'package:djournal/features/settings/presentation/settings_pages.dart';
 import 'package:djournal/features/feedback/presentation/feedback_screen.dart';
 import 'package:djournal/features/games/presentation/games_hub_screen.dart';
@@ -36,14 +38,19 @@ import 'package:djournal/features/lock/presentation/pin_setup_screen.dart';
 import 'package:djournal/features/lock/providers/lock_controller.dart';
 import 'package:djournal/features/money/data/bill_repository.dart';
 import 'package:djournal/features/money/data/money_repository.dart';
+import 'package:djournal/features/money/data/receipt_scan_service.dart';
 import 'package:djournal/features/money/data/wishlist_repository.dart';
 import 'package:djournal/features/money/domain/money_snapshot.dart';
+import 'package:djournal/features/money/domain/receipt_parser.dart';
 import 'package:djournal/features/money/domain/tx_suggestions.dart';
 import 'package:djournal/features/money/presentation/bill_detail_sheet.dart';
 import 'package:djournal/features/money/presentation/bill_form_sheet.dart';
 import 'package:djournal/features/money/presentation/budget_screen.dart';
 import 'package:djournal/features/money/presentation/categories_screen.dart';
 import 'package:djournal/features/money/presentation/global_budget_sheet.dart';
+import 'package:djournal/features/money/presentation/receipt_form_widgets.dart';
+import 'package:djournal/features/money/presentation/receipt_reading_screen.dart';
+import 'package:djournal/features/money/presentation/receipt_sheets.dart';
 import 'package:djournal/features/money/presentation/tx_draft_sheet.dart';
 import 'package:djournal/features/money/presentation/tx_form_screen.dart';
 import 'package:djournal/features/money/presentation/wallet_cards_screen.dart';
@@ -117,9 +124,21 @@ Widget _withAccount(AccountController Function() server, Widget child) =>
       overrides: [
         accountProvider.overrideWith(server),
         googleDriveProvider.overrideWith(_FakeDrive.new),
+        localMediaProvider.overrideWith((ref) async => const []),
       ],
       child: child,
     );
+
+class _FakeDriveJob extends DriveJobController {
+  @override
+  DriveJob build() => const DriveJob(
+    kind: DriveJobKind.backup,
+    dataDone: true,
+    photos: 27,
+    photoTotal: 48,
+    voiceTotal: 12,
+  );
+}
 
 class _FakeLock extends LockController {
   @override
@@ -153,6 +172,14 @@ class _FakeAttachments extends AttachmentRepository {
 
   @override
   Stream<Attachment?> watchAttachmentForTx(String id) => Stream.value(null);
+}
+
+/// Struk yang tidak pernah selesai dibaca.
+class _FakeScanner extends ReceiptScanService {
+  _FakeScanner() : super(_FakeAttachments());
+
+  @override
+  Future<List<ReceiptLine>> read(String path) => Completer<List<ReceiptLine>>().future;
 }
 
 class _FakeSettings implements SettingsRepository {
@@ -346,6 +373,14 @@ const _cases = <_Case>[
   (size: Size(844, 390), scale: 1.0, lang: 'id', keyboard: 0), // HP miring
 ];
 
+final ReceiptSummary _receiptSummary = (
+  amount: 123456789,
+  note: 'Pusat Perbelanjaan Keluarga Bahagia Sejahtera Cabang Utama',
+  category: 'Belanja › Kebutuhan rumah tangga bulanan',
+  wallet: 'Rekening Tabungan Bersama Keluarga',
+  occurredAt: DateTime(2026, 10, 21, 18, 42),
+);
+
 /// Layar penuh, atau sheet kalau [sheet] true.
 typedef _Screen = ({Widget Function() build, bool sheet, String? tab});
 
@@ -367,7 +402,9 @@ final _screens = <String, _Screen>{
   'dompet-kartu-aktivitas': _page(
     () => WalletCardsScreen(initialWalletId: _snap.wallets.first.id),
   ),
-  'dompet-tampilan': _page(() => WalletCoverScreen(wallet: _snap.wallets.first)),
+  'dompet-tampilan': _page(
+    () => WalletCoverScreen(wallet: _snap.wallets.first),
+  ),
   'kategori': _page(() => const CategoriesScreen()),
   'budget': _page(() => const BudgetScreen()),
   'rencana': _page(() => const PlanScreen()),
@@ -379,6 +416,60 @@ final _screens = <String, _Screen>{
   ),
   'catat': _page(() => const TxFormScreen()),
   'catat-ubah': _page(() => TxFormScreen(existing: _snap.transactions.first)),
+  'scan-struk-baca': _page(
+    () => const ReceiptReadingScreen(path: '/dummy/struk.jpg'),
+  ),
+  'catat-dari-scan': _page(
+    () => TxFormScreen(existing: _snap.transactions.first, fromScan: true),
+  ),
+  'scan-struk-cek-total': _page(
+    () => Scaffold(
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          ReceiptTotalCheck(
+            choices: const [
+              ReceiptTotal(123456789, 'Total pembayaran keseluruhan'),
+              ReceiptTotal(98765432, 'Total pesanan'),
+              ReceiptTotal(120000, null),
+            ],
+            amount: 123456789,
+            isNew: true,
+            onPick: (_) {},
+            onRetake: () {},
+          ),
+          const SizedBox(height: 20),
+          ReceiptAttachedRow(path: '/dummy/struk.jpg', onReplace: () {}),
+          const SizedBox(height: 20),
+          const ReceiptWalletHint(app: 'ShopeePay'),
+          const SizedBox(height: 20),
+          const ReceiptWalletHint(),
+          const SizedBox(height: 20),
+          ReceiptTotalCheck(
+            choices: const [
+              ReceiptTotal(72000, 'Total bayar'),
+              ReceiptTotal(64000, 'Total pesanan'),
+            ],
+            amount: 72000,
+            isNew: true,
+            onPick: (_) {},
+            onRetake: () {},
+          ),
+        ],
+      ),
+    ),
+  ),
+  's-scan-struk': _sheetOf(() => const ReceiptSourceSheet(canDetach: true)),
+  's-scan-struk-tersimpan': _sheetOf(
+    () => ReceiptSavedSheet(
+      summary: _receiptSummary,
+      warning: 'Budget kategori Belanja Bulanan sudah lewat bulan ini',
+    ),
+  ),
+  's-scan-struk-gagal': _sheetOf(() => const ReceiptUnreadableSheet()),
+  's-scan-struk-ganda': _sheetOf(
+    () => ReceiptDuplicateSheet(existing: _receiptSummary),
+  ),
   'tulis': _page(() => const EntryFormScreen()),
   'tulis-pengingat': _page(
     () => const EntryFormScreen(
@@ -463,6 +554,23 @@ final _screens = <String, _Screen>{
     () => _withAccount(_FakeAccount.new, const BackupScreen()),
   ),
   's-putus-drive': _sheetOf(() => const DriveDisconnectSheet()),
+  's-progres-drive': _sheetOf(
+    () => ProviderScope(
+      overrides: [driveJobProvider.overrideWith(_FakeDriveJob.new)],
+      child: const DriveJobSheet(),
+    ),
+  ),
+  's-pulihkan-drive': _sheetOf(
+    () => RestoreConfirmSheet(
+      plan: (
+        json: '',
+        createdAt: DateTime(2026, 12, 7, 20, 15),
+        records: 1240,
+        media: const [],
+      ),
+      includeMedia: false,
+    ),
+  ),
   's-keluar-server': _sheetOf(() => const ServerSignOutSheet(unsynced: true)),
   'masukan': _page(() => const FeedbackScreen()),
   'riwayat-versi': _page(() => const VersionHistoryScreen()),
@@ -591,6 +699,7 @@ void main() {
               attachmentRepositoryProvider.overrideWithValue(
                 _FakeAttachments(),
               ),
+              receiptScanServiceProvider.overrideWithValue(_FakeScanner()),
               plansProvider.overrideWith((ref) => Stream.value(_plans)),
               planIgnoredThroughProvider.overrideWith(
                 (ref) => Stream.value(null),

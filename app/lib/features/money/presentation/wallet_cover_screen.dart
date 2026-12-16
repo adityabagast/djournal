@@ -214,13 +214,7 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(18),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x33000000),
-                                blurRadius: 24,
-                                offset: Offset(0, 10),
-                              ),
-                            ],
+                            boxShadow: walletShadow,
                           ),
                           child: WalletCard(
                             wallet: w,

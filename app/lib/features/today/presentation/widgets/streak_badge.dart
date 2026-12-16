@@ -22,7 +22,13 @@ class StreakBadge extends ConsumerWidget {
       onTap: () => _showStreakSheet(context, streak, routine),
       borderRadius: BorderRadius.circular(AppRadius.pill),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
+        // Sisi ikon 2 px lebih sempit supaya isinya tampak di tengah.
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.md - AppSpace.xxs,
+          AppSpace.sm,
+          AppSpace.md,
+          AppSpace.sm,
+        ),
         decoration: BoxDecoration(
           color: flameBg,
           borderRadius: BorderRadius.circular(AppRadius.pill),

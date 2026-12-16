@@ -4,7 +4,7 @@
   "title": "Nyawtat Semua Halaman",
   "launch": {"view": "canvas"},
   "pages": [],
-  "boards": {
+  "boards": {"DriveMedia.dc.html":{"x":0,"y":7464,"w":390,"h":844,"title":"A.14 Cadangan Drive + foto & suara","is_interactive":true},
     "Mascot.dc.html": {"x": 0, "y": -2700, "w": 1240, "h": 900, "title": "00 Maskot Nyaw"},
     "DesignSystem.dc.html": {"x": 1320, "y": -2700, "w": 1240, "h": 1180, "title": "00 Design system"},
 
@@ -40,7 +40,7 @@
     "UpdateBanner.dc.html": {"x": 0, "y": 6564, "w": 390, "h": 844, "title": "25 Banner versi baru", "is_interactive": true},
     "UpdateSettings.dc.html": {"x": 470, "y": 6564, "w": 390, "h": 844, "title": "26 Pengaturan › Tentang", "is_interactive": true}
   },
-  "order": ["Mascot.dc.html", "DesignSystem.dc.html", "Main.dc.html", "Lock.dc.html", "PinSetup.dc.html", "Today.dc.html", "Journal.dc.html", "Money.dc.html", "Report.dc.html", "Search.dc.html", "Settings.dc.html", "SignIn.dc.html", "Wallets.dc.html", "Categories.dc.html", "Budget.dc.html", "Quick.dc.html", "TxForm.dc.html", "EntryForm.dc.html", "Voice.dc.html", "BillDetail.dc.html", "BillForm.dc.html", "WishForm.dc.html", "Deposit.dc.html", "GlobalBudget.dc.html", "WalletForm.dc.html", "Streak.dc.html", "Spin.dc.html", "UpdateBanner.dc.html", "UpdateSettings.dc.html"],
+  "order": ["Mascot.dc.html", "DesignSystem.dc.html", "Main.dc.html", "Lock.dc.html", "PinSetup.dc.html", "Today.dc.html", "Journal.dc.html", "Money.dc.html", "Report.dc.html", "Search.dc.html", "Settings.dc.html", "SignIn.dc.html", "Wallets.dc.html", "Categories.dc.html", "Budget.dc.html", "Quick.dc.html", "TxForm.dc.html", "EntryForm.dc.html", "Voice.dc.html", "BillDetail.dc.html", "BillForm.dc.html", "WishForm.dc.html", "Deposit.dc.html", "GlobalBudget.dc.html", "WalletForm.dc.html", "Streak.dc.html", "Spin.dc.html", "UpdateBanner.dc.html", "UpdateSettings.dc.html","DriveMedia.dc.html"],
   "notes": {
     "rowSystem": {"x": 0, "y": -3000, "text": "Maskot & design system", "kind": "title1", "maxW": 2560},
     "rowOpen": {"x": 0, "y": -300, "text": "Pembuka", "kind": "title1", "maxW": 1330},

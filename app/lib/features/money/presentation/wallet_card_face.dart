@@ -178,7 +178,7 @@ class WalletCardFace extends StatelessWidget {
     return Builder(
       builder: (context) {
         return ClipRRect(
-          borderRadius: BorderRadius.circular(compact ? AppRadius.md : 18),
+          borderRadius: BorderRadius.circular(compact ? AppRadius.lg : 18),
           child: Stack(
             fit: StackFit.expand,
             children: [

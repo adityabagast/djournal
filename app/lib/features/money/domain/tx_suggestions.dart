@@ -184,18 +184,23 @@ class TxSuggestionController {
 
 /// Dompet yang disebut setelah atau tepat sebelum nominal; tidak disebut =
 /// dompet pertama.
-String guessWalletId(ParsedTx p, MoneySnapshot snap) {
-  for (final text in [p.after.split(',').first, p.before.split(',').last]) {
+String guessWalletId(ParsedTx p, MoneySnapshot snap) =>
+    mentionedWalletId(p.after.split(',').first, snap) ??
+    mentionedWalletId(p.before.split(',').last, snap) ??
+    snap.wallets.first.id;
+
+/// Dompet yang namanya ada di [text] (huruf kecil), atau dompet tunai kalau
+/// tertulis "tunai"/"cash". Null kalau tidak disebut.
+String? mentionedWalletId(String text, MoneySnapshot snap) {
+  for (final w in snap.wallets) {
+    if (_mentions(text, w.name)) return w.id;
+  }
+  if (_cashRe.hasMatch(text)) {
     for (final w in snap.wallets) {
-      if (_mentions(text, w.name)) return w.id;
-    }
-    if (_cashRe.hasMatch(text)) {
-      for (final w in snap.wallets) {
-        if (w.type == 'cash') return w.id;
-      }
+      if (w.type == 'cash') return w.id;
     }
   }
-  return snap.wallets.first.id;
+  return null;
 }
 
 /// Urutan tebakan: transaksi lama dengan catatan sama, nama kategori yang

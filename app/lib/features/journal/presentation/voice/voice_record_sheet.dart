@@ -469,21 +469,13 @@ class _ModeButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: AppMotion.short,
+          duration: AppMotion.instant,
           curve: AppMotion.curve,
           padding: const EdgeInsets.symmetric(vertical: AppSpace.sm, horizontal: AppSpace.xs),
           decoration: BoxDecoration(
             color: selected ? colors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : null,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            boxShadow: selected ? controlShadow(colors) : null,
           ),
           child: Column(
             children: [

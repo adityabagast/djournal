@@ -19,12 +19,15 @@ class MoodFace extends StatelessWidget {
     required this.mood,
     required this.color,
     this.size = 24,
-    this.strokeWidth = 1.7,
+    this.strokeWidth = 1.5,
   });
 
   final int mood;
   final Color color;
   final double size;
+
+  /// Tebal garis di layar (px): 1,5 di samping teks Regular atau untuk ikon
+  /// 16 ke bawah, 2 di samping teks Medium dan Semi Bold.
   final double strokeWidth;
 
   @override
@@ -58,7 +61,7 @@ class _MoodPainter extends CustomPainter {
     final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
+      ..strokeWidth = strokeWidth * 24 / size.width
       ..strokeCap = StrokeCap.round;
     final fill = Paint()..color = color;
 

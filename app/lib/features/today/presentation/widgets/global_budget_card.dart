@@ -89,11 +89,10 @@ class GlobalBudgetCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpace.xs),
           Container(
-            padding: const EdgeInsets.all(AppSpace.xxs),
+            padding: const EdgeInsets.all(AppSpace.xs),
             decoration: BoxDecoration(
-              color: context.colors.subtle,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: context.colors.line),
+              color: context.colors.track,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Row(
               children: [
@@ -233,23 +232,14 @@ class GlobalBudgetCard extends ConsumerWidget {
         child: InkWell(
           onTap: () =>
               ref.read(budgetPeriodProvider.notifier).setPeriod(target),
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-            decoration: BoxDecoration(
-              color: isSelected ? context.colors.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: context.colors.shadow,
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
-                  : null,
+            decoration: segmentDecoration(
+              context.colors,
+              selected: isSelected,
             ),
             child: FitText(
               label,

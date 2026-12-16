@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -45,8 +46,9 @@ class GoogleDriveInfo {
       email: email != null ? email() : this.email,
       displayName: displayName != null ? displayName() : this.displayName,
       photoUrl: photoUrl != null ? photoUrl() : this.photoUrl,
-      lastBackupTime:
-          lastBackupTime != null ? lastBackupTime() : this.lastBackupTime,
+      lastBackupTime: lastBackupTime != null
+          ? lastBackupTime()
+          : this.lastBackupTime,
       lastFileName: lastFileName != null ? lastFileName() : this.lastFileName,
       lastFileUrl: lastFileUrl != null ? lastFileUrl() : this.lastFileUrl,
       lastFileSize: lastFileSize != null ? lastFileSize() : this.lastFileSize,
@@ -58,10 +60,7 @@ class GoogleDriveInfo {
 class GoogleDriveService {
   GoogleDriveService(this._settings) {
     _googleSignIn = GoogleSignIn(
-      scopes: [
-        'email',
-        drive.DriveApi.driveFileScope,
-      ],
+      scopes: ['email', drive.DriveApi.driveFileScope],
     );
   }
 
@@ -120,6 +119,12 @@ class GoogleDriveService {
     }
   }
 
+  /// Klien Drive akun yang sedang masuk, atau null.
+  Future<drive.DriveApi?> api() async {
+    final client = await _googleSignIn.authenticatedClient();
+    return client == null ? null : drive.DriveApi(client);
+  }
+
   Future<drive.File?> uploadExcelBackup({
     required List<int> bytes,
     required String fileName,
@@ -164,13 +169,14 @@ class GoogleDriveService {
         q: "name contains 'Nyawtat' and mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' and trashed = false",
         orderBy: 'createdTime desc',
         pageSize: 1,
-        $fields: 'files(id, name, createdTime, size, webViewLink, webContentLink)',
+        $fields:
+            'files(id, name, createdTime, size, webViewLink, webContentLink)',
       );
 
       return fileList.files?.firstOrNull;
     } catch (e) {
       debugPrint('getLatestBackup error: $e');
-      return null;
+      rethrow;
     }
   }
 
@@ -204,8 +210,7 @@ class GoogleDriveService {
       return null;
     } catch (e) {
       debugPrint('downloadFile error: $e');
-      return null;
+      rethrow;
     }
   }
 }
-

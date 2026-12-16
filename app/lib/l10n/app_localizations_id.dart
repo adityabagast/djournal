@@ -1600,6 +1600,127 @@ class AppLocalizationsId extends AppLocalizations {
       'Data berhasil dipulihkan dari Google Drive!';
 
   @override
+  String get driveIncludeMedia => 'Sertakan foto & suara';
+
+  @override
+  String driveIncludeMediaSub(int photos, int voices, String size) {
+    return '$photos foto · $voices rekaman · $size, memakai ruang Drive-mu';
+  }
+
+  @override
+  String get driveIncludeMediaOff =>
+      'Hanya catatan dan transaksi yang dicadangkan';
+
+  @override
+  String get driveWifiOnly => 'Unggah media hanya lewat Wi-Fi';
+
+  @override
+  String get driveWifiOnlySub => 'Catatan tetap diunggah lewat data seluler';
+
+  @override
+  String get driveFinding => 'Mencari cadangan…';
+
+  @override
+  String get driveBackingUp => 'Mencadangkan…';
+
+  @override
+  String get driveRestoring => 'Memulihkan…';
+
+  @override
+  String get driveKeepOpen => 'Jangan tutup Nyawtat sampai selesai.';
+
+  @override
+  String get driveStepData => 'Catatan & transaksi';
+
+  @override
+  String get driveStepPhotos => 'Foto';
+
+  @override
+  String get driveStepVoices => 'Rekaman suara';
+
+  @override
+  String get driveStepDone => 'Selesai';
+
+  @override
+  String get driveStepWaiting => 'Menunggu';
+
+  @override
+  String get driveStepWorking => 'Memproses…';
+
+  @override
+  String get driveCancel => 'Batalkan';
+
+  @override
+  String get driveSkipped => 'dilewati';
+
+  @override
+  String get driveBackupDoneTitle => 'Cadangan tersimpan';
+
+  @override
+  String get driveRestoreDoneTitle => 'Data dipulihkan';
+
+  @override
+  String get driveFailedTitle => 'Belum berhasil';
+
+  @override
+  String get driveSavedWhere => 'Tersimpan di folder Nyawtat di Google Drive.';
+
+  @override
+  String driveBackupDoneMedia(int records, int photos, int voices) {
+    return '$records catatan, $photos foto, dan $voices rekaman aman. Berikutnya hanya file baru yang diunggah.';
+  }
+
+  @override
+  String driveBackupDoneData(int records) {
+    return '$records catatan aman. Foto dan suara tidak ikut.';
+  }
+
+  @override
+  String get driveWaitingWifi =>
+      'Catatan aman. Foto dan suara belum diunggah karena sedang memakai data seluler; cadangkan lagi saat tersambung Wi-Fi.';
+
+  @override
+  String driveRestoreDoneMedia(int records, int files) {
+    return '$records catatan dan $files file foto & suara kembali.';
+  }
+
+  @override
+  String driveRestoreDoneData(int records) {
+    return '$records catatan kembali.';
+  }
+
+  @override
+  String driveMissingFiles(int count) {
+    return '$count file tidak ditemukan di Drive. Catatannya tetap dipulihkan, tanpa file itu.';
+  }
+
+  @override
+  String driveLatestBackup(String time) {
+    return 'Cadangan terbaru: $time';
+  }
+
+  @override
+  String get driveDataSaved =>
+      'Catatan dan transaksi sudah tersimpan di Drive.';
+
+  @override
+  String get driveErrorOffline =>
+      'Tidak ada internet. Coba lagi setelah tersambung.';
+
+  @override
+  String get driveErrorQuota =>
+      'Ruang Google Drive penuh. Kosongkan ruang, atau cadangkan tanpa foto dan suara.';
+
+  @override
+  String get driveErrorNoBackup => 'Tidak ada file cadangan di Google Drive.';
+
+  @override
+  String get driveErrorSignIn => 'Masuk lagi ke akun Google, lalu coba lagi.';
+
+  @override
+  String get driveErrorOther => 'Gagal. Coba lagi.';
+
+  @override
   String get localDataTitle => 'Penyimpanan Lokal';
 
   @override
@@ -1607,7 +1728,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get localBackupSub =>
-      'Simpan file Excel (.xlsx) atau Cadangan (.json) ke HP';
+      'Simpan file Excel (.xlsx) atau Cadangan (.json) ke HP, tanpa foto dan suara';
 
   @override
   String get localRestore => 'Pulihkan / Impor Data';
@@ -3352,4 +3473,131 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cardTipClose => 'Tutup petunjuk';
+
+  @override
+  String get receiptScan => 'Scan struk';
+
+  @override
+  String get receiptScanSub =>
+      'Jumlah, toko, tanggal, dan kategori terisi sendiri';
+
+  @override
+  String get receiptOnDevice =>
+      'Struk dibaca di HP ini, tidak dikirim ke server.';
+
+  @override
+  String get receiptCamera => 'Foto struk';
+
+  @override
+  String get receiptCameraSub => 'Buka kamera';
+
+  @override
+  String get receiptGallery => 'Pilih dari galeri';
+
+  @override
+  String get receiptGallerySub => 'Foto struk atau screenshot nota online';
+
+  @override
+  String get receiptShareHint =>
+      'Dari aplikasi pembayaran? Tekan Bagikan di sana, lalu pilih Nyawtat.';
+
+  @override
+  String get receiptDetach => 'Lepas foto struk';
+
+  @override
+  String get receiptReading => 'Membaca struk';
+
+  @override
+  String get receiptReadingStep => 'Mencari total, toko, dan tanggal…';
+
+  @override
+  String get receiptSavedSub => 'Diisi dari struk. Cek sebentar, ya.';
+
+  @override
+  String get receiptPhoto => 'Nota';
+
+  @override
+  String get receiptPhotoOn => 'Foto terlampir';
+
+  @override
+  String get receiptEdit => 'Ubah';
+
+  @override
+  String get receiptDone => 'Selesai';
+
+  @override
+  String get receiptUndo => 'Urungkan';
+
+  @override
+  String get receiptUndone => 'Transaksi diurungkan';
+
+  @override
+  String get receiptAnother => 'Scan struk lain';
+
+  @override
+  String get receiptUnreadable => 'Struknya belum terbaca';
+
+  @override
+  String get receiptUnreadableSub => 'Coba foto lagi dengan cara ini:';
+
+  @override
+  String get receiptTipLight => 'Ratakan struk di tempat yang terang';
+
+  @override
+  String get receiptTipTotal => 'Pastikan baris total ikut terfoto';
+
+  @override
+  String get receiptTipLong => 'Struk panjang? Foto bagian totalnya saja';
+
+  @override
+  String get receiptRetake => 'Foto ulang';
+
+  @override
+  String get receiptManual => 'Isi sendiri';
+
+  @override
+  String get receiptManualNote =>
+      'Kalau diisi sendiri, fotonya tetap dilampirkan.';
+
+  @override
+  String get receiptDuplicate => 'Struk ini sudah dicatat';
+
+  @override
+  String get receiptDuplicateSub =>
+      'Ada transaksi dengan total dan waktu yang sama.';
+
+  @override
+  String get receiptDuplicateSkip => 'Jangan catat lagi';
+
+  @override
+  String get receiptDuplicateKeep => 'Tetap catat';
+
+  @override
+  String get receiptPickTotal => 'Ada beberapa total. Mana yang benar?';
+
+  @override
+  String get receiptCheckTotal => 'Cek totalnya dulu, ya.';
+
+  @override
+  String get receiptComputed => 'Hasil hitungan';
+
+  @override
+  String get receiptNotSaved => 'Belum tersimpan';
+
+  @override
+  String get receiptPickWallet => 'Dompetnya belum ketahuan. Pilih dulu, ya.';
+
+  @override
+  String receiptWalletMissing(String app) {
+    return 'Dibayar pakai $app, tapi dompetnya belum ada di sini. Pilih dompetnya dulu, ya.';
+  }
+
+  @override
+  String get receiptAttached => 'Nota terlampir';
+
+  @override
+  String get receiptFilled => 'Diisi dari struk';
+
+  @override
+  String get receiptReplace => 'Ganti';
 }

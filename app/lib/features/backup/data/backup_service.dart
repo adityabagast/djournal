@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/backup_period.dart';
+import '../domain/media_files.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/row_json.dart';
 
@@ -42,6 +43,13 @@ class BackupService {
           .toList();
     }
 
+    // Hanya lampiran milik catatan/transaksi yang ikut diekspor.
+    final entryIds = {for (final e in entryQuery) e.id};
+    final txIds = {for (final t in txQuery) t.id};
+    final attachments = (await _db.select(_db.attachments).get()).where(
+      (a) => entryIds.contains(a.entryId) || txIds.contains(a.transactionId),
+    );
+
     final data = {
       'format': format,
       'version': version,
@@ -57,6 +65,8 @@ class BackupService {
           .map(budgetToJson)
           .toList(),
       'journalEntries': entryQuery.map(entryToJson).toList(),
+      // Hanya datanya; file foto dan suara diurus cadangan Drive.
+      'attachments': attachments.map(attachmentToJson).toList(),
       // Wishlist, tagihan, dan rencana harian belum ikut sync, jadi file backup satu-satunya
       // cadangannya. Selalu disertakan penuh (bukan per periode) karena
       // semuanya rencana ke depan, bukan riwayat.
@@ -74,7 +84,9 @@ class BackupService {
   /// Gabungkan isi file backup ke database lokal. Tidak ada yang dihapus;
   /// untuk baris yang sama, versi dengan updatedAt lebih baru yang dipakai.
   /// Baris yang diimpor ditandai is_dirty supaya ikut terkirim ke server.
-  Future<ImportResult> importJson(String content) async {
+  /// [mediaRoot] = folder dokumen app; path foto dan suara di file backup
+  /// dipetakan ke sana.
+  Future<ImportResult> importJson(String content, {String? mediaRoot}) async {
     final Map<String, dynamic> data;
     try {
       data = jsonDecode(content) as Map<String, dynamic>;
@@ -111,7 +123,27 @@ class BackupService {
     final budgets = rows('budgets', (j) => budgetFromJson(j, dirty: true));
     final entries = rows(
       'journalEntries',
-      (j) => entryFromJson(j, dirty: true),
+      (j) => entryFromJson(j, dirty: true).copyWith(
+        audioPath: Value(
+          localizeMediaPath(
+            j['audioPath'] as String?,
+            MediaKind.voice,
+            mediaRoot,
+          ),
+        ),
+      ),
+    );
+    final attachments = rows(
+      'attachments',
+      (j) => attachmentFromJson(j, dirty: true).copyWith(
+        localPath: Value(
+          localizeMediaPath(
+            j['localPath'] as String?,
+            MediaKind.photo,
+            mediaRoot,
+          ),
+        ),
+      ),
     );
     // Tidak ada di file backup lama; rows() mengembalikan list kosong.
     final wishlists = rows(
@@ -188,6 +220,21 @@ class BackupService {
       }
       for (final e in entries) {
         await put(_db.journalEntries, e, e.id, e.updatedAt);
+      }
+      // Lampiran yang catatan/transaksinya tidak ada dilewati (foreign key).
+      final entryIds = {
+        for (final e in await _db.select(_db.journalEntries).get()) e.id,
+      };
+      final txIds = {
+        for (final t in await _db.select(_db.transactions).get()) t.id,
+      };
+      for (final a in attachments) {
+        if ((a.entryId != null && !entryIds.contains(a.entryId)) ||
+            (a.transactionId != null && !txIds.contains(a.transactionId))) {
+          skipped++;
+          continue;
+        }
+        await put(_db.attachments, a, a.id, a.updatedAt);
       }
       for (final w in wishlists) {
         await put(_db.wishlists, w, w.id, w.updatedAt);

@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import '../../../../core/theme.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/tokens.dart';
+import '../../../../core/widgets/press_scale.dart';
 
 class VoicePlayerCard extends StatefulWidget {
   const VoicePlayerCard({
@@ -187,7 +188,8 @@ class _VoicePlayerCardState extends State<VoicePlayerCard> {
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
         decoration: BoxDecoration(
           color: colors.background,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          // Radius tombol putar + jarak + garis, supaya lengkungnya sejajar.
+          borderRadius: BorderRadius.circular(_miniPlay / 2 + AppSpace.sm + 1),
           border: Border.all(color: colors.divider),
         ),
         child: Row(
@@ -195,7 +197,7 @@ class _VoicePlayerCardState extends State<VoicePlayerCard> {
             _PlayButton(
               isPlaying: _isPlaying,
               onTap: _togglePlay,
-              size: 36,
+              size: _miniPlay,
             ),
             const SizedBox(width: AppSpace.md),
             Expanded(
@@ -419,6 +421,9 @@ class _VoicePlayerCardState extends State<VoicePlayerCard> {
   }
 }
 
+/// Ukuran tombol putar di pemutar ringkas.
+const _miniPlay = 36.0;
+
 class _PlayButton extends StatelessWidget {
   const _PlayButton({
     required this.isPlaying,
@@ -433,7 +438,7 @@ class _PlayButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return GestureDetector(
+    return PressTap(
       onTap: onTap,
       child: Container(
         width: size,
@@ -441,13 +446,6 @@ class _PlayButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.primary,
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: colors.primary.withValues(alpha: 0.25),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
         ),
         child: Icon(
           isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,

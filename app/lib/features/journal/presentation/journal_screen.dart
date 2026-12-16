@@ -413,7 +413,12 @@ class _JournalDetailPane extends ConsumerWidget {
           Row(
             children: [
               if (e.mood != null) ...[
-                MoodFace(mood: e.mood!, color: c.primary, size: 20),
+                MoodFace(
+                  mood: e.mood!,
+                  color: c.primary,
+                  size: 20,
+                  strokeWidth: 2,
+                ),
                 const SizedBox(width: AppSpace.sm),
                 Text(
                   moodLabel(l, e.mood!),

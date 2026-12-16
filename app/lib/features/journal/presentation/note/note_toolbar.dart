@@ -125,7 +125,7 @@ class NoteToolbar extends StatelessWidget {
               mood: mood ?? 4,
               color: color,
               size: 22,
-              strokeWidth: 1.8,
+              strokeWidth: 2,
             ),
           ),
           panelTool(NotePanel.tag, l.noteToolTag, icon(Icons.tag_rounded)),
@@ -253,7 +253,7 @@ class _MoodChoice extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                MoodFace(mood: mood, color: color, size: 28),
+                MoodFace(mood: mood, color: color, size: 28, strokeWidth: 2),
                 const SizedBox(height: AppSpace.xs),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),

@@ -979,7 +979,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
               style: meta(_mood != null),
               icon: _mood == null
                   ? const Icon(Icons.add_reaction_outlined, size: 18)
-                  : MoodFace(mood: _mood!, color: c.primary, size: 18),
+                  : MoodFace(mood: _mood!, color: c.primary, size: 18, strokeWidth: 2),
               label: Text(_mood == null ? l.mood : moodLabel(l, _mood!)),
             ),
           ],
@@ -1042,7 +1042,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  MoodFace(mood: _mood!, color: c.primary, size: 18),
+                  MoodFace(mood: _mood!, color: c.primary, size: 18, strokeWidth: 2),
                   const SizedBox(width: AppSpace.xs),
                   Text(moodLabel(l, _mood!), style: meta),
                 ],
