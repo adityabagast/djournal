@@ -8,108 +8,173 @@ import '../../../core/database/app_database.dart';
 import '../domain/money_snapshot.dart';
 import '../../../providers.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
+import '../domain/money_calendar.dart';
 import 'money_widgets.dart';
 import '../../../core/tokens.dart';
 
-/// Atur budget bulanan per kategori pengeluaran.
-class BudgetScreen extends ConsumerWidget {
-  const BudgetScreen({super.key});
+/// Anggaran bulanan per kategori pengeluaran, bisa dilihat per bulan.
+class BudgetScreen extends ConsumerStatefulWidget {
+  const BudgetScreen({super.key, this.now});
+
+  /// Untuk tes; bawaan jam sekarang.
+  final DateTime? now;
 
   static Future<void> open(BuildContext context) =>
       Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const BudgetScreen()));
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BudgetScreen> createState() => _BudgetScreenState();
+}
+
+class _BudgetScreenState extends ConsumerState<BudgetScreen> {
+  /// Kunci periode yang dilihat; null = periode berjalan.
+  String? _key;
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
+    final c = context.colors;
     final snap = ref.watch(moneySnapshotProvider).value;
-    final now = DateTime.now();
-    final monthKey = snap?.periodKeyOf(now) ?? toMonthKey(now);
+    final hide = ref.watch(hideAmountsProvider).value ?? false;
+    final now = widget.now ?? DateTime.now();
+
+    if (snap == null) {
+      return Scaffold(
+        appBar: BackAppBar(title: l.budgetTab),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // 12 periode terakhir, terbaru dulu.
+    final keys = <String>[];
+    for (var i = 0; keys.length < 12 && i < 24; i++) {
+      final k = snap.periodKeyOf(
+        DateTime(now.year, now.month - i, now.day.clamp(1, 28)),
+      );
+      if (!keys.contains(k)) keys.add(k);
+    }
+    final key = _key ?? keys.first;
+    String monthName(String k, {bool year = false}) => DateFormat(
+      year ? 'MMMM y' : 'MMMM',
+      context.localeTag,
+    ).format(parseLocalDate('$k-01'));
+    String short(int v) => hide ? '•••' : shortAmount(v);
+
+    final total = snap.totalBudget(key);
+    final cats = snap.categories.where((x) => x.kind == 'expense').toList();
+    final spentTotal = [
+      for (final cat in cats)
+        if (snap.budgetFor(cat.id, key) > 0) snap.spentIn(cat.id, key),
+    ].fold(0, (a, b) => a + b);
+    final pct = total == 0 ? 0 : (spentTotal * 100 / total).round();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l.budget,
-          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
+      appBar: BackAppBar(
+        title: l.budgetTab,
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: l.chooseMonth,
+            initialValue: key,
+            onSelected: (k) => setState(() => _key = k),
+            itemBuilder: (_) => [
+              for (final k in keys)
+                PopupMenuItem(value: k, child: Text(monthName(k, year: true))),
+            ],
+            child: DropPill(monthName(key)),
+          ),
+        ],
       ),
-      body: snap == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.xxxl),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.lg,
+          AppSpace.xs,
+          AppSpace.lg,
+          AppSpace.xxxl,
+        ),
+        children: [
+          AppCard(
+            padding: const EdgeInsets.all(AppSpace.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  l.budgetSubtitle,
-                  style: t.bodyMedium?.copyWith(color: context.colors.muted),
+                  l.budgetTotalTitle,
+                  style: TextStyle(fontSize: AppFontSize.body, color: c.muted),
                 ),
-                if (!snap.cycle.isCalendar)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.xs),
-                    child: Text(
-                      l.payCycleLine(
-                        cycleRangeLabel(
-                          snap.cycle.startOf(now),
-                          snap.cycle.nextStart(snap.cycle.startOf(now)),
-                          context.localeTag,
-                        ),
-                      ),
-                      style: t.bodySmall?.copyWith(color: context.colors.muted),
+                const SizedBox(height: AppSpace.xs),
+                FitText(
+                  rupiah(total, hide: hide),
+                  style: TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    color: c.ink,
+                  ),
+                ),
+                if (total > 0) ...[
+                  const SizedBox(height: AppSpace.md),
+                  ThinBar(
+                    value: spentTotal / total,
+                    color: spentTotal > total ? c.expense : c.primary,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  Text(
+                    l.budgetSpentPct(rupiah(spentTotal, hide: hide), pct),
+                    style: TextStyle(
+                      fontSize: AppFontSize.meta,
+                      color: c.muted,
                     ),
                   ),
-                const SizedBox(height: AppSpace.md),
-                AppCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.lg,
-                    vertical: AppSpace.lg,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l.budgetTotal,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      Text(
-                        rupiah(snap.totalBudget(monthKey)),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpace.md),
-                AppCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.lg,
-                    vertical: AppSpace.xs,
-                  ),
-                  child: Column(
-                    children: [
-                      for (final c in snap.categories.where(
-                        (c) => c.kind == 'expense',
-                      ))
-                        InkWell(
-                          onTap: () => _edit(context, ref, c, snap, monthKey),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-                            child: BudgetRow(
-                              category: c,
-                              spent: snap.spentIn(c.id, monthKey),
-                              budget: snap.budgetFor(c.id, monthKey),
-                              trailing: Icon(
-                                Icons.chevron_right,
-                                size: 20,
-                                color: context.colors.muted,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+                ],
               ],
             ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          CapsLabel(l.perCategory),
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.xs,
+            ),
+            child: Column(
+              children: [
+                for (final cat in cats)
+                  _CategoryBudgetRow(
+                    category: cat,
+                    spent: snap.spentIn(cat.id, key),
+                    budget: snap.budgetFor(cat.id, key),
+                    short: short,
+                    onTap: () => _edit(context, ref, cat, snap, key),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          Text(
+            l.budgetAppliesFrom(monthName(key, year: true)),
+            style: TextStyle(
+              fontSize: AppFontSize.body,
+              height: 1.5,
+              color: c.muted,
+            ),
+          ),
+          if (!snap.cycle.isCalendar)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.xs),
+              child: Text(
+                l.payCycleLine(
+                  cycleRangeLabel(
+                    snap.cycle.startOf(now),
+                    snap.cycle.nextStart(snap.cycle.startOf(now)),
+                    context.localeTag,
+                  ),
+                ),
+                style: TextStyle(fontSize: AppFontSize.meta, color: c.muted),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -128,7 +193,7 @@ class BudgetScreen extends ConsumerWidget {
     final monthName = DateFormat(
       'MMMM y',
       context.localeTag,
-    ).format(DateTime.now());
+    ).format(parseLocalDate('$monthKey-01'));
 
     final amount = await showDialog<int>(
       context: context,
@@ -153,7 +218,10 @@ class BudgetScreen extends ConsumerWidget {
             const SizedBox(height: AppSpace.sm),
             Text(
               l.budgetAppliesFrom(monthName),
-              style: TextStyle(fontSize: AppFontSize.meta, color: context.colors.muted),
+              style: TextStyle(
+                fontSize: AppFontSize.meta,
+                color: context.colors.muted,
+              ),
             ),
           ],
         ),
@@ -181,84 +249,87 @@ class BudgetScreen extends ConsumerWidget {
   }
 }
 
-/// Nama kategori, "terpakai / budget", progress bar, dan catatan status.
-/// Dipakai di layar Budget dan Laporan.
-class BudgetRow extends ConsumerWidget {
-  const BudgetRow({
-    super.key,
+/// Satu kategori: nama, "terpakai / batas" (atau "Lewat …"/"Atur"), bilah.
+class _CategoryBudgetRow extends StatelessWidget {
+  const _CategoryBudgetRow({
     required this.category,
     required this.spent,
     required this.budget,
-    this.trailing,
+    required this.short,
+    required this.onTap,
   });
 
   final Category category;
   final int spent;
   final int budget;
-  final Widget? trailing;
+  final String Function(int) short;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
+    final c = context.colors;
     final hasBudget = budget > 0;
     final over = hasBudget && spent > budget;
-    final pct = hasBudget ? (spent * 100 / budget).round() : 0;
-    final catColor = context.colors.fg(hexColor(category.color));
-
-    final note = over
-        ? l.overBudget(rupiah(spent - budget, hide: hideAmounts))
-        : (hasBudget ? l.budgetUsedPct(pct) : l.noBudget);
-
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Nominal turun ke baris kedua kalau tidak muat.
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpace.sm,
+    final (text, color, weight) = !hasBudget
+        ? (l.allowanceSet, c.primary, FontWeight.w700)
+        : over
+        ? (
+            l.budgetOver('Rp${short(spent - budget)}'),
+            c.expense,
+            FontWeight.w600,
+          )
+        : ('${short(spent)} / ${short(budget)}', c.muted, FontWeight.w400);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
+        child: Row(
+          children: [
+            CategoryBadge(category: category, size: 36),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    categoryLabel(l, category),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FitText(
+                          categoryLabel(l, category),
+                          style: TextStyle(
+                            fontSize: AppFontSize.bodyLg,
+                            fontWeight: FontWeight.w500,
+                            color: c.ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.sm),
+                      Text(
+                        text,
+                        style: TextStyle(
+                          fontSize: AppFontSize.body,
+                          fontWeight: weight,
+                          color: color,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    hasBudget
-                        ? '${rupiah(spent, hide: hideAmounts)} / ${rupiah(budget, hide: hideAmounts)}'
-                        : rupiah(spent, hide: hideAmounts),
-                    style: TextStyle(fontSize: AppFontSize.body, color: context.colors.muted),
-                  ),
+                  if (hasBudget) ...[
+                    const SizedBox(height: AppSpace.sm),
+                    ThinBar(
+                      value: spent / budget,
+                      height: 6,
+                      color: over ? c.expense : c.primary,
+                    ),
+                  ],
                 ],
               ),
-              const SizedBox(height: AppSpace.sm),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.xs),
-                child: AnimatedProgressBar(
-                  value: hasBudget
-                      ? (spent / budget).clamp(0, 1).toDouble()
-                      : (spent > 0 ? 1 : 0),
-                  minHeight: 8,
-                  backgroundColor: context.colors.track,
-                  color: over ? context.colors.expense : catColor,
-                ),
-              ),
-              const SizedBox(height: AppSpace.xs),
-              Text(
-                note,
-                style: TextStyle(
-                  fontSize: AppFontSize.meta,
-                  color: over ? context.colors.expense : context.colors.muted,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-        if (trailing != null) ...[const SizedBox(width: AppSpace.sm), trailing!],
-      ],
+      ),
     );
   }
 }

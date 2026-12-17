@@ -52,12 +52,15 @@ void main() {
     expect(find.text('Rp 47.500'), findsOneWidget);
     // Saldo minus tetap bertanda minus.
     expect(find.text('−Rp 2.500'), findsOneWidget);
-    expect(find.text('ARSIP (1)'), findsOneWidget);
+    // Arsip terlipat dulu, dibuka dengan mengetuk judulnya.
+    expect(find.text('Arsip (1)'), findsOneWidget);
+    expect(find.text('BCA'), findsNothing);
+    await tester.tap(find.text('Arsip (1)'));
+    await tester.pumpAndSettle();
     expect(find.text('BCA'), findsOneWidget);
     expect(find.text('Keluarkan'), findsOneWidget);
 
-    // Bagian arsip bisa dilipat.
-    await tester.tap(find.text('ARSIP (1)'));
+    await tester.tap(find.text('Arsip (1)'));
     await tester.pumpAndSettle();
     expect(find.text('BCA'), findsNothing);
   });

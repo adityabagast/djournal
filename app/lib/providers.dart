@@ -16,6 +16,7 @@ export 'features/money/providers/wishlist_providers.dart';
 export 'features/plan/providers/plan_providers.dart';
 export 'features/reminders/providers/reminder_providers.dart';
 export 'features/settings/providers/settings_providers.dart';
+export 'features/shell/providers/shell_providers.dart';
 export 'features/today/providers/streak_providers.dart';
 export 'features/update/providers/update_controller.dart'
     show

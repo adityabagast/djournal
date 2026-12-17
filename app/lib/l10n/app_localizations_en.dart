@@ -97,10 +97,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noTransactions => 'No transactions yet.';
 
   @override
-  String get addTxTitle => 'Add Transaction';
+  String get addTxTitle => 'Add transaction';
 
   @override
-  String get editTxTitle => 'Edit Transaction';
+  String get editTxTitle => 'Edit transaction';
 
   @override
   String get amount => 'Amount';
@@ -1102,7 +1102,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryReorderHint =>
-      'Hold the handle on the left and drag to reorder. The same order is used when recording a transaction.';
+      'Press and hold a category, then drag to reorder. The same order is used when recording a transaction.';
 
   @override
   String get categorySystemBadge => 'built-in';
@@ -3489,7 +3489,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverDesignNote =>
-      'All designs are made by Nyawtat, with no bank logos. Want it to look exactly like your card? Use Card photo.';
+      'Designs in this tab are made by Nyawtat, with no bank logos. Want it to look exactly like your card? Use Card photo.';
+
+  @override
+  String get coverTabTemplate => 'Template';
+
+  @override
+  String get coverTemplateNote =>
+      'The BCA, GoPay, and ShopeePay logos are trademarks of their respective owners. Nyawtat is not affiliated with any bank or e-wallet.';
 
   @override
   String get coverSolid => 'Solid colors';
@@ -3663,4 +3670,691 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptReplace => 'Replace';
+
+  @override
+  String get segOut => 'Out';
+
+  @override
+  String get segIn => 'In';
+
+  @override
+  String get segMove => 'Move';
+
+  @override
+  String get quickHint => 'coffee 28 gopay\nsalary 8jt bca';
+
+  @override
+  String quickReadCount(int count) {
+    return 'Read · $count transactions';
+  }
+
+  @override
+  String quickSave(int count) {
+    return 'Save $count transactions';
+  }
+
+  @override
+  String quickSaved(int count) {
+    return '$count transactions recorded';
+  }
+
+  @override
+  String get quickTip =>
+      'Type like a chat: name, amount (28 = 28k, 8jt = 8M), then wallet. One line per transaction.';
+
+  @override
+  String get quickFullForm => 'Need details? Open the full form';
+
+  @override
+  String get quickPickCategory => 'Pick a category';
+
+  @override
+  String get quickNeedTarget => 'Name the target wallet';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navMoneyShort => 'Money';
+
+  @override
+  String get navInsight => 'Insight';
+
+  @override
+  String homeHello(String name) {
+    return 'Hi, $name';
+  }
+
+  @override
+  String get homeSafeToday => 'Safe to spend today';
+
+  @override
+  String homeEnoughFor(String amount, int days) {
+    return '$amount lasts $days more days until payday';
+  }
+
+  @override
+  String homeOverToday(String amount) {
+    return '$amount over today\'s allowance. Tomorrow\'s allowance adjusts.';
+  }
+
+  @override
+  String get homeOutToday => 'Spent today';
+
+  @override
+  String homeBudgetMonth(String month) {
+    return '$month budget';
+  }
+
+  @override
+  String homeBudgetUsed(int pct) {
+    return '$pct% used';
+  }
+
+  @override
+  String get homeBudgetNone => 'Not set';
+
+  @override
+  String get homeSetTarget => 'Set a target';
+
+  @override
+  String get homeQuickHint => 'Quick entry: coffee 28 gopay';
+
+  @override
+  String get missionsTitle => 'Today\'s missions';
+
+  @override
+  String levelXp(int level, int xp) {
+    return 'Lv $level · $xp XP';
+  }
+
+  @override
+  String get missionRecordAll => 'Record all spending';
+
+  @override
+  String missionFrugal(String amount) {
+    return 'Snacks under $amount';
+  }
+
+  @override
+  String get missionJournal => 'Write one journal note';
+
+  @override
+  String missionXp(int xp) {
+    return '+$xp XP';
+  }
+
+  @override
+  String get seeAllLink => 'See all';
+
+  @override
+  String streakDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String get txReceipt => 'Receipt';
+
+  @override
+  String txPhotoCount(int count) {
+    return '$count photo';
+  }
+
+  @override
+  String get txLinkedNote => 'Journal note';
+
+  @override
+  String get txRepeat => 'Record again';
+
+  @override
+  String get txDelete => 'Delete transaction';
+
+  @override
+  String get budgetTab => 'Budget';
+
+  @override
+  String get historyTab => 'History';
+
+  @override
+  String balanceVsLastMonth(String amount, String month) {
+    return '$amount vs end of $month';
+  }
+
+  @override
+  String get bankAndEwallet => 'Bank & e-wallet';
+
+  @override
+  String get billsNearest => 'Upcoming bills';
+
+  @override
+  String get billsCalendar => 'Calendar';
+
+  @override
+  String get billsEmpty => 'No bills waiting.';
+
+  @override
+  String get billsAdd => '+ Bill';
+
+  @override
+  String get billsNew => 'New bill';
+
+  @override
+  String get billsTitle => 'Bills';
+
+  @override
+  String get billsUpcoming => 'Coming up';
+
+  @override
+  String billsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billsPaidLeft(String paid, String left) {
+    return 'Paid $paid · Left $left';
+  }
+
+  @override
+  String billOverdue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billInDays(int days) {
+    return 'In $days days';
+  }
+
+  @override
+  String billEveryMonthDay(int day) {
+    return 'every ${day}th';
+  }
+
+  @override
+  String get billEveryYear => 'every year';
+
+  @override
+  String get billOnce => 'once';
+
+  @override
+  String get tomorrow => 'Tomorrow';
+
+  @override
+  String get netWorth => 'Net worth';
+
+  @override
+  String get netCashAccounts => 'Cash & accounts';
+
+  @override
+  String get assetAdd => 'Add asset or debt';
+
+  @override
+  String get assetEdit => 'Edit asset';
+
+  @override
+  String get assetDeposit => 'Deposits & savings';
+
+  @override
+  String get assetFund => 'Mutual funds';
+
+  @override
+  String get assetGold => 'Gold';
+
+  @override
+  String get assetOther => 'Other asset';
+
+  @override
+  String get assetDebt => 'Debt';
+
+  @override
+  String get assetName => 'Name';
+
+  @override
+  String get assetNameHint => 'e.g. Gold 10 g, Phone loan';
+
+  @override
+  String get assetValue => 'Current value';
+
+  @override
+  String get debtLeft => 'Remaining debt';
+
+  @override
+  String get assetValueHint => 'Update any time; no transaction is created.';
+
+  @override
+  String assetDeleteConfirm(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String budgetMonthTitle(String month) {
+    return '$month budget';
+  }
+
+  @override
+  String get budgetNoneYet => 'No category budgets yet. Tap Set to add one.';
+
+  @override
+  String budgetOfTotal(String spent, String total) {
+    return '$spent of $total';
+  }
+
+  @override
+  String budgetOver(String amount) {
+    return 'Over $amount';
+  }
+
+  @override
+  String budgetLeftShort(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String get targetAdd => 'Add goal';
+
+  @override
+  String targetLabel(String title) {
+    return 'Goal · $title';
+  }
+
+  @override
+  String get targetReached => 'Goal reached!';
+
+  @override
+  String targetProgress(String saved, String target, String perWeek) {
+    return '$saved of $target · $perWeek a week';
+  }
+
+  @override
+  String get walletLook => 'Look';
+
+  @override
+  String get recentTransactions => 'Recent transactions';
+
+  @override
+  String historyMonthCount(String month, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: '1 transaction',
+    );
+    return '$month · $_temp0';
+  }
+
+  @override
+  String get historySearchHint => 'Search notes, categories, wallets';
+
+  @override
+  String spendLessThan(int pct, String month) {
+    return '$pct% less than $month';
+  }
+
+  @override
+  String spendMoreThan(int pct, String month) {
+    return '$pct% more than $month';
+  }
+
+  @override
+  String get achievementsTitle => 'Achievements';
+
+  @override
+  String levelXpLong(int level, int xp) {
+    return 'Level $level · $xp XP';
+  }
+
+  @override
+  String badgeStreak(int count) {
+    return 'Streak $count';
+  }
+
+  @override
+  String get badgeFrugalWeek => '7 frugal days';
+
+  @override
+  String get badgeJournals => '30 journals';
+
+  @override
+  String get badgeDebtFree => 'Debt free';
+
+  @override
+  String get badgeEarned => 'earned';
+
+  @override
+  String get badgeLocked => 'not yet earned';
+
+  @override
+  String busiestDayTitle(String day) {
+    return '$day is your priciest day';
+  }
+
+  @override
+  String busiestDayAvg(String amount, String ratio) {
+    return 'Average $amount, $ratio× other days.';
+  }
+
+  @override
+  String busiestDayMost(String category) {
+    return 'Mostly on $category.';
+  }
+
+  @override
+  String get recordedDaysTitle => 'Days recorded';
+
+  @override
+  String recordedDaysCount(int count, int total) {
+    return '$count of $total days';
+  }
+
+  @override
+  String get recordedDaysLegend =>
+      'Dark green = money and journal on the same day';
+
+  @override
+  String get reportDetails => 'Details';
+
+  @override
+  String journalBooksCount(int books, int entries) {
+    return '$books books · $entries entries';
+  }
+
+  @override
+  String get journalDailyBook => 'Daily Journal';
+
+  @override
+  String get journalDailyLabel => 'Daily';
+
+  @override
+  String get journalNewBook => 'New book';
+
+  @override
+  String journalBookEntries(int count) {
+    return '$count entries';
+  }
+
+  @override
+  String get journalLatestToday => 'Latest · today';
+
+  @override
+  String get journalTabTimeline => 'Timeline';
+
+  @override
+  String get journalTabPhotos => 'Photos';
+
+  @override
+  String get journalTabVoice => 'Voice';
+
+  @override
+  String get journalNoPhotos => 'No photos in your entries yet.';
+
+  @override
+  String get journalNoVoice => 'No voice notes yet.';
+
+  @override
+  String get journalBookEmpty => 'No entries in this book yet.';
+
+  @override
+  String get journalBookName => 'Book name';
+
+  @override
+  String get journalBookNameHint => 'e.g. Good Things';
+
+  @override
+  String get journalBookColor => 'Cover colour';
+
+  @override
+  String get journalBookTaken => 'Name is empty or already used.';
+
+  @override
+  String get journalPickBook => 'Choose a book';
+
+  @override
+  String get journalAllEntries => 'All entries';
+
+  @override
+  String get journalPickDate => 'Pick a date';
+
+  @override
+  String noteWords(int count) {
+    return '$count words';
+  }
+
+  @override
+  String get noteLinkedTx => 'Linked transactions';
+
+  @override
+  String get noteShare => 'Share';
+
+  @override
+  String get noteCopy => 'Copy';
+
+  @override
+  String get noteCopied => 'Entry copied.';
+
+  @override
+  String get noteEditShort => 'Edit';
+
+  @override
+  String get keypadDetail => 'Details';
+
+  @override
+  String get amountTapHint => 'Tap the amount to calculate';
+
+  @override
+  String afterTransfer(
+    String from,
+    String fromBalance,
+    String to,
+    String toBalance,
+  ) {
+    return 'After transfer: $from $fromBalance, $to $toBalance. Admin fees are recorded separately.';
+  }
+
+  @override
+  String get receiptPhotoTitle => 'Receipt / proof photo';
+
+  @override
+  String get receiptPhotoHint => 'Optional · from camera or gallery';
+
+  @override
+  String get scanReceiptTooltip => 'Scan receipt';
+
+  @override
+  String get subcategory => 'Subcategory';
+
+  @override
+  String get voiceDictateTitle => 'Dictate to text';
+
+  @override
+  String get voiceAudioSub => 'Record your voice for this entry.';
+
+  @override
+  String get voiceDictateSub => 'Your words turn into text.';
+
+  @override
+  String get voiceModeAudio => 'Record audio';
+
+  @override
+  String get voiceModeDictate => 'Dictate';
+
+  @override
+  String get voicePreparing => 'Preparing the recorder…';
+
+  @override
+  String get voiceTapPause => 'Recording… tap to pause';
+
+  @override
+  String get voiceTapResume => 'Paused · tap to resume';
+
+  @override
+  String get voiceTapFinish => 'Listening… tap to finish';
+
+  @override
+  String get voicePause => 'Pause';
+
+  @override
+  String get voiceResume => 'Resume recording';
+
+  @override
+  String get voiceFinish => 'Finish recording';
+
+  @override
+  String get voiceTranscriptLabel => 'Transcript';
+
+  @override
+  String get voiceTranscriptEmpty => 'Start speaking; your words appear here…';
+
+  @override
+  String get voiceContinue => 'Continue to journal';
+
+  @override
+  String get voiceMicError =>
+      'Microphone permission is needed, or the recorder couldn\'t start.';
+
+  @override
+  String get accountLocalOnly => 'Data stays on this phone';
+
+  @override
+  String get themeTitle => 'Theme';
+
+  @override
+  String get dragToReorder => 'Drag to reorder';
+
+  @override
+  String get addCategory => 'Add category';
+
+  @override
+  String planPercentShort(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get planMove => 'Move';
+
+  @override
+  String get searchPeriod => 'Choose period';
+
+  @override
+  String get budgetTotalTitle => 'Total budget';
+
+  @override
+  String budgetSpentPct(String amount, int pct) {
+    return '$amount spent · $pct%';
+  }
+
+  @override
+  String get chooseMonth => 'Choose month';
+
+  @override
+  String get perCategory => 'By category';
+
+  @override
+  String get billEditTitle => 'Edit bill';
+
+  @override
+  String get billDelete => 'Delete bill';
+
+  @override
+  String get billName => 'Bill name';
+
+  @override
+  String get billNameHint => 'e.g. Home internet';
+
+  @override
+  String get nameRequired => 'Name is required';
+
+  @override
+  String get billDue => 'Due date';
+
+  @override
+  String get billRepeat => 'Repeat';
+
+  @override
+  String get billRepeatMonthly => 'Monthly';
+
+  @override
+  String get billRepeatOnce => 'Once';
+
+  @override
+  String get billRepeatYearly => 'Yearly';
+
+  @override
+  String get payFrom => 'Pay from';
+
+  @override
+  String get billSchedule => 'Schedule bill';
+
+  @override
+  String get billDeleteAsk => 'Delete bill?';
+
+  @override
+  String billDeleteBody(String title, String amount) {
+    return '$title ($amount) will be removed from the list. This can\'t be undone.';
+  }
+
+  @override
+  String get targetNew => 'New goal';
+
+  @override
+  String get targetEdit => 'Edit goal';
+
+  @override
+  String get targetDelete => 'Delete goal';
+
+  @override
+  String get targetName => 'Item or dream';
+
+  @override
+  String get targetNameHint => 'e.g. Emergency fund';
+
+  @override
+  String get targetWithin => 'Reach it within';
+
+  @override
+  String monthsShort(int count) {
+    return '$count mo';
+  }
+
+  @override
+  String get choose => 'Choose';
+
+  @override
+  String targetPerMonth(String amount) {
+    return 'Set aside ≈ $amount a month';
+  }
+
+  @override
+  String targetPerWeek(String amount) {
+    return 'or about $amount a week';
+  }
+
+  @override
+  String get saveIn => 'Save in';
+
+  @override
+  String get spendPerWeek => 'Spending per week';
+
+  @override
+  String get spendPerCategory => 'Spending by category';
+
+  @override
+  String insightMoodLowMore(String low, String good) {
+    return 'On rough days you spend $low on average, more than on good days ($good).';
+  }
+
+  @override
+  String insightMoodGoodMore(String good, String low) {
+    return 'On good days you spend $good on average, more than on rough days ($low).';
+  }
 }

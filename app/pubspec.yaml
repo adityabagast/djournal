@@ -1,7 +1,7 @@
 name: djournal
 description: "Jurnal harian dan catatan keuangan"
 publish_to: 'none'
-version: 0.24.0+30
+version: 0.25.0+31
 
 environment:
   sdk: ^3.13.5
@@ -61,6 +61,10 @@ flutter:
     - assets/mascot/
     # Salinan CHANGELOG.md di root untuk Riwayat versi; disamakan tiap rilis.
     - assets/changelog.md
+    # Logo resmi untuk template kartu (sumber: assets/brand/README.md).
+    - assets/brand/bca.png
+    - assets/brand/gopay.svg
+    - assets/brand/shopeepay.png
   # Poppins dibundel (lisensi OFL, assets/fonts/OFL.txt): tanpa internet,
   # dan tiap ketebalan memakai file aslinya, bukan tebal tiruan.
   fonts:

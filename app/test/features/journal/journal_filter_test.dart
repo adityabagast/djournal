@@ -21,7 +21,7 @@ JournalEntry _entry(String id, String date, String title) {
 }
 
 void main() {
-  testWidgets('tap tanggal di strip minggu memfilter entri jurnal', (
+  testWidgets('pilih tanggal di kalender memfilter entri jurnal', (
     tester,
   ) async {
     final now = DateTime.now();
@@ -57,14 +57,19 @@ void main() {
     expect(find.text('Entri hari ini'), findsOneWidget);
     expect(find.text('Entri lama'), findsOneWidget);
 
-    await tester.tap(find.text('${now.day}'));
+    // HP: tanggal dipilih lewat tombol kalender (hari ini terpilih).
+    await tester.tap(find.byTooltip('Pilih tanggal'));
+    await tester.pumpAndSettle();
+    final ok = MaterialLocalizations.of(
+      tester.element(find.byType(DatePickerDialog)),
+    ).okButtonLabel;
+    await tester.tap(find.text(ok));
     await tester.pumpAndSettle();
     expect(find.text('Entri hari ini'), findsOneWidget);
     expect(find.text('Entri lama'), findsNothing);
     expect(find.text('Tampilkan semua'), findsOneWidget);
 
-    // Tap lagi tanggal yang sama = lepas filter.
-    await tester.tap(find.text('${now.day}'));
+    await tester.tap(find.text('Tampilkan semua'));
     await tester.pumpAndSettle();
     expect(find.text('Entri lama'), findsOneWidget);
     expect(find.text('Tampilkan semua'), findsNothing);

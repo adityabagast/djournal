@@ -205,7 +205,22 @@ String? mentionedWalletId(String text, MoneySnapshot snap) {
 
 /// Urutan tebakan: transaksi lama dengan catatan sama, nama kategori yang
 /// disebut, kata kunci kategori bawaan, "Lainnya", lalu kategori pertama.
-String? guessCategoryId(ParsedTx p, MoneySnapshot snap) {
+String? guessCategoryId(ParsedTx p, MoneySnapshot snap) =>
+    matchCategoryId(p, snap) ?? fallbackCategoryId(p.type, snap);
+
+/// "Lainnya" untuk [type], atau kategori pertama.
+String? fallbackCategoryId(String type, MoneySnapshot snap) {
+  final roots = snap.categories.where((c) => c.kind == type).toList();
+  final other = type == 'income' ? 'other_income' : 'other';
+  for (final c in roots) {
+    if (c.systemKey == other) return c.id;
+  }
+  return roots.isEmpty ? null : roots.first.id;
+}
+
+/// Kategori yang yakin cocok (catatan sama, nama disebut, kata kunci);
+/// null kalau hanya bisa menebak "Lainnya".
+String? matchCategoryId(ParsedTx p, MoneySnapshot snap) {
   bool usable(Category? c) =>
       c != null &&
       c.kind == p.type &&
@@ -236,11 +251,7 @@ String? guessCategoryId(ParsedTx p, MoneySnapshot snap) {
       if (c.systemKey == systemKey) return c.id;
     }
   }
-  final other = p.type == 'income' ? 'other_income' : 'other';
-  for (final c in roots) {
-    if (c.systemKey == other) return c.id;
-  }
-  return roots.isEmpty ? null : roots.first.id;
+  return null;
 }
 
 bool _mentions(String text, String name) {

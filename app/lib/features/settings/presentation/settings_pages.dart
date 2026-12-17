@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
 import '../../../core/tokens.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 import '../../../providers.dart';
 import '../../lock/presentation/security_section.dart';
 import '../../money/presentation/budget_screen.dart';
@@ -21,18 +22,11 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        title,
-        style: Theme.of(
-          context,
-        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-      ),
-    ),
+    appBar: BackAppBar(title: title),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.xl,
-        AppSpace.sm,
+        AppSpace.xs,
         AppSpace.xl,
         AppSpace.xxxl,
       ),
@@ -45,63 +39,24 @@ class SettingsPage extends StatelessWidget {
 class AppearancePage extends ConsumerWidget {
   const AppearancePage({super.key});
 
-  static Future<void> open(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const AppearancePage()));
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const AppearancePage()));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final c = context.colors;
-    const titleStyle = TextStyle(fontWeight: FontWeight.w500);
     return SettingsPage(
       title: l.settingsAppearance,
       children: [
         const AppearanceSection(),
-        const SizedBox(height: AppSpace.xl),
-        AppCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: AppSpace.xs,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpace.sm,
-                  runSpacing: AppSpace.sm,
-                  children: [
-                    Text(l.language, style: titleStyle),
-                    SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 'id', label: Text('Indonesia')),
-                        ButtonSegment(value: 'en', label: Text('English')),
-                      ],
-                      selected: {context.localeTag},
-                      onSelectionChanged: (s) => ref
-                          .read(settingsRepositoryProvider)
-                          .set('language', s.first),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(height: 1, color: c.divider),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(l.currency, style: titleStyle)),
-                    Text(l.currencyValue, style: TextStyle(color: c.muted)),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        CapsLabel(l.language),
+        PillSegments<String>(
+          values: const ['id', 'en'],
+          labels: const ['Indonesia', 'English'],
+          selected: context.localeTag,
+          onChanged: (v) =>
+              ref.read(settingsRepositoryProvider).set('language', v),
         ),
       ],
     );
@@ -112,9 +67,9 @@ class AppearancePage extends ConsumerWidget {
 class SecurityPage extends StatelessWidget {
   const SecurityPage({super.key});
 
-  static Future<void> open(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const SecurityPage()));
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const SecurityPage()));
 
   @override
   Widget build(BuildContext context) => SettingsPage(
@@ -127,9 +82,9 @@ class SecurityPage extends StatelessWidget {
 class FinancePage extends StatelessWidget {
   const FinancePage({super.key});
 
-  static Future<void> open(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const FinancePage()));
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const FinancePage()));
 
   @override
   Widget build(BuildContext context) {
@@ -168,9 +123,9 @@ class FinancePage extends StatelessWidget {
 class VersionPage extends StatelessWidget {
   const VersionPage({super.key});
 
-  static Future<void> open(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const VersionPage()));
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const VersionPage()));
 
   @override
   Widget build(BuildContext context) => SettingsPage(
@@ -187,16 +142,8 @@ class SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-    padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-    child: Column(
-      children: [
-        for (final (i, row) in rows.indexed) ...[
-          if (i > 0)
-            Divider(height: 1, indent: 56, color: context.colors.divider),
-          row,
-        ],
-      ],
-    ),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+    child: Column(children: rows),
   );
 }
 
@@ -220,7 +167,8 @@ class SettingsRow extends StatelessWidget {
     final c = context.colors;
     return ListTile(
       onTap: onTap,
-      leading: Icon(icon, color: c.primary),
+      minVerticalPadding: AppSpace.sm,
+      leading: SoftIcon(icon, size: 40),
       title: Text(
         title,
         style: const TextStyle(
@@ -232,7 +180,6 @@ class SettingsRow extends StatelessWidget {
         subtitle,
         style: TextStyle(fontSize: AppFontSize.meta, color: c.muted),
       ),
-      trailing: Icon(Icons.chevron_right, color: c.faint),
     );
   }
 }

@@ -163,6 +163,7 @@ class MoneyRepository {
     required String name,
     required String type,
     required int openingBalance,
+    String? color,
   }) async {
     final now = DateTime.now().toUtc();
     final maxOrder = _db.wallets.sortOrder.max();
@@ -179,6 +180,7 @@ class MoneyRepository {
             name: name.trim(),
             type: type,
             openingBalance: Value(openingBalance),
+            color: Value(color),
             sortOrder: Value((row.read(maxOrder) ?? -1) + 1),
           ),
         );
@@ -290,6 +292,24 @@ class MoneyRepository {
         isDirty: const Value(true),
       ),
     );
+  }
+
+  /// Simpan urutan dompet baru: [ids] dari atas ke bawah.
+  Future<void> reorderWallets(List<String> ids) async {
+    final now = DateTime.now().toUtc();
+    await _db.transaction(() async {
+      for (final (i, id) in ids.indexed) {
+        await (_db.update(
+          _db.wallets,
+        )..where((w) => w.id.equals(id) & w.sortOrder.equals(i).not())).write(
+          WalletsCompanion(
+            sortOrder: Value(i),
+            updatedAt: Value(now),
+            isDirty: const Value(true),
+          ),
+        );
+      }
+    });
   }
 
   /// Simpan urutan baru: [ids] dari atas ke bawah.

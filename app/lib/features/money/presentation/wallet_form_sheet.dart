@@ -9,6 +9,9 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/mascot.dart';
 import '../../../core/tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/controls.dart';
+import 'wallet_cover_screen.dart';
+import 'wallet_card_face.dart';
 
 /// Bottom sheet untuk menambah dompet baru, atau mengubah, mengarsipkan,
 /// atau menghapus dompet [existing].
@@ -166,126 +169,136 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
       ('other', l.walletTypeOther),
     ];
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          24 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: AppSpace.lg),
-              Text(
-                _isEdit ? l.editWallet : l.addWallet,
-                style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: AppSpace.lg),
-              TextField(
-                controller: _name,
-                autofocus: !_isEdit,
-                textCapitalization: TextCapitalization.words,
-                onChanged: (_) {
-                  if (_showNameError) setState(() => _showNameError = false);
-                },
-                decoration: InputDecoration(
-                  labelText: l.walletName,
-                  hintText: l.walletNameHint,
-                  errorText: _showNameError ? l.walletNameRequired : null,
-                ),
-              ),
-              const SizedBox(height: AppSpace.md),
-              Text(
-                l.walletType,
-                style: t.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: context.colors.muted,
-                ),
-              ),
-              const SizedBox(height: AppSpace.sm),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final (key, text) in types)
-                    ChoiceChip(
-                      label: Text(text),
-                      selected: _type == key,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _type = key),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.md),
-              TextField(
-                controller: _balance,
-                keyboardType: const TextInputType.numberWithOptions(signed: true),
-                inputFormatters: [ThousandsInputFormatter(allowNegative: true)],
-                decoration: InputDecoration(
-                  labelText: _isEdit ? l.currentBalance : l.openingBalance,
-                  helperText: _isEdit ? l.currentBalanceHint : null,
-                  helperMaxLines: 2,
-                  prefixText: 'Rp ',
-                ),
-              ),
-              const SizedBox(height: AppSpace.xl),
-              FilledButton(
-                onPressed: _save,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: Text(l.save),
-              ),
-              if (_isEdit && !lastActive) ...[
-                const SizedBox(height: AppSpace.sm),
-                OutlinedButton.icon(
-                  onPressed: () => _setArchived(!archived),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(44),
-                  ),
-                  icon: Icon(
-                    archived ? Icons.unarchive_outlined : Icons.archive_outlined,
-                    size: 20,
-                  ),
-                  label: Text(archived ? l.unarchiveWallet : l.archiveWallet),
-                ),
-                if (!archived)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.xs),
-                    child: Text(
-                      l.archiveWalletHint,
-                      textAlign: TextAlign.center,
-                      style: t.bodySmall?.copyWith(color: context.colors.muted),
-                    ),
-                  ),
-              ],
-              if (canDelete) ...[
-                const SizedBox(height: AppSpace.sm),
-                TextButton.icon(
-                  onPressed: () => _delete(txCount),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.colors.expense,
-                    minimumSize: const Size.fromHeight(44),
-                  ),
-                  icon: const Icon(Icons.delete_outline, size: 20),
-                  label: Text(l.deleteWallet),
-                ),
-              ] else if (_isEdit) ...[
-                const SizedBox(height: AppSpace.md),
-                Text(
-                  l.lastWalletCantDelete,
-                  textAlign: TextAlign.center,
-                  style: t.bodySmall?.copyWith(color: context.colors.muted),
-                ),
-              ],
-            ],
+    final c = context.colors;
+    final existing = widget.existing;
+
+    return SheetScroll(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetHandle(),
+          const SizedBox(height: AppSpace.lg),
+          Text(
+            _isEdit ? l.editWallet : l.addWallet,
+            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
-        ),
+          const SizedBox(height: AppSpace.lg),
+          TextField(
+            controller: _name,
+            autofocus: !_isEdit,
+            textCapitalization: TextCapitalization.words,
+            onChanged: (_) {
+              if (_showNameError) setState(() => _showNameError = false);
+            },
+            decoration: InputDecoration(
+              labelText: l.walletName,
+              hintText: l.walletNameHint,
+              errorText: _showNameError ? l.walletNameRequired : null,
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          Semantics(
+            label: l.walletType,
+            container: true,
+            child: Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
+              children: [
+                for (final (key, text) in types)
+                  ChoicePill(
+                    label: text,
+                    selected: _type == key,
+                    onTap: () => setState(() => _type = key),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          TextField(
+            controller: _balance,
+            keyboardType: const TextInputType.numberWithOptions(signed: true),
+            inputFormatters: [ThousandsInputFormatter(allowNegative: true)],
+            decoration: InputDecoration(
+              labelText: _isEdit ? l.currentBalance : l.openingBalance,
+              helperText: _isEdit ? l.currentBalanceHint : null,
+              helperMaxLines: 2,
+              prefixText: 'Rp ',
+            ),
+          ),
+          if (existing != null) ...[
+            const SizedBox(height: AppSpace.md),
+            Material(
+              color: c.subtle,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                onTap: () => WalletCoverScreen.open(context, existing),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.md),
+                  child: Row(
+                    children: [
+                      WalletThumb(wallet: existing, width: 52),
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: Text(
+                          l.coverTitle,
+                          style: const TextStyle(
+                            fontSize: AppFontSize.bodyLg,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: c.muted),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpace.lg),
+          FilledButton(
+            onPressed: _save,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            child: Text(l.save),
+          ),
+          if (_isEdit && !lastActive) ...[
+            const SizedBox(height: AppSpace.sm),
+            TextButton(
+              onPressed: () => _setArchived(!archived),
+              style: TextButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
+              child: Text(archived ? l.unarchiveWallet : l.archiveWallet),
+            ),
+            if (!archived)
+              Text(
+                l.archiveWalletHint,
+                textAlign: TextAlign.center,
+                style: t.bodySmall?.copyWith(color: c.muted),
+              ),
+          ],
+          if (canDelete) ...[
+            const SizedBox(height: AppSpace.sm),
+            TextButton(
+              onPressed: () => _delete(txCount),
+              style: TextButton.styleFrom(
+                foregroundColor: c.expense,
+                minimumSize: const Size.fromHeight(44),
+              ),
+              child: Text(l.deleteWallet),
+            ),
+          ] else if (_isEdit) ...[
+            const SizedBox(height: AppSpace.md),
+            Text(
+              l.lastWalletCantDelete,
+              textAlign: TextAlign.center,
+              style: t.bodySmall?.copyWith(color: c.muted),
+            ),
+          ],
+        ],
       ),
     );
   }

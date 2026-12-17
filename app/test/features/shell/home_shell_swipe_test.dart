@@ -59,20 +59,20 @@ void main() {
     final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
     expect(pages.page, 0);
 
-    // Geser ke kiri = tab berikutnya (Jurnal).
+    // Geser ke kiri = tab berikutnya (Uang).
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
     expect(pages.page, 1);
 
-    // Tap dock tetap bisa, dan langsung lompat ke Laporan.
-    await tester.tap(find.text('Laporan').last);
+    // Tap dock tetap bisa, dan langsung lompat ke Insight.
+    await tester.tap(find.text('Insight').last);
     await tester.pumpAndSettle();
     expect(pages.page, 3);
 
-    // Hari Ini tidak dibuang walau sudah jauh di luar layar.
+    // Beranda tidak dibuang walau sudah jauh di luar layar.
     expect(find.byType(TodayScreen, skipOffstage: false), findsOneWidget);
 
-    // Geser ke kanan = tab sebelumnya (Keuangan).
+    // Geser ke kanan = tab sebelumnya (Jurnal).
     await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
     await tester.pumpAndSettle();
     expect(pages.page, 2);

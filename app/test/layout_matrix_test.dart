@@ -32,6 +32,7 @@ import 'package:djournal/features/games/presentation/prompt_screen.dart';
 import 'package:djournal/features/home_widget/data/home_widget_sync.dart';
 import 'package:djournal/features/journal/data/journal_repository.dart';
 import 'package:djournal/features/journal/presentation/entry_form_screen.dart';
+import 'package:djournal/features/journal/presentation/journal_shelf.dart';
 import 'package:djournal/features/journal/presentation/note/note_parts.dart';
 import 'package:djournal/features/lock/presentation/lock_screen.dart';
 import 'package:djournal/features/lock/presentation/pin_setup_screen.dart';
@@ -43,10 +44,13 @@ import 'package:djournal/features/money/data/wishlist_repository.dart';
 import 'package:djournal/features/money/domain/money_snapshot.dart';
 import 'package:djournal/features/money/domain/receipt_parser.dart';
 import 'package:djournal/features/money/domain/tx_suggestions.dart';
+import 'package:djournal/features/money/presentation/asset_form_sheet.dart';
 import 'package:djournal/features/money/presentation/bill_detail_sheet.dart';
+import 'package:djournal/features/money/presentation/bills_calendar_screen.dart';
 import 'package:djournal/features/money/presentation/bill_form_sheet.dart';
 import 'package:djournal/features/money/presentation/budget_screen.dart';
 import 'package:djournal/features/money/presentation/categories_screen.dart';
+import 'package:djournal/features/money/presentation/money_screen.dart';
 import 'package:djournal/features/money/presentation/global_budget_sheet.dart';
 import 'package:djournal/features/money/presentation/receipt_form_widgets.dart';
 import 'package:djournal/features/money/presentation/receipt_reading_screen.dart';
@@ -55,6 +59,7 @@ import 'package:djournal/features/money/presentation/tx_draft_sheet.dart';
 import 'package:djournal/features/money/presentation/tx_form_screen.dart';
 import 'package:djournal/features/money/presentation/wallet_cards_screen.dart';
 import 'package:djournal/features/money/presentation/wallet_cover_screen.dart';
+import 'package:djournal/features/money/presentation/wallet_detail_screen.dart';
 import 'package:djournal/features/money/presentation/wallet_form_sheet.dart';
 import 'package:djournal/features/money/presentation/wallets_screen.dart';
 import 'package:djournal/features/money/presentation/wishlist_deposit_sheet.dart';
@@ -81,8 +86,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:djournal/features/report/presentation/report_detail_screen.dart';
 
 const _shots = String.fromEnvironment('SHOTS');
+
+/// Hanya satu ukuran, mis. `--dart-define=CASE=360x780@1.0id`.
+const _only = String.fromEnvironment('CASE');
+
+class _Segment extends MoneySegmentNotifier {
+  _Segment(this.initial);
+  final MoneySegment initial;
+
+  @override
+  MoneySegment build() => initial;
+}
+
+Widget _money(MoneySegment s) => ProviderScope(
+  overrides: [moneySegmentProvider.overrideWith(() => _Segment(s))],
+  child: const Scaffold(body: SafeArea(child: MoneyScreen())),
+);
 
 class _FakeAccount extends AccountController {
   @override
@@ -179,7 +201,8 @@ class _FakeScanner extends ReceiptScanService {
   _FakeScanner() : super(_FakeAttachments());
 
   @override
-  Future<List<ReceiptLine>> read(String path) => Completer<List<ReceiptLine>>().future;
+  Future<List<ReceiptLine>> read(String path) =>
+      Completer<List<ReceiptLine>>().future;
 }
 
 class _FakeSettings implements SettingsRepository {
@@ -313,8 +336,20 @@ Future<void> _buildData() async {
     targetMonths: 6,
   );
 
+  for (final (name, kind, value) in [
+    ('Deposito berjangka bank pemerintah', 'deposit', 24500000),
+    ('Emas 10 gram', 'gold', 14000000),
+    ('Cicilan HP', 'debt', 3900000),
+  ]) {
+    await money.addWallet(
+      name: name,
+      type: 'other',
+      openingBalance: value,
+      color: 'asset:$kind',
+    );
+  }
   _snap = MoneySnapshot(
-    wallets: wallets,
+    wallets: await money.watchWallets().first,
     categories: cats,
     transactions: await money.watchTransactions().first,
     budgets: await money.watchBudgets().first,
@@ -390,10 +425,17 @@ _Screen _tab(String id) =>
     (build: () => const HomeShell(), sheet: false, tab: id);
 
 final _screens = <String, _Screen>{
-  'hari-ini': _tab('navToday'),
+  'beranda': _tab('navToday'),
   'jurnal': _tab('navJournal'),
-  'keuangan': _tab('navMoney'),
-  'laporan': _tab('navReport'),
+  'uang': _tab('navMoney'),
+  'insight': _tab('navReport'),
+  'uang-anggaran': _page(() => _money(MoneySegment.budget)),
+  'uang-riwayat': _page(() => _money(MoneySegment.history)),
+  'tagihan': _page(() => const BillsCalendarScreen()),
+  'dompet-detail': _page(
+    () => WalletDetailScreen(walletId: _snap.wallets.first.id),
+  ),
+  's-aset': _sheetOf(() => const AssetFormSheet()),
   'tambah-cepat': _tab('add'),
   'pengaturan': _page(() => const SettingsScreen()),
   'pencarian': _page(() => const SearchScreen()),
@@ -407,6 +449,7 @@ final _screens = <String, _Screen>{
   ),
   'kategori': _page(() => const CategoriesScreen()),
   'budget': _page(() => const BudgetScreen()),
+  'rincian': _page(() => const ReportDetailScreen()),
   'rencana': _page(() => const PlanScreen()),
   's-rencana-baru': _sheetOf(
     () => PlanAddSheet(today: toLocalDate(DateTime.now()), tomorrow: true),
@@ -583,7 +626,17 @@ final _screens = <String, _Screen>{
   'atur-pin': _page(() => const PinSetupScreen()),
   's-dompet': _sheetOf(() => WalletFormSheet(existing: _snap.wallets.last)),
   's-kategori': _sheetOf(() => const CategoryFormSheet(kind: 'expense')),
+  's-dompet-baru': _sheetOf(() => const WalletFormSheet()),
+  's-kategori-ubah': _sheetOf(
+    () => CategoryFormSheet(
+      kind: 'expense',
+      existing: _snap.categories.firstWhere((c) => c.kind == 'expense'),
+    ),
+  ),
+  's-buku-baru': _sheetOf(() => const NewBookSheet()),
+  's-pilih-buku': _sheetOf(() => const BookPickerSheet(current: null)),
   's-tagihan': _sheetOf(() => const BillFormSheet()),
+  's-tagihan-ubah': _sheetOf(() => BillFormSheet(existing: _bills.first)),
   's-tagihan-detail': _sheetOf(
     () => BillDetailSheet(
       bill: _bills.first,
@@ -592,6 +645,7 @@ final _screens = <String, _Screen>{
     ),
   ),
   's-impian': _sheetOf(() => WishlistFormSheet(existing: _wishes.first)),
+  's-target-baru': _sheetOf(() => const WishlistFormSheet()),
   's-setor': _sheetOf(() => WishlistDepositSheet(wishlist: _wishes.first)),
   's-target': _sheetOf(() => const GlobalBudgetSheet()),
   's-aksen': _sheetOf(
@@ -607,6 +661,10 @@ void main() {
     await _loadFont('Poppins', [
       for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
         'assets/fonts/Poppins-$w.ttf',
+    ]);
+    // Huruf jurnal (journalStyle) dari font Windows kalau ada.
+    await _loadFont('Courier New', [
+      for (final f in ['cour', 'courbd']) 'C:/Windows/Fonts/$f.ttf',
     ]);
     final root = Platform.environment['FLUTTER_ROOT'] ?? 'C:/dev/flutter';
     await _loadFont('MaterialIcons', [
@@ -637,6 +695,7 @@ void main() {
         final label =
             '${c.size.width.toInt()}x${c.size.height.toInt()}'
             '@${c.scale}${c.lang}${c.keyboard > 0 ? 'kb' : ''}';
+        if (_only.isNotEmpty && label != _only) continue;
         tester.view.physicalSize = c.size;
         tester.view.devicePixelRatio = 1;
         // Status bar dan navigasi 3 tombol.
@@ -782,9 +841,9 @@ void main() {
           } else {
             final text = switch (tab) {
               'navJournal' => l.navJournal,
-              'navMoney' => l.navMoney,
-              'navReport' => l.navReport,
-              _ => l.navToday,
+              'navMoney' => l.navMoneyShort,
+              'navReport' => l.navInsight,
+              _ => l.navHome,
             };
             await tester.tap(find.text(text).last, warnIfMissed: false);
           }
@@ -899,7 +958,9 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
           checkWords();
           checkTight();
-          if (i % 4 == 0 && c == _cases[4]) await shoot('-s$i');
+          if (i % 4 == 0 && (c == _cases[4] || _only.isNotEmpty)) {
+            await shoot('-s$i');
+          }
         }
         await tester.pump(const Duration(milliseconds: 300));
         FlutterError.onError = old;

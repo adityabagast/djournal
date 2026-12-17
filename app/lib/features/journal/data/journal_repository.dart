@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/format.dart';
 import '../../../core/database/app_database.dart';
+import '../domain/journal_books.dart';
 
 class JournalRepository {
   JournalRepository(this._db);
@@ -97,10 +98,17 @@ class JournalRepository {
 /// jam kosong (docs/data-model.md §4.5). Jam pengganti tidak ditampilkan.
 String entrySortKey(JournalEntry e) => e.entryTime ?? hhmm(e.createdAt);
 
-List<String> entryTags(JournalEntry e) {
+/// Semua tag tersimpan, termasuk tag buku (`buku:<nama>`).
+List<String> rawEntryTags(JournalEntry e) {
   if (e.tags == null) return const [];
   return (jsonDecode(e.tags!) as List).cast<String>();
 }
+
+/// Tag yang tampil ke user (UI, pencarian, ekspor); tag buku disembunyikan.
+List<String> entryTags(JournalEntry e) => visibleTags(rawEntryTags(e));
+
+/// Nama buku catatan; null = Jurnal Harian.
+String? entryBook(JournalEntry e) => bookOfTags(rawEntryTags(e));
 
 /// "teman, kerja , #kenangan" → ["teman", "kerja", "kenangan"]
 List<String> parseTags(String input) => input

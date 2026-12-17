@@ -509,12 +509,12 @@ class WeeklyBarChart extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    FitText(
                       l.chartAvgWeekly,
                       style: t.bodySmall?.copyWith(color: context.colors.muted, fontSize: AppFontSize.caption),
                     ),
                     const SizedBox(height: AppSpace.xxs),
-                    Text(
+                    FitText(
                       rupiah(avgWeekly, hide: hideAmounts),
                       style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFontSize.body),
                     ),
@@ -527,12 +527,12 @@ class WeeklyBarChart extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    FitText(
                       l.chartHighestWeek(highestWeekIdx + 1),
                       style: t.bodySmall?.copyWith(color: context.colors.muted, fontSize: AppFontSize.caption),
                     ),
                     const SizedBox(height: AppSpace.xxs),
-                    Text(
+                    FitText(
                       rupiah(maxSpent, hide: hideAmounts),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
@@ -571,9 +571,7 @@ class _WeekBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    const maxBarHeight = 110.0;
     final ratio = maxSpent > 0 ? (spent / maxSpent).clamp(0.0, 1.0) : 0.0;
-    final barHeight = (ratio * maxBarHeight).clamp(spent > 0 ? 6.0 : 0.0, maxBarHeight);
 
     final barColor = isHighest
         ? context.colors.expense
@@ -599,28 +597,38 @@ class _WeekBar extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.sm),
 
-        // Track bar
-        Container(
-          width: double.infinity,
-          height: maxBarHeight,
-          alignment: Alignment.bottomCenter,
-          decoration: BoxDecoration(
-            color: context.colors.isDark
-                ? const Color(0xFF1F2421)
-                : const Color(0xFFEEF3F0),
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: barHeight),
-            duration: const Duration(milliseconds: 550),
-            curve: Curves.easeOutCubic,
-            builder: (context, height, _) {
+        // Track bar: tinggi mengikuti sisa ruang (huruf besar tetap muat).
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final maxBarHeight = box.maxHeight;
+              final barHeight = (ratio * maxBarHeight)
+                  .clamp(spent > 0 ? math.min(6.0, maxBarHeight) : 0.0, maxBarHeight)
+                  .toDouble();
               return Container(
                 width: double.infinity,
-                height: height,
+                height: maxBarHeight,
+                alignment: Alignment.bottomCenter,
                 decoration: BoxDecoration(
-                  color: barColor,
+                  color: context.colors.isDark
+                      ? const Color(0xFF1F2421)
+                      : const Color(0xFFEEF3F0),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: barHeight),
+                  duration: const Duration(milliseconds: 550),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, height, _) {
+                    return Container(
+                      width: double.infinity,
+                      height: height,
+                      decoration: BoxDecoration(
+                        color: barColor,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                    );
+                  },
                 ),
               );
             },
@@ -629,16 +637,18 @@ class _WeekBar extends StatelessWidget {
         const SizedBox(height: AppSpace.sm),
 
         // Label minggu & rentang tanggal
-        Text(
+        FitText(
           'M$weekNumber',
+          alignment: Alignment.center,
           style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: AppFontSize.meta,
             color: isHighest ? context.colors.expense : context.colors.ink,
           ),
         ),
-        Text(
+        FitText(
           range,
+          alignment: Alignment.center,
           style: t.bodySmall?.copyWith(
             color: context.colors.muted,
             fontSize: AppFontSize.caption,

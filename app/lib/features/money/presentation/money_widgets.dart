@@ -35,10 +35,18 @@ String categoryPath(AppLocalizations l, MoneySnapshot snap, Category c) {
 
 /// Kotak inisial berwarna untuk kategori.
 class CategoryBadge extends StatelessWidget {
-  const CategoryBadge({super.key, required this.category, this.size = 40});
+  const CategoryBadge({
+    super.key,
+    required this.category,
+    this.size = 40,
+    this.solid = false,
+  });
 
   final Category? category;
   final double size;
+
+  /// Lingkaran berwarna penuh dengan ikon putih (daftar Kelola kategori).
+  final bool solid;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +54,9 @@ class CategoryBadge extends StatelessWidget {
     final raw = c == null ? context.colors.muted : hexColor(c.color);
     final fg = context.colors.fg(raw);
     final label = c == null ? '↔' : categoryLabel(context.l10n, c);
+    final ink = solid
+        ? (context.colors.isDark ? context.colors.background : Colors.white)
+        : fg;
     // Ikon pilihan user; tanpa ikon = huruf (atau emoji) pertama nama.
     final icon = categoryIcons[c?.icon];
     return Container(
@@ -53,15 +64,15 @@ class CategoryBadge extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: context.colors.soft(raw),
+        color: solid ? fg : context.colors.soft(raw),
         shape: BoxShape.circle,
       ),
       child: icon != null
-          ? Icon(icon, color: fg, size: size * 0.55)
+          ? Icon(icon, color: ink, size: size * 0.55)
           : Text(
               label.characters.first.toUpperCase(),
               style: TextStyle(
-                color: fg,
+                color: ink,
                 fontWeight: FontWeight.w700,
                 fontSize: size * 0.4,
               ),
@@ -264,4 +275,3 @@ class TxRow extends ConsumerWidget {
     );
   }
 }
-

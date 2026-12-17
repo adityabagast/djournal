@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format.dart';
 import '../../money/data/wishlist_repository.dart';
+import '../domain/progress.dart';
 import '../domain/streak_info.dart';
 import '../../journal/providers/journal_providers.dart';
 import '../../money/providers/money_providers.dart';
@@ -57,5 +58,20 @@ final dailyRoutineProvider = Provider<DailyRoutineState>((ref) {
     hasJournalToday: hasJournal,
     hasTransactionToday: hasTx,
     hasSavingsToday: hasSavings,
+  );
+});
+
+/// Misi hari ini, XP, level, dan lencana (Beranda dan Insight).
+final progressProvider = Provider<Progress?>((ref) {
+  final snap = ref.watch(moneySnapshotProvider).value;
+  if (snap == null) return null;
+  final entries = ref.watch(journalEntriesProvider).value ?? const [];
+  final streak = ref.watch(streakProvider);
+  return Progress.of(
+    snap: snap,
+    entries: entries,
+    currentStreak: streak.currentStreak,
+    longestStreak: streak.longestStreak,
+    now: DateTime.now(),
   );
 });

@@ -130,13 +130,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       error: _error,
       enabled: !lockedOut,
       onCompleted: _submit,
-      footer: Column(
-        children: [
-          if (lock.biometricEnabled)
-            PinFooterButton(label: l.useBiometric, onTap: _biometric),
-          PinFooterButton(label: l.forgotPin, onTap: _forgotPin),
-        ],
-      ),
+      onBiometric: lock.biometricEnabled ? _biometric : null,
+      footer: PinFooterButton(label: l.forgotPin, onTap: _forgotPin),
     );
   }
 }

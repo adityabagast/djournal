@@ -18,9 +18,9 @@ class SecuritySection extends ConsumerWidget {
     final lock = ref.watch(lockProvider);
     final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
     final controller = ref.read(lockProvider.notifier);
-    final divider = Divider(height: 1, color: context.colors.divider);
+    final c = context.colors;
     const titleStyle = TextStyle(fontWeight: FontWeight.w500);
-    final subStyle = TextStyle(fontSize: AppFontSize.meta, color: context.colors.muted);
+    final subStyle = TextStyle(fontSize: AppFontSize.meta, color: c.muted);
 
     Future<void> togglePin(bool on) async {
       if (on) {
@@ -45,67 +45,78 @@ class SecuritySection extends ConsumerWidget {
       await controller.setBiometric(on);
     }
 
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs, vertical: AppSpace.xs),
-      child: Column(
-        children: [
-          SwitchListTile(
-            value: lock.pinEnabled,
-            onChanged: lock.loading ? null : togglePin,
-            title: Text(l.lockWithPin, style: titleStyle),
-            subtitle: Text(l.lockWithPinSub, style: subStyle),
-            activeThumbColor: context.colors.onPrimary,
-            activeTrackColor: context.colors.primary,
+    const cardPadding = EdgeInsets.symmetric(
+      horizontal: AppSpace.xs,
+      vertical: AppSpace.sm,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          padding: cardPadding,
+          child: Column(
+            children: [
+              SwitchListTile(
+                value: lock.pinEnabled,
+                onChanged: lock.loading ? null : togglePin,
+                title: Text(l.lockWithPin, style: titleStyle),
+                subtitle: Text(l.lockWithPinSub, style: subStyle),
+                activeThumbColor: c.onPrimary,
+                activeTrackColor: c.primary,
+              ),
+              SwitchListTile(
+                value: lock.biometricEnabled,
+                onChanged: lock.pinEnabled && lock.biometricAvailable
+                    ? toggleBiometric
+                    : null,
+                title: Text(l.unlockWithBiometric, style: titleStyle),
+                subtitle: Text(
+                  lock.biometricAvailable
+                      ? l.unlockWithBiometricSub
+                      : l.biometricUnavailable,
+                  style: subStyle,
+                ),
+                activeThumbColor: c.onPrimary,
+                activeTrackColor: c.primary,
+              ),
+            ],
           ),
-          divider,
-          SwitchListTile(
-            value: lock.biometricEnabled,
-            onChanged: lock.pinEnabled && lock.biometricAvailable
-                ? toggleBiometric
-                : null,
-            title: Text(l.unlockWithBiometric, style: titleStyle),
-            subtitle: Text(
-              lock.biometricAvailable
-                  ? l.unlockWithBiometricSub
-                  : l.biometricUnavailable,
-              style: subStyle,
-            ),
-            activeThumbColor: context.colors.onPrimary,
-            activeTrackColor: context.colors.primary,
-          ),
-          divider,
-          SwitchListTile(
+        ),
+        const SizedBox(height: AppSpace.md),
+        AppCard(
+          padding: cardPadding,
+          child: SwitchListTile(
             value: hideAmounts,
             onChanged: (on) => ref
                 .read(settingsRepositoryProvider)
                 .set('hide_amounts', on.toString()),
             title: Text(l.hideAmounts, style: titleStyle),
             subtitle: Text(l.hideAmountsSub, style: subStyle),
-            activeThumbColor: context.colors.onPrimary,
-            activeTrackColor: context.colors.primary,
+            activeThumbColor: c.onPrimary,
+            activeTrackColor: c.primary,
           ),
-          if (lock.pinEnabled) ...[
-            divider,
-            ListTile(
-              onTap: changePin,
-              leading: Icon(Icons.pin_outlined, color: context.colors.primary),
-              title: Text(l.changePin, style: titleStyle),
+        ),
+        if (lock.pinEnabled) ...[
+          const SizedBox(height: AppSpace.md),
+          OutlinedButton(
+            onPressed: changePin,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              backgroundColor: c.surface,
+              foregroundColor: c.ink,
             ),
-            divider,
-            ListTile(
-              onTap: controller.lockNow,
-              leading: Icon(Icons.lock_outline, color: context.colors.primary),
-              title: Text(
-                l.lockNow,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: context.colors.primary,
-                ),
-              ),
+            child: Text(l.changePin),
+          ),
+          const SizedBox(height: AppSpace.md),
+          FilledButton(
+            onPressed: controller.lockNow,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
             ),
-          ],
+            child: Text(l.lockNow),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

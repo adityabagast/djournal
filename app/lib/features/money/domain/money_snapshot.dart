@@ -1,4 +1,5 @@
 import '../../../core/database/app_database.dart';
+import 'assets.dart';
 import 'pay_cycle.dart';
 
 /// Semua data keuangan dalam satu objek domain, plus perhitungan turunannya.
@@ -13,8 +14,15 @@ class MoneySnapshot {
     required this.transactions,
     this.budgets = const [],
     this.cycle = const PayCycle(),
-  }) : wallets = wallets.where((w) => !w.isArchived).toList(),
-       archivedWallets = wallets.where((w) => w.isArchived).toList(),
+  }) : wallets = wallets
+           .where((w) => !w.isArchived && !isAssetWallet(w))
+           .toList(),
+       archivedWallets = wallets
+           .where((w) => w.isArchived && !isAssetWallet(w))
+           .toList(),
+       assets = wallets
+           .where((w) => !w.isArchived && isAssetWallet(w))
+           .toList(),
        categories = _roots(categories).where((c) => !c.isArchived).toList(),
        hiddenCategories = _roots(categories)
            .where((c) => c.isArchived)
@@ -49,6 +57,14 @@ class MoneySnapshot {
   /// Dompet arsip: disembunyikan, tapi transaksinya tetap ada di riwayat
   /// dan laporan.
   final List<Wallet> archivedWallets;
+
+  /// Aset dan utang di luar dompet (deposito, reksa dana, emas, cicilan):
+  /// hanya dihitung di kekayaan bersih, tidak muncul di pilihan dompet.
+  final List<Wallet> assets;
+
+  /// Total saldo dompet + aset − utang.
+  int get netWorth =>
+      totalBalance + assets.fold(0, (sum, a) => sum + assetSignedValue(a));
 
   /// Kategori utama yang tampil di form catat transaksi, urut sesuai pilihan
   /// user. Subkategori ada di [childrenOf].

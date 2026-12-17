@@ -5,8 +5,12 @@ import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../../../core/database/app_database.dart';
 import '../../../providers.dart';
+import '../domain/assets.dart';
 import '../../../core/tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
+import '../domain/money_calendar.dart';
 
 class WishlistFormSheet extends ConsumerStatefulWidget {
   const WishlistFormSheet({super.key, this.existing});
@@ -33,6 +37,7 @@ class _WishlistFormSheetState extends ConsumerState<WishlistFormSheet> {
   int _selectedMonths = 12;
   String? _selectedWalletId;
   bool _showTitleError = false;
+  bool _showAmountError = false;
 
   bool get _isEdit => widget.existing != null;
 
@@ -64,24 +69,65 @@ class _WishlistFormSheetState extends ConsumerState<WishlistFormSheet> {
     return (_parsedAmount / _selectedMonths).round();
   }
 
-  int get _dailyEstimate => (_monthlyEstimate / 30).round();
+  /// Perkiraan per minggu (52 minggu setahun).
+  int get _weeklyEstimate {
+    if (_selectedMonths <= 0 || _parsedAmount <= 0) return 0;
+    return (_parsedAmount * 12 / (_selectedMonths * 52)).round();
+  }
+
+  static const _presetMonths = [3, 6, 12];
+  static const _moreMonths = [1, 2, 9, 18, 24, 36, 48, 60];
+
+  Future<void> _pickMonths() async {
+    final l = context.l10n;
+    final picked = await showAppSheet<int>(
+      context: context,
+      builder: (ctx) => SheetScroll(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetHandle(),
+            const SizedBox(height: AppSpace.md),
+            Text(l.targetWithin, style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: AppSpace.md),
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
+              children: [
+                for (final m in _moreMonths)
+                  ChoicePill(
+                    label: l.monthsShort(m),
+                    selected: m == _selectedMonths,
+                    onTap: () => Navigator.pop(ctx, m),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _selectedMonths = picked);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+    final l = context.l10n;
+    final c = context.colors;
     final wallets = ref.watch(walletsProvider).value ?? const [];
-    final activeWallets = wallets.where((w) => !w.isArchived).toList();
+    final activeWallets = wallets
+        .where((w) => !w.isArchived && !isAssetWallet(w))
+        .toList();
 
-    // Dompet lama bisa sudah diarsip/dihapus; dropdown akan crash kalau
-    // nilainya tidak ada di daftar pilihan.
+    // Dompet lama bisa sudah diarsip/dihapus.
     if (_selectedWalletId != null &&
         !activeWallets.any((w) => w.id == _selectedWalletId)) {
       _selectedWalletId = null;
     }
-    // Default ke dompet pertama jika belum dipilih
     if (_selectedWalletId == null && activeWallets.isNotEmpty) {
       _selectedWalletId = activeWallets.first.id;
     }
+    final custom = !_presetMonths.contains(_selectedMonths);
 
     return SheetScroll(
       child: Column(
@@ -89,110 +135,127 @@ class _WishlistFormSheetState extends ConsumerState<WishlistFormSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SheetHandle(),
-          const SizedBox(height: AppSpace.lg),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  _isEdit ? 'Ubah Wishlist' : 'Tambah Wishlist Impian',
-                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  _isEdit ? l.targetEdit : l.targetNew,
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               if (_isEdit)
                 IconButton(
                   onPressed: _delete,
-                  icon: Icon(Icons.delete_outline, color: context.colors.expense),
-                  tooltip: 'Hapus Wishlist',
+                  icon: Icon(Icons.delete_outline, color: c.expense),
+                  tooltip: l.targetDelete,
                 ),
             ],
           ),
-          const SizedBox(height: AppSpace.lg),
+          const SizedBox(height: AppSpace.sm),
+          BigAmountField(
+            controller: _amountController,
+            label: l.amount,
+            autofocus: !_isEdit,
+            errorText: _showAmountError ? l.amountRequired : null,
+            onChanged: (_) => setState(() => _showAmountError = false),
+          ),
+          const SizedBox(height: AppSpace.md),
           TextField(
             controller: _titleController,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              labelText: 'Nama Barang / Impian',
-              hintText: 'Misal: iPhone 16 / Kamera Mirrorless',
-              errorText: _showTitleError ? 'Nama wajib diisi' : null,
+              labelText: l.targetName,
+              hintText: l.targetNameHint,
+              errorText: _showTitleError ? l.nameRequired : null,
             ),
             onChanged: (_) {
               if (_showTitleError) setState(() => _showTitleError = false);
             },
           ),
           const SizedBox(height: AppSpace.lg),
-          TextField(
-            controller: _amountController,
-            keyboardType: TextInputType.number,
-            inputFormatters: [ThousandsInputFormatter()],
-            decoration: const InputDecoration(
-              labelText: 'Target Harga (Rp)',
-              prefixText: 'Rp ',
-            ),
-            onChanged: (_) => setState(() {}),
+          Text(
+            l.targetWithin,
+            style: TextStyle(fontSize: AppFontSize.body, color: c.muted),
           ),
-          const SizedBox(height: AppSpace.lg),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: _selectedWalletId,
-            decoration: const InputDecoration(
-              labelText: 'Simpan di Dompet',
+          const SizedBox(height: AppSpace.sm),
+          Semantics(
+            label: l.targetWithin,
+            container: true,
+            child: PillSegments<int>(
+              values: const [..._presetMonths, -1],
+              labels: [
+                for (final m in _presetMonths) l.monthsShort(m),
+                custom ? l.monthsShort(_selectedMonths) : l.choose,
+              ],
+              selected: custom ? -1 : _selectedMonths,
+              onChanged: (v) =>
+                  v == -1 ? _pickMonths() : setState(() => _selectedMonths = v),
             ),
-            items: [
-              for (final w in activeWallets)
-                DropdownMenuItem(
-                  value: w.id,
-                  child: Text(w.name, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (val) => setState(() => _selectedWalletId = val),
-          ),
-          const SizedBox(height: AppSpace.lg),
-          DropdownButtonFormField<int>(
-            isExpanded: true,
-            initialValue: _selectedMonths,
-            decoration: const InputDecoration(
-              labelText: 'Target Waktu Tercapai',
-            ),
-            items: const [
-              DropdownMenuItem(value: 3, child: Text('3 Bulan ke depan')),
-              DropdownMenuItem(value: 6, child: Text('6 Bulan ke depan')),
-              DropdownMenuItem(value: 12, child: Text('1 Tahun (12 Bulan)')),
-              DropdownMenuItem(value: 24, child: Text('2 Tahun (24 Bulan)')),
-              DropdownMenuItem(value: 36, child: Text('3 Tahun (36 Bulan)')),
-            ],
-            onChanged: (val) => setState(() => _selectedMonths = val ?? 12),
           ),
           if (_parsedAmount > 0) ...[
-            const SizedBox(height: AppSpace.lg),
+            const SizedBox(height: AppSpace.md),
             Container(
-              padding: const EdgeInsets.all(AppSpace.md),
+              padding: const EdgeInsets.all(AppSpace.lg),
               decoration: BoxDecoration(
-                color: context.colors.primarySoft,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: context.colors.primary.withValues(alpha: 0.3)),
+                color: c.primarySoft,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.lightbulb_outline, size: 20, color: context.colors.primary),
-                  const SizedBox(width: AppSpace.sm),
-                  Expanded(
-                    child: Text(
-                      'Rincian Tabungan: ${rupiah(_monthlyEstimate)} / bulan '
-                      '(sekitar ${rupiah(_dailyEstimate)} / hari)',
-                      style: t.bodySmall?.copyWith(
-                        color: context.colors.onPrimarySoft,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  Text(
+                    l.targetPerMonth(rupiah(_monthlyEstimate)),
+                    style: TextStyle(
+                      fontSize: AppFontSize.bodyLg,
+                      fontWeight: FontWeight.w600,
+                      color: c.onPrimarySoft,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(
+                    l.targetPerWeek('Rp${shortAmount(_weeklyEstimate)}'),
+                    style: TextStyle(
+                      fontSize: AppFontSize.body,
+                      color: c.onPrimarySoft,
                     ),
                   ),
                 ],
               ),
             ),
           ],
+          if (activeWallets.length > 1) ...[
+            const SizedBox(height: AppSpace.lg),
+            Text(
+              l.saveIn,
+              style: TextStyle(fontSize: AppFontSize.body, color: c.muted),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            Semantics(
+              label: l.saveIn,
+              container: true,
+              child: Wrap(
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.sm,
+                children: [
+                  for (final w in activeWallets)
+                    ChoicePill(
+                      label: w.name,
+                      selected: w.id == _selectedWalletId,
+                      onTap: () => setState(() => _selectedWalletId = w.id),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpace.xl),
-          FilledButton(
-            onPressed: _save,
-            child: Text(_isEdit ? 'Simpan Perubahan' : 'Tambah Wishlist'),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: _save,
+              child: Text(_isEdit ? l.save : l.targetAdd),
+            ),
           ),
         ],
       ),
@@ -206,7 +269,10 @@ class _WishlistFormSheetState extends ConsumerState<WishlistFormSheet> {
       return;
     }
     final amount = _parsedAmount;
-    if (amount <= 0) return;
+    if (amount <= 0) {
+      setState(() => _showAmountError = true);
+      return;
+    }
 
     final repo = ref.read(wishlistRepositoryProvider);
     if (_isEdit) {

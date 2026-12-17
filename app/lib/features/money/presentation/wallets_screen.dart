@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/database/app_database.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
-import '../../../core/database/app_database.dart';
-import '../domain/money_snapshot.dart';
-import '../../../providers.dart';
-import '../../../core/widgets/common.dart';
-import '../../../core/widgets/mascot.dart';
-import 'wallet_form_sheet.dart';
 import '../../../core/tokens.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
+import '../../../core/widgets/mascot.dart';
+import '../../../providers.dart';
+import '../domain/money_snapshot.dart';
+import 'categories_screen.dart';
+import 'wallet_card_face.dart';
+import 'wallet_form_sheet.dart';
 
-/// Halaman "Kelola dompet": daftar dompet aktif dan arsip, tambah dompet,
-/// dan pintu ke lembar ubah/arsip/hapus. Dibuka dari Keuangan.
+/// Halaman "Kelola dompet": total saldo, dompet aktif (bisa diurutkan),
+/// arsip, pintu ke Kelola kategori, dan tambah dompet.
 class WalletsScreen extends ConsumerStatefulWidget {
   const WalletsScreen({super.key});
 
@@ -25,150 +28,120 @@ class WalletsScreen extends ConsumerStatefulWidget {
 }
 
 class _WalletsScreenState extends ConsumerState<WalletsScreen> {
-  bool _archiveOpen = true;
+  bool _archiveOpen = false;
+
+  /// Urutan setelah diseret, sampai database ikut berubah.
+  List<String>? _pending;
+
+  List<Wallet> _ordered(List<Wallet> wallets) {
+    final pending = _pending;
+    if (pending == null) return wallets;
+    final ids = [for (final w in wallets) w.id];
+    if (ids.join() == pending.join()) {
+      _pending = null;
+      return wallets;
+    }
+    if (ids.length != pending.length || !ids.every(pending.contains)) {
+      _pending = null;
+      return wallets;
+    }
+    final byId = {for (final w in wallets) w.id: w};
+    return [for (final id in pending) byId[id]!];
+  }
+
+  void _reorder(List<Wallet> wallets, int from, int to) {
+    final ids = [for (final w in wallets) w.id];
+    final id = ids.removeAt(from);
+    ids.insert(to, id);
+    setState(() => _pending = ids);
+    ref.read(moneyRepositoryProvider).reorderWallets(ids);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
+    final c = context.colors;
     final snap = ref.watch(moneySnapshotProvider).value;
     final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
 
-    Widget sectionTitle(String text) => Text(
-      text.toUpperCase(),
-      style: t.bodySmall?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: context.colors.muted,
-        fontSize: AppFontSize.body,
-      ),
-    );
-
     return Scaffold(
-      appBar: AppBar(
-        title: FitText(
-          l.manageWallets,
-          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpace.md),
-            child: FilledButton.icon(
-              onPressed: () => WalletFormSheet.open(context),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l.add),
-            ),
-          ),
-        ],
-      ),
+      appBar: BackAppBar(title: l.manageWallets),
       body: snap == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.xxxl),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.xl,
+                AppSpace.xs,
+                AppSpace.xl,
+                AppSpace.xxxl,
+              ),
               children: [
-                AppCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.lg,
-                    vertical: AppSpace.lg,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l.walletsTotal(snap.wallets.length),
-                        style: t.bodySmall?.copyWith(
-                          color: context.colors.muted,
-                          fontSize: AppFontSize.body,
-                        ),
-                      ),
-                      Text(
-                        signedRupiah(snap.totalBalance, hide: hideAmounts),
-                        style: t.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                Text(
+                  l.walletsTotal(snap.wallets.length),
+                  style: TextStyle(fontSize: AppFontSize.meta, color: c.muted),
+                ),
+                const SizedBox(height: AppSpace.xs),
+                FitText(
+                  signedRupiah(snap.totalBalance, hide: hideAmounts),
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
                   ),
                 ),
-                const SizedBox(height: AppSpace.xl),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.sm),
-                  child: sectionTitle(l.activeWallets),
-                ),
-                AppCard(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                  child: Column(
-                    children: [
-                      for (final (i, w) in snap.wallets.indexed)
-                        _WalletRow(
-                          wallet: w,
-                          snapshot: snap,
-                          showDivider: i < snap.wallets.length - 1,
-                        ),
-                    ],
+                const SizedBox(height: AppSpace.lg),
+                if (snap.wallets.isNotEmpty)
+                  _ActiveWallets(
+                    wallets: _ordered(snap.wallets),
+                    snapshot: snap,
+                    onReorder: _reorder,
                   ),
-                ),
                 if (snap.archivedWallets.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.md),
-                  InkWell(
-                    onTap: () => setState(() => _archiveOpen = !_archiveOpen),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  _ArchiveBox(
+                    open: _archiveOpen,
+                    onToggle: () =>
+                        setState(() => _archiveOpen = !_archiveOpen),
+                    snapshot: snap,
+                  ),
+                ],
+                const SizedBox(height: AppSpace.md),
+                Material(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    onTap: () => CategoriesScreen.open(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.xs,
-                        vertical: AppSpace.md,
+                        horizontal: AppSpace.lg,
+                        vertical: AppSpace.lg,
                       ),
                       child: Row(
                         children: [
                           Expanded(
-                            child: sectionTitle(
-                              l.archivedWalletsCard(
-                                snap.archivedWallets.length,
+                            child: Text(
+                              l.manageCategories,
+                              style: const TextStyle(
+                                fontSize: AppFontSize.bodyLg,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
-                          AnimatedRotation(
-                            turns: _archiveOpen ? 0.5 : 0,
-                            duration: AppMotion.short,
-                            curve: AppMotion.curve,
-                            child: Icon(
-                              Icons.expand_more,
-                              color: context.colors.muted,
-                            ),
-                          ),
+                          Icon(Icons.chevron_right, color: c.muted),
                         ],
                       ),
                     ),
                   ),
-                  if (_archiveOpen) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.sm),
-                      child: Text(
-                        l.archiveWalletHint,
-                        style: t.bodySmall?.copyWith(
-                          color: context.colors.muted,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                      decoration: BoxDecoration(
-                        color: context.colors.subtle,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: context.colors.handle),
-                      ),
-                      child: Column(
-                        children: [
-                          for (final (i, w) in snap.archivedWallets.indexed)
-                            _ArchivedRow(
-                              wallet: w,
-                              snapshot: snap,
-                              showDivider: i < snap.archivedWallets.length - 1,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
+                ),
+                const SizedBox(height: AppSpace.md),
+                FilledButton(
+                  onPressed: () => WalletFormSheet.open(context),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  child: Text(l.addWallet),
+                ),
               ],
             ),
     );
@@ -179,57 +152,87 @@ int _txCount(MoneySnapshot snap, String walletId) => snap.transactions
     .where((t) => t.walletId == walletId || t.toWalletId == walletId)
     .length;
 
-class _WalletRow extends ConsumerWidget {
-  const _WalletRow({
-    required this.wallet,
+class _ActiveWallets extends StatelessWidget {
+  const _ActiveWallets({
+    required this.wallets,
     required this.snapshot,
-    required this.showDivider,
+    required this.onReorder,
   });
 
+  final List<Wallet> wallets;
+  final MoneySnapshot snapshot;
+  final void Function(List<Wallet> wallets, int from, int to) onReorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+      child: ReorderableListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        buildDefaultDragHandles: false,
+        itemCount: wallets.length,
+        onReorderItem: (from, to) => onReorder(wallets, from, to),
+        proxyDecorator: (child, _, _) => Material(
+          color: c.surface,
+          elevation: 4,
+          shadowColor: c.shadow,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: child,
+        ),
+        itemBuilder: (context, i) => _WalletRow(
+          key: ValueKey(wallets[i].id),
+          index: i,
+          wallet: wallets[i],
+          snapshot: snapshot,
+        ),
+      ),
+    );
+  }
+}
+
+class _WalletRow extends ConsumerWidget {
+  const _WalletRow({
+    super.key,
+    required this.index,
+    required this.wallet,
+    required this.snapshot,
+  });
+
+  final int index;
   final Wallet wallet;
   final MoneySnapshot snapshot;
-  final bool showDivider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
+    final c = context.colors;
     final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
     final balance = snapshot.balanceOf(wallet.id);
-    final (icon, raw) = switch (wallet.type) {
-      'cash' => (Icons.payments_outlined, context.colors.hero),
-      'ewallet' => (Icons.phone_iphone, const Color(0xFF6B2C7A)),
-      'bank' => (Icons.account_balance_outlined, const Color(0xFF1E4E79)),
-      _ => (Icons.account_balance_wallet_outlined, const Color(0xFF4A4E4C)),
-    };
-    final fg = context.colors.fg(raw);
-    final typeLabel = switch (wallet.type) {
-      'cash' => l.walletTypeCash,
-      'bank' => l.walletTypeBank,
-      'ewallet' => l.walletTypeEwallet,
-      _ => l.walletTypeOther,
-    };
 
     return InkWell(
       onTap: () => WalletFormSheet.open(context, existing: wallet),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-        decoration: BoxDecoration(
-          border: showDivider
-              ? Border(bottom: BorderSide(color: context.colors.divider))
-              : null,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpace.xs,
+          AppSpace.sm,
+          AppSpace.lg,
+          AppSpace.sm,
         ),
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: context.colors.soft(raw),
-                borderRadius: BorderRadius.circular(AppRadius.md),
+            ReorderableDragStartListener(
+              index: index,
+              child: Tooltip(
+                message: l.dragToReorder,
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Icon(Icons.drag_handle, color: c.muted),
+                ),
               ),
-              child: Icon(icon, color: fg, size: 22),
             ),
+            WalletThumb(wallet: wallet),
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
@@ -239,11 +242,20 @@ class _WalletRow extends ConsumerWidget {
                     wallet.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: AppFontSize.bodyLg,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
-                    '$typeLabel · ${l.walletTxCount(_txCount(snapshot, wallet.id))}',
-                    style: t.bodySmall?.copyWith(color: context.colors.muted),
+                    '${walletTypeLabel(l, wallet.type)} · '
+                    '${l.walletTxCount(_txCount(snapshot, wallet.id))}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: AppFontSize.meta,
+                      color: c.muted,
+                    ),
                   ),
                 ],
               ),
@@ -256,11 +268,10 @@ class _WalletRow extends ConsumerWidget {
               child: FitText(
                 signedRupiah(balance, hide: hideAmounts),
                 alignment: Alignment.centerRight,
-                style: t.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: balance < 0
-                      ? context.colors.expense
-                      : context.colors.ink,
+                style: TextStyle(
+                  fontSize: AppFontSize.body,
+                  fontWeight: FontWeight.w700,
+                  color: balance < 0 ? c.expense : c.ink,
                 ),
               ),
             ),
@@ -271,30 +282,95 @@ class _WalletRow extends ConsumerWidget {
   }
 }
 
-class _ArchivedRow extends ConsumerWidget {
-  const _ArchivedRow({
-    required this.wallet,
+/// Kotak "Arsip (n)" yang bisa dibuka-tutup.
+class _ArchiveBox extends StatelessWidget {
+  const _ArchiveBox({
+    required this.open,
+    required this.onToggle,
     required this.snapshot,
-    required this.showDivider,
   });
+
+  final bool open;
+  final VoidCallback onToggle;
+  final MoneySnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final c = context.colors;
+    final archived = snapshot.archivedWallets;
+    return Material(
+      color: c.subtle,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg,
+                vertical: AppSpace.lg,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.archivedWalletsCard(archived.length),
+                      style: TextStyle(
+                        fontSize: AppFontSize.body,
+                        color: c.muted,
+                      ),
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: AppMotion.short,
+                    curve: AppMotion.curve,
+                    child: Icon(Icons.expand_more, color: c.muted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (open) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                0,
+                AppSpace.lg,
+                AppSpace.xs,
+              ),
+              child: Text(
+                l.archiveWalletHint,
+                style: TextStyle(fontSize: AppFontSize.meta, color: c.muted),
+              ),
+            ),
+            for (final w in archived)
+              _ArchivedRow(wallet: w, snapshot: snapshot),
+            const SizedBox(height: AppSpace.sm),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ArchivedRow extends ConsumerWidget {
+  const _ArchivedRow({required this.wallet, required this.snapshot});
 
   final Wallet wallet;
   final MoneySnapshot snapshot;
-  final bool showDivider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
+    final c = context.colors;
     final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-      decoration: BoxDecoration(
-        border: showDivider
-            ? Border(bottom: BorderSide(color: context.colors.divider))
-            : null,
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
       child: Row(
         children: [
           Expanded(
@@ -309,17 +385,24 @@ class _ArchivedRow extends ConsumerWidget {
                       wallet.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: t.bodyMedium?.copyWith(
+                      style: TextStyle(
+                        fontSize: AppFontSize.bodyLg,
                         fontWeight: FontWeight.w600,
-                        color: context.colors.muted,
+                        color: c.muted,
                       ),
                     ),
                     Text(
                       l.archivedWalletLine(
                         _txCount(snapshot, wallet.id),
-                        signedRupiah(snapshot.balanceOf(wallet.id), hide: hideAmounts),
+                        signedRupiah(
+                          snapshot.balanceOf(wallet.id),
+                          hide: hideAmounts,
+                        ),
                       ),
-                      style: t.bodySmall?.copyWith(color: context.colors.muted),
+                      style: TextStyle(
+                        fontSize: AppFontSize.meta,
+                        color: c.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -340,6 +423,7 @@ class _ArchivedRow extends ConsumerWidget {
                 );
               }
             },
+            style: OutlinedButton.styleFrom(backgroundColor: c.surface),
             child: Text(l.unarchiveShort),
           ),
         ],

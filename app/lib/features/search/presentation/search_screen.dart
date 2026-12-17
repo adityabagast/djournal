@@ -2,22 +2,22 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/database/app_database.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
-import '../../../core/database/app_database.dart';
-import '../../journal/data/journal_repository.dart';
-import '../../money/domain/money_snapshot.dart';
-import '../data/search.dart';
-import '../../../providers.dart';
-import '../../../core/widgets/common.dart';
-import '../../money/presentation/money_widgets.dart';
-import '../../../core/widgets/mascot.dart';
-import '../../journal/presentation/mood.dart';
-import '../../journal/presentation/entry_form_screen.dart';
-import '../../journal/presentation/entry_rows.dart';
-import '../../money/presentation/tx_form_screen.dart';
 import '../../../core/tokens.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
+import '../../../core/widgets/mascot.dart';
+import '../../../providers.dart';
+import '../../journal/data/journal_repository.dart';
+import '../../journal/presentation/entry_form_screen.dart';
+import '../../money/domain/money_snapshot.dart';
+import '../../money/presentation/money_widgets.dart';
+import '../../money/presentation/tx_form_screen.dart';
+import '../data/search.dart';
 
 /// Kunci app_settings (lokal) untuk pencarian terakhir.
 const _recentKey = 'search_recent';
@@ -32,7 +32,7 @@ final _recentSearchesProvider = StreamProvider<List<String>>(
       ),
 );
 
-/// Tombol kaca pembesar di kepala halaman Hari Ini, Jurnal, dan Keuangan.
+/// Tombol kaca pembesar di kepala halaman Jurnal.
 class SearchButton extends StatelessWidget {
   const SearchButton({super.key});
 
@@ -52,11 +52,17 @@ class SearchButton extends StatelessWidget {
 
 /// Pencarian jurnal dan transaksi.
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.scope = SearchScope.all});
 
-  static Future<void> open(BuildContext context) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
+  /// Cakupan awal (dari Riwayat: transaksi).
+  final SearchScope scope;
+
+  static Future<void> open(
+    BuildContext context, {
+    SearchScope scope = SearchScope.all,
+  }) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(scope: scope)));
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -64,7 +70,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _query = TextEditingController();
-  SearchScope _scope = SearchScope.all;
+  late SearchScope _scope = widget.scope;
   SearchPeriod _period = SearchPeriod.all;
 
   @override
@@ -108,28 +114,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
+    final c = context.colors;
     final money = ref.watch(moneySnapshotProvider).value;
     final entries = ref.watch(journalEntriesProvider).value ?? const [];
     final query = _query.text.trim();
-
-    Widget chip(String label, bool selected, VoidCallback onTap) => ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => onTap(),
-      selectedColor: context.colors.primary,
-      backgroundColor: context.colors.surface,
-      side: BorderSide(
-        color: selected ? context.colors.primary : context.colors.line,
-      ),
-      shape: const StadiumBorder(),
-      labelStyle: TextStyle(
-        fontSize: AppFontSize.body,
-        fontWeight: FontWeight.w600,
-        color: selected ? context.colors.onPrimary : context.colors.ink,
-      ),
-    );
 
     final Widget body;
     if (money == null) {
@@ -176,68 +164,104 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             );
     }
 
+    final periods = [
+      (SearchPeriod.all, l.periodAll),
+      (SearchPeriod.thisMonth, l.periodThisMonth),
+      (SearchPeriod.threeMonths, l.periodThreeMonths),
+    ];
+
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 0,
-        title: Padding(
-          padding: const EdgeInsets.only(right: AppSpace.lg),
-          child: TextField(
-            controller: _query,
-            autofocus: true,
-            textInputAction: TextInputAction.search,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _remember(),
-            style: t.bodyLarge,
-            decoration: InputDecoration(
-              hintText: l.searchHint,
-              prefixIcon: Icon(Icons.search, color: context.colors.muted),
-              suffixIcon: query.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: l.clearText,
-                      onPressed: () => _setQuery(''),
-                      icon: const Icon(Icons.close, size: 20),
-                    ),
-              contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                borderSide: BorderSide(color: context.colors.primary),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                borderSide: BorderSide(color: context.colors.line),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                borderSide: BorderSide(
-                  color: context.colors.primary,
-                  width: 1.5,
+        automaticallyImplyLeading: false,
+        toolbarHeight: 68,
+        titleSpacing: AppSpace.lg,
+        title: Row(
+          children: [
+            const BackButton(),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: TextField(
+                controller: _query,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _remember(),
+                style: TextStyle(fontSize: AppFontSize.bodyLg, color: c.ink),
+                decoration: InputDecoration(
+                  hintText: l.searchHint,
+                  filled: true,
+                  fillColor: c.surface,
+                  isDense: true,
+                  prefixIcon: query.isEmpty
+                      ? Icon(Icons.search, color: c.muted)
+                      : null,
+                  suffixIcon: query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.clearText,
+                          onPressed: () => _setQuery(''),
+                          icon: const Icon(Icons.close, size: 20),
+                        ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.md,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: BorderSide(color: c.line),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: BorderSide(color: c.line),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: BorderSide(color: c.primary, width: 1.5),
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
+        actions: const [SizedBox(width: AppSpace.lg)],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
+          preferredSize: const Size.fromHeight(56),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xs, AppSpace.lg, AppSpace.sm),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.lg,
+              AppSpace.xs,
+              AppSpace.lg,
+              AppSpace.sm,
+            ),
             child: Row(
-              spacing: 8,
+              spacing: AppSpace.sm,
               children: [
                 for (final (s, text) in [
                   (SearchScope.all, l.searchScopeAll),
-                  (SearchScope.journal, l.navJournal),
                   (SearchScope.transactions, l.searchScopeTx),
+                  (SearchScope.journal, l.navJournal),
                 ])
-                  chip(text, _scope == s, () => setState(() => _scope = s)),
-                Container(width: 1, height: 24, color: context.colors.line),
-                for (final (p, text) in [
-                  (SearchPeriod.all, l.periodAll),
-                  (SearchPeriod.thisMonth, l.periodThisMonth),
-                  (SearchPeriod.threeMonths, l.periodThreeMonths),
-                ])
-                  chip(text, _period == p, () => setState(() => _period = p)),
+                  _FilterChip(
+                    label: text,
+                    selected: _scope == s,
+                    onTap: () => setState(() => _scope = s),
+                  ),
+                PopupMenuButton<SearchPeriod>(
+                  tooltip: l.searchPeriod,
+                  initialValue: _period,
+                  onSelected: (p) => setState(() => _period = p),
+                  itemBuilder: (_) => [
+                    for (final (p, text) in periods)
+                      PopupMenuItem(value: p, child: Text(text)),
+                  ],
+                  child: _FilterChip(
+                    label: periods.firstWhere((p) => p.$1 == _period).$2,
+                    selected: false,
+                    soft: true,
+                    trailing: Icons.arrow_drop_down_rounded,
+                  ),
+                ),
               ],
             ),
           ),
@@ -245,6 +269,70 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ),
       body: body,
     );
+  }
+}
+
+/// Chip filter: terpilih hijau penuh; [soft] untuk pilihan periode.
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    this.onTap,
+    this.soft = false,
+    this.trailing,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final bool soft;
+  final IconData? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final bg = selected
+        ? c.primary
+        : soft
+        ? c.primarySoft
+        : c.surface;
+    final fg = selected
+        ? c.onPrimary
+        : soft
+        ? c.onPrimarySoft
+        : c.ink;
+    final body = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: AppSpace.lg,
+          right: trailing == null ? AppSpace.lg : AppSpace.sm,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: AppFontSize.body,
+                fontWeight: FontWeight.w500,
+                color: fg,
+              ),
+            ),
+            if (trailing != null) Icon(trailing, size: 20, color: fg),
+          ],
+        ),
+      ),
+    );
+    final chip = Material(
+      color: bg,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null ? body : InkWell(onTap: onTap, child: body),
+    );
+    return onTap == null
+        ? chip
+        : Semantics(button: true, selected: selected, child: chip);
   }
 }
 
@@ -316,7 +404,12 @@ class _StartView extends ConsumerWidget {
     );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.xxxl),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.sm,
+        AppSpace.lg,
+        AppSpace.xxxl,
+      ),
       children: [
         if (recent.isNotEmpty) ...[
           sectionTitle(
@@ -380,99 +473,6 @@ class _StartView extends ConsumerWidget {
   }
 }
 
-class _Results extends ConsumerWidget {
-  const _Results({
-    required this.results,
-    required this.money,
-    required this.terms,
-    required this.onOpen,
-  });
-
-  final SearchResults results;
-  final MoneySnapshot money;
-  final List<String> terms;
-  final ValueChanged<SearchHit> onOpen;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final t = Theme.of(context).textTheme;
-    final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
-    final count = [
-      if (results.entryCount > 0) l.searchCountEntries(results.entryCount),
-      if (results.txCount > 0) l.walletTxCount(results.txCount),
-    ].join(' · ');
-    final sums = [
-      if (results.expense > 0)
-        l.searchSumOut(rupiah(results.expense, hide: hideAmounts)),
-      if (results.income > 0)
-        l.searchSumIn(rupiah(results.income, hide: hideAmounts)),
-    ].join(' · ');
-
-    final groups = <String, List<SearchHit>>{};
-    for (final hit in results.hits) {
-      groups.putIfAbsent(hit.date, () => []).add(hit);
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.xxxl),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  count,
-                  style: t.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: AppFontSize.body,
-                  ),
-                ),
-              ),
-              if (sums.isNotEmpty)
-                Text(
-                  sums,
-                  style: t.bodySmall?.copyWith(color: context.colors.muted),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpace.md),
-        for (final entry in groups.entries) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.sm),
-            child: Text(
-              dayLabel(context, entry.key),
-              style: t.bodySmall?.copyWith(
-                color: context.colors.muted,
-                fontSize: AppFontSize.body,
-              ),
-            ),
-          ),
-          AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-            child: Column(
-              children: [
-                for (final (i, hit) in entry.value.indexed)
-                  _HitRow(
-                    hit: hit,
-                    money: money,
-                    terms: terms,
-                    showDivider: i < entry.value.length - 1,
-                    onTap: () => onOpen(hit),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.lg),
-        ],
-      ],
-    );
-  }
-}
-
 /// Teks dengan bagian yang cocok disorot.
 List<TextSpan> _highlighted(String text, List<String> terms, Color highlight) {
   final lower = text.toLowerCase();
@@ -517,166 +517,242 @@ String _snippet(String body, List<String> terms) {
   return '…${flat.substring(from < 0 ? hit - 30 : from + 1)}';
 }
 
-class _HitRow extends ConsumerWidget {
-  const _HitRow({
+/// Hasil dikelompokkan: transaksi dulu (satu kartu), lalu jurnal (satu
+/// kartu per catatan, huruf mesin tik).
+class _Results extends ConsumerWidget {
+  const _Results({
+    required this.results,
+    required this.money,
+    required this.terms,
+    required this.onOpen,
+  });
+
+  final SearchResults results;
+  final MoneySnapshot money;
+  final List<String> terms;
+  final ValueChanged<SearchHit> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
+    final txs = [
+      for (final h in results.hits)
+        if (h.tx != null) h,
+    ];
+    final notes = [
+      for (final h in results.hits)
+        if (h.entry != null) h,
+    ];
+    final txTitle = [
+      l.searchScopeTx,
+      if (results.expense > 0)
+        l.searchSumOut(rupiah(results.expense, hide: hideAmounts)),
+      if (results.income > 0)
+        l.searchSumIn(rupiah(results.income, hide: hideAmounts)),
+    ].join(' · ');
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.sm,
+        AppSpace.lg,
+        AppSpace.xxxl,
+      ),
+      children: [
+        if (txs.isNotEmpty) ...[
+          CapsLabel(txTitle),
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.xs,
+            ),
+            child: Column(
+              children: [
+                for (final hit in txs)
+                  _TxHitRow(
+                    hit: hit,
+                    money: money,
+                    terms: terms,
+                    onTap: () => onOpen(hit),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+        ],
+        if (notes.isNotEmpty) ...[
+          CapsLabel(
+            '${l.navJournal} · ${l.searchCountEntries(results.entryCount)}',
+          ),
+          for (final hit in notes) ...[
+            _EntryHitCard(hit: hit, terms: terms, onTap: () => onOpen(hit)),
+            const SizedBox(height: AppSpace.md),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+String _shortDate(BuildContext context, String date) =>
+    DateFormat('d MMM', context.localeTag).format(parseLocalDate(date));
+
+class _TxHitRow extends ConsumerWidget {
+  const _TxHitRow({
     required this.hit,
     required this.money,
     required this.terms,
-    required this.showDivider,
     required this.onTap,
   });
 
   final SearchHit hit;
   final MoneySnapshot money;
   final List<String> terms;
-  final bool showDivider;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
+    final c = context.colors;
     final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
-    final titleStyle = t.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
-    final metaStyle = t.bodySmall?.copyWith(color: context.colors.muted);
-
-    final Widget badge;
-    final String title;
-    String? body;
-    final String meta;
-    Widget? trailing;
-
-    if (hit.entry case final e?) {
-      badge = Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: context.colors.primarySoft,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        child: Icon(
-          Icons.menu_book_outlined,
-          size: 18,
-          color: context.colors.primary,
-        ),
-      );
-      title = headlineTitle(context, e, headlineOf(e));
-      if (e.body?.trim().isNotEmpty == true) body = _snippet(e.body!, terms);
-      meta = [
-        ?e.entryTime,
-        if (e.mood != null) moodLabel(l, e.mood!),
-        for (final tag in entryTags(e)) '#$tag',
-      ].join(' · ');
-    } else {
-      final tx = hit.tx!;
-      final category = money.categoryById[tx.categoryId];
-      final isTransfer = tx.type == 'transfer';
-      final isOut = tx.type == 'expense';
-      final wallet = money.walletById[tx.walletId]?.name ?? '?';
-      badge = isTransfer
-          ? const TransferBadge(size: 36)
-          : CategoryBadge(category: category, size: 36);
-      title =
-          tx.note ??
-          (isTransfer
-              ? l.transfer
-              : category == null
-              ? ''
-              : categoryLabel(l, category));
-      meta = [
-        hhmm(tx.occurredAt),
-        if (category != null) categoryPath(l, money, category),
-        if (isTransfer)
-          // Poppins tidak punya karakter panah, jadi pakai kata "ke".
-          '$wallet ${l.transferTo.toLowerCase()} '
-              '${money.walletById[tx.toWalletId]?.name ?? '?'}'
-        else
-          wallet,
-      ].join(' · ');
-      trailing = Text(
-        hideAmounts
-            ? maskedRupiah
-            : (isTransfer
-                  ? rupiah(tx.amount)
-                  : '${isOut ? '−' : '+'}${rupiah(tx.amount)}'),
-        style: titleStyle?.copyWith(
-          color: isTransfer
-              ? context.colors.ink
-              : isOut
-              ? context.colors.expense
-              : context.colors.income,
-        ),
-      );
-    }
+    final tx = hit.tx!;
+    final category = money.categoryById[tx.categoryId];
+    final isTransfer = tx.type == 'transfer';
+    final isOut = tx.type == 'expense';
+    final wallet = money.walletById[tx.walletId]?.name ?? '?';
+    final title =
+        tx.note ??
+        (isTransfer
+            ? l.transfer
+            : category == null
+            ? ''
+            : categoryLabel(l, category));
+    final meta = [
+      _shortDate(context, tx.localDate),
+      if (isTransfer)
+        // Poppins tidak punya karakter panah, jadi pakai kata "ke".
+        '$wallet ${l.transferTo.toLowerCase()} '
+            '${money.walletById[tx.toWalletId]?.name ?? '?'}'
+      else
+        wallet,
+    ].join(' · ');
 
     return InkWell(
       onTap: onTap,
-      child: Container(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-        decoration: BoxDecoration(
-          border: showDivider
-              ? Border(bottom: BorderSide(color: context.colors.divider))
-              : null,
-        ),
         child: Row(
-          crossAxisAlignment: hit.entry != null
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
           children: [
-            badge,
+            isTransfer
+                ? const TransferBadge(size: 36)
+                : CategoryBadge(category: category, size: 36),
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text.rich(
-                    TextSpan(
-                      children: _highlighted(
-                        title,
-                        terms,
-                        context.colors.highlight,
-                      ),
-                    ),
+                    TextSpan(children: _highlighted(title, terms, c.highlight)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: titleStyle,
+                    style: TextStyle(
+                      fontSize: AppFontSize.bodyLg,
+                      fontWeight: FontWeight.w500,
+                      color: c.ink,
+                    ),
                   ),
-                  if (body != null)
-                    Text.rich(
-                      TextSpan(
-                        children: _highlighted(
-                          body,
-                          terms,
-                          context.colors.highlight,
-                        ),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: metaStyle?.copyWith(fontSize: AppFontSize.body),
+                  Text.rich(
+                    TextSpan(children: _highlighted(meta, terms, c.highlight)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: AppFontSize.meta,
+                      color: c.muted,
                     ),
-                  if (meta.isNotEmpty)
-                    Text.rich(
-                      TextSpan(
-                        children: _highlighted(
-                          meta,
-                          terms,
-                          context.colors.highlight,
-                        ),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: hit.entry != null
-                          ? metaStyle?.copyWith(
-                              color: context.colors.primary,
-                              fontWeight: FontWeight.w600,
-                            )
-                          : metaStyle,
-                    ),
+                  ),
                 ],
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: AppSpace.sm), trailing],
+            const SizedBox(width: AppSpace.sm),
+            Text(
+              hideAmounts
+                  ? maskedRupiah
+                  : (isTransfer
+                        ? rupiah(tx.amount)
+                        : '${isOut ? '−' : '+'}${rupiah(tx.amount)}'),
+              style: TextStyle(
+                fontSize: AppFontSize.bodyLg,
+                fontWeight: FontWeight.w600,
+                color: isTransfer
+                    ? c.ink
+                    : isOut
+                    ? c.expense
+                    : c.income,
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EntryHitCard extends StatelessWidget {
+  const _EntryHitCard({
+    required this.hit,
+    required this.terms,
+    required this.onTap,
+  });
+
+  final SearchHit hit;
+  final List<String> terms;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final e = hit.entry!;
+    final title = e.title?.trim() ?? '';
+    final body = e.body?.trim().isNotEmpty == true
+        ? _snippet(e.body!, terms)
+        : (e.audioTranscript?.trim() ?? '');
+    final tags = entryTags(e).map((t) => '#$t').join(' ');
+    final meta = [_shortDate(context, e.entryDate), ?e.entryTime].join(' · ');
+    final text = [
+      if (title.isNotEmpty) title,
+      if (body.isNotEmpty) body,
+      if (title.isEmpty && body.isEmpty && tags.isNotEmpty) tags,
+    ].join('\n');
+
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppCard.radius),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                meta,
+                style: journalStyle(
+                  context,
+                  size: AppFontSize.meta,
+                  color: c.faint,
+                ),
+              ),
+              const SizedBox(height: AppSpace.xs),
+              Text.rich(
+                TextSpan(children: _highlighted(text, terms, c.highlight)),
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: journalStyle(context),
+              ),
+            ],
+          ),
         ),
       ),
     );

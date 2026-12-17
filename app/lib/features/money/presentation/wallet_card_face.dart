@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/format.dart';
@@ -131,11 +132,14 @@ class WalletCardFace extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     // Kartu yang sangat kecil (layar pendek/landscape) memakai ukuran teks
     // kartu mini supaya isinya tidak meluap.
-    builder: (context, box) =>
-        _face(box.maxHeight, small: compact || box.maxHeight < 150),
+    builder: (context, box) => _face(
+      box.maxWidth,
+      box.maxHeight,
+      small: compact || box.maxHeight < 150,
+    ),
   );
 
-  Widget _face(double h, {required bool small}) {
+  Widget _face(double w, double h, {required bool small}) {
     final compact = small;
     final img = look.imagePath;
     final hasImg = img != null;
@@ -154,6 +158,24 @@ class WalletCardFace extends StatelessWidget {
             vertical: AppSpace.sm,
           )
         : const EdgeInsets.fromLTRB(AppSpace.xl, 18, AppSpace.xl, 18);
+    // Logo/tulisan template menempati kanan atas: nama diberi jarak sebesar
+    // kotaknya.
+    final logo = !hasImg && cover.kind == CoverKind.template;
+    final box = _logoBox(w);
+    final at = logo
+        ? (
+            width: _markWidth(WalletCover.templates[cover.key]!, box),
+            height: box.height,
+            right: box.right,
+            top: box.top,
+          )
+        : box;
+    // Jenis kartu (DEBIT, E-WALLET) di kanan bawah kartu template.
+    final kindRoom = logo && w >= 200 ? 76.0 : 0.0;
+    final logoRoom = math.max(
+      0.0,
+      at.width + at.right - pad.right + AppSpace.sm,
+    );
 
     // Latar: warna/gradien/motif, lalu foto kalau ada.
     final background = Stack(
@@ -269,7 +291,9 @@ class WalletCardFace extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (!compact && !hasImg) ...[
+                            if (logo)
+                              SizedBox(width: logoRoom)
+                            else if (!compact && !hasImg) ...[
                               const SizedBox(width: AppSpace.sm),
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -304,18 +328,21 @@ class WalletCardFace extends StatelessWidget {
                               color: Color(0xE6FFFFFF),
                             ),
                           ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            balanceText,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: compact ? AppFontSize.bodyLg : 24,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                        Padding(
+                          padding: EdgeInsets.only(right: kindRoom),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              balanceText,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: compact ? AppFontSize.bodyLg : 24,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -402,8 +429,267 @@ class CoverBackground extends StatelessWidget {
         ),
       ),
       CoverKind.pattern => CustomPaint(painter: _PatternPainter(cover.key)),
+      CoverKind.template => _TemplateArt(WalletCover.templates[cover.key]!),
     };
   }
+}
+
+/// Kotak logo template pada kartu selebar [width]. Di galeri (kartu kecil)
+/// logo dibuat relatif lebih besar supaya terbaca.
+({double width, double height, double right, double top}) _logoBox(
+  double width,
+) {
+  final scale = width < 130 ? 1.5 : 1.0;
+  final inset = width * 0.055;
+  return (
+    width: width * 0.27 * scale,
+    height: width * 0.085 * scale,
+    right: inset,
+    top: inset * 0.75,
+  );
+}
+
+/// Tulisan merek setinggi kotak logo: huruf besarnya kira-kira setinggi logo
+/// resmi di kartu lain.
+TextStyle _wordmarkStyle(CardTemplate t, double boxHeight) => TextStyle(
+  color: Colors.white,
+  fontSize: boxHeight * 0.92,
+  height: 1,
+  fontWeight: FontWeight.w700,
+  fontStyle: t.italic ? FontStyle.italic : FontStyle.normal,
+  letterSpacing: t.spacing * boxHeight / 24,
+);
+
+/// Lebar logo/tulisan template, paling lebar sebesar [box]: nama dompet
+/// hanya perlu memberi jarak sebanyak ini.
+double _markWidth(
+  CardTemplate t,
+  ({double width, double height, double right, double top}) box,
+) {
+  final mark = t.wordmark;
+  if (t.logo != null || mark == null) return box.width;
+  final painter = TextPainter(
+    text: TextSpan(text: mark, style: _wordmarkStyle(t, box.height)),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+  )..layout();
+  final w = painter.width;
+  painter.dispose();
+  return math.min(box.width, w + 2);
+}
+
+/// Template merek: gradien, motif, chip, dan logo di kanan atas.
+class _TemplateArt extends StatelessWidget {
+  const _TemplateArt(this.template);
+
+  final CardTemplate template;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final logo = template.logo;
+      final at = _logoBox(box.maxWidth);
+      final markW = _markWidth(template, at);
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(painter: _TemplatePainter(template)),
+          if (box.maxWidth >= 200)
+            Positioned(
+              right: at.right,
+              bottom: at.right,
+              child: Text(
+                template.kindLabel,
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(
+                  color: Color(0xB3FFFFFF),
+                  fontSize: AppFontSize.caption,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          if (logo == null)
+            Positioned(
+              top: at.top,
+              right: at.right,
+              width: markW,
+              height: at.height,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  template.wordmark!,
+                  textScaler: TextScaler.noScaling,
+                  style: _wordmarkStyle(template, at.height),
+                ),
+              ),
+            )
+          else
+            Positioned(
+              top: at.top,
+              right: at.right,
+              width: at.width,
+              height: at.height,
+              child: logo.endsWith('.svg')
+                  ? SvgPicture.asset(
+                      logo,
+                      alignment: Alignment.centerRight,
+                      semanticsLabel: template.label,
+                    )
+                  : Image.asset(
+                      logo,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.centerRight,
+                      semanticLabel: template.label,
+                    ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class _TemplatePainter extends CustomPainter {
+  _TemplatePainter(this.template);
+
+  final CardTemplate template;
+
+  /// Motif digambar di bidang 110 × 70, di pojok kanan bawah.
+  static Path _motif(TemplateMotif motif) => switch (motif) {
+    TemplateMotif.arcs =>
+      Path()
+        ..moveTo(62, 4)
+        ..cubicTo(62, 27, 83, 48, 106, 48)
+        ..moveTo(77, 4)
+        ..cubicTo(77, 19, 91, 33, 106, 33)
+        ..moveTo(92, 4)
+        ..cubicTo(92, 11, 99, 18, 106, 18),
+    TemplateMotif.waves =>
+      Path()
+        ..moveTo(50, 22)
+        ..cubicTo(65, 8, 80, 36, 106, 16)
+        ..moveTo(50, 34)
+        ..cubicTo(65, 20, 80, 48, 106, 28),
+    TemplateMotif.lines =>
+      Path()
+        ..moveTo(62, 12)
+        ..lineTo(106, 12)
+        ..moveTo(72, 22)
+        ..lineTo(106, 22)
+        ..moveTo(82, 32)
+        ..lineTo(106, 32),
+    TemplateMotif.slash =>
+      Path()..addPolygon(const [
+        Offset(78, 0),
+        Offset(98, 0),
+        Offset(70, 70),
+        Offset(50, 70),
+      ], true),
+    TemplateMotif.chevrons =>
+      Path()
+        ..moveTo(72, 10)
+        ..lineTo(86, 24)
+        ..lineTo(72, 38)
+        ..moveTo(90, 10)
+        ..lineTo(104, 24)
+        ..lineTo(90, 38),
+    TemplateMotif.hexagon =>
+      Path()..addPolygon(const [
+        Offset(86, 6),
+        Offset(102, 15),
+        Offset(102, 33),
+        Offset(86, 42),
+        Offset(70, 33),
+        Offset(70, 15),
+      ], true),
+    TemplateMotif.corner =>
+      Path()..addPolygon(const [
+        Offset(60, 0),
+        Offset(110, 0),
+        Offset(110, 44),
+      ], true),
+    TemplateMotif.diamonds =>
+      Path()
+        ..addPolygon(const [
+          Offset(82, 4),
+          Offset(96, 18),
+          Offset(82, 32),
+          Offset(68, 18),
+        ], true)
+        ..addPolygon(const [
+          Offset(94, 22),
+          Offset(106, 34),
+          Offset(94, 46),
+          Offset(82, 34),
+        ], true),
+    TemplateMotif.halfDisc =>
+      Path()
+        ..moveTo(66, 0)
+        ..cubicTo(66, 20, 76, 32, 88, 32)
+        ..cubicTo(100, 32, 110, 20, 110, 0)
+        ..close(),
+    TemplateMotif.quarter =>
+      Path()
+        ..moveTo(58, 0)
+        ..lineTo(110, 0)
+        ..lineTo(110, 52)
+        ..cubicTo(81, 52, 58, 29, 58, 0)
+        ..close(),
+    TemplateMotif.ring => Path()..addOval(const Rect.fromLTRB(68, 6, 106, 46)),
+    TemplateMotif.ripples =>
+      Path()
+        ..moveTo(46, 14)
+        ..cubicTo(56, 6, 66, 22, 76, 14)
+        ..cubicTo(86, 6, 96, 22, 106, 14)
+        ..moveTo(46, 26)
+        ..cubicTo(56, 18, 66, 34, 76, 26)
+        ..cubicTo(86, 18, 96, 34, 106, 26),
+    TemplateMotif.signal =>
+      Path()
+        ..moveTo(76, 10)
+        ..cubicTo(84, 20, 84, 34, 76, 44)
+        ..moveTo(90, 4)
+        ..cubicTo(104, 18, 104, 36, 90, 50),
+  };
+
+  static Paint _motifPaint(TemplateMotif motif) => switch (motif) {
+    TemplateMotif.slash ||
+    TemplateMotif.corner ||
+    TemplateMotif.halfDisc ||
+    TemplateMotif.quarter => Paint()..color = const Color(0x1FFFFFFF),
+    _ =>
+      Paint()
+        ..color = const Color(0x2EFFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = motif == TemplateMotif.ring ? 6 : 4,
+  };
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipRect(rect);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = ui.Gradient.linear(rect.topLeft, rect.bottomRight, [
+          for (final c in template.colors) Color(c),
+        ]),
+    );
+    canvas.save();
+    final s = size.width / 110;
+    // Motif dicerminkan ke bawah supaya logo di atas tidak tertimpa.
+    canvas.translate(0, size.height);
+    canvas.scale(s, -s);
+    canvas.drawPath(_motif(template.motif), _motifPaint(template.motif));
+    canvas.restore();
+    if (template.chip) _PatternPainter._paintChip(canvas, size.width / 358);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_TemplatePainter old) => old.template != template;
 }
 
 class _PatternPainter extends CustomPainter {
@@ -790,4 +1076,35 @@ class _PatternPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PatternPainter old) => old.key != key;
+}
+
+/// Gambar mini kartu dompet: foto kartu sendiri atau latar [WalletCover].
+class WalletThumb extends ConsumerWidget {
+  const WalletThumb({super.key, required this.wallet, this.width = 48});
+
+  final Wallet wallet;
+  final double width;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final img = ref.watch(walletCardLookProvider(wallet.id)).value?.imagePath;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: SizedBox(
+        width: width,
+        height: width * 0.63,
+        child: img != null
+            ? Image.file(
+                File(img),
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => CoverBackground(
+                  cover: WalletCover.parse(wallet.color, wallet.type),
+                ),
+              )
+            : CoverBackground(
+                cover: WalletCover.parse(wallet.color, wallet.type),
+              ),
+      ),
+    );
+  }
 }

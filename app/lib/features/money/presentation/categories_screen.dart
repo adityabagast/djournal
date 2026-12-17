@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format.dart';
@@ -13,6 +12,7 @@ import 'money_widgets.dart';
 import '../../../core/widgets/mascot.dart';
 import '../../../core/tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/controls.dart';
 
 /// Pilihan warna kategori: 10 warna yang mudah dibedakan, termasuk warna
 /// beberapa kategori bawaan.
@@ -59,10 +59,7 @@ class CategoriesScreen extends ConsumerStatefulWidget {
 
 class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   late String _kind = widget.kind;
-  bool _hiddenOpen = true;
-
-  /// Kategori utama yang daftar subkategorinya sedang dibuka.
-  final _expanded = <String>{};
+  bool _hiddenOpen = false;
 
   /// Urutan yang baru digeser, dipakai sampai database selesai menyimpan
   /// supaya daftar tidak "melompat balik" sesaat.
@@ -86,17 +83,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
+    final c = context.colors;
     final snap = ref.watch(moneySnapshotProvider).value;
-
-    Widget sectionTitle(String text) => Text(
-      text.toUpperCase(),
-      style: t.bodySmall?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: context.colors.muted,
-        fontSize: AppFontSize.body,
-      ),
-    );
 
     var active = snap == null
         ? <Category>[]
@@ -115,422 +103,246 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: FitText(
-          l.manageCategories,
-          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpace.md),
-            child: FilledButton.icon(
-              onPressed: () => CategoryFormSheet.open(context, kind: _kind),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l.add),
-            ),
-          ),
-        ],
-      ),
+      appBar: BackAppBar(title: l.manageCategories),
       body: snap == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.xxxl),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.xl,
+                AppSpace.xs,
+                AppSpace.xl,
+                AppSpace.xxxl,
+              ),
               children: [
-                _KindTabs(
-                  value: _kind,
+                PillSegments<String>(
+                  values: const ['expense', 'income'],
+                  labels: [l.expense, l.income],
+                  selected: _kind,
                   onChanged: (k) => setState(() {
                     _kind = k;
                     _pendingOrder = null;
                   }),
                 ),
                 const SizedBox(height: AppSpace.md),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-                  child: Text(
-                    l.categoryReorderHint,
-                    style: t.bodySmall?.copyWith(color: context.colors.muted),
-                  ),
-                ),
-                const SizedBox(height: AppSpace.md),
-                AppCard(
-                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.xxs, AppSpace.sm, AppSpace.xxs),
-                  // Latar baris tidak boleh keluar dari sudut kartu.
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                if (active.isNotEmpty)
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                     child: ReorderableListView(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       buildDefaultDragHandles: false,
+                      proxyDecorator: (child, _, _) => Material(
+                        color: c.surface,
+                        elevation: 4,
+                        shadowColor: c.shadow,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        child: child,
+                      ),
                       onReorderItem: (from, to) =>
                           _onReorder(active, hidden, from, to),
                       children: [
-                        for (final (i, c) in active.indexed)
+                        for (final (i, cat) in active.indexed)
                           _CategoryRow(
-                            key: ValueKey(c.id),
+                            key: ValueKey(cat.id),
                             index: i,
-                            category: c,
+                            category: cat,
                             snapshot: snap,
-                            showDivider: i < active.length - 1,
-                            expanded: _expanded.contains(c.id),
-                            onToggle: () => setState(() {
-                              if (!_expanded.remove(c.id)) _expanded.add(c.id);
-                            }),
                           ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpace.md),
-                InkWell(
-                  onTap: () => setState(() => _hiddenOpen = !_hiddenOpen),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.xs,
-                      vertical: AppSpace.md,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: sectionTitle(
-                            l.hiddenCategoriesTitle(hidden.length),
-                          ),
-                        ),
-                        AnimatedRotation(
-                          turns: _hiddenOpen ? 0.5 : 0,
-                          duration: AppMotion.short,
-                          curve: AppMotion.curve,
-                          child: Icon(
-                            Icons.expand_more,
-                            color: context.colors.muted,
-                          ),
-                        ),
-                      ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.xs,
+                    AppSpace.sm,
+                    AppSpace.xs,
+                    0,
+                  ),
+                  child: Text(
+                    l.categoryReorderHint,
+                    style: TextStyle(
+                      fontSize: AppFontSize.meta,
+                      color: c.muted,
                     ),
                   ),
                 ),
-                if (_hiddenOpen) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.sm),
-                    child: Text(
-                      l.hiddenCategoriesHint,
-                      style: t.bodySmall?.copyWith(color: context.colors.muted),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                    decoration: BoxDecoration(
-                      color: context.colors.subtle,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(color: context.colors.handle),
-                    ),
-                    child: hidden.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
-                            child: Text(
-                              l.noHiddenCategories,
-                              style: t.bodySmall?.copyWith(
-                                color: context.colors.muted,
-                              ),
-                            ),
-                          )
-                        : Column(
-                            children: [
-                              for (final (i, c) in hidden.indexed)
-                                _HiddenRow(
-                                  category: c,
-                                  snapshot: snap,
-                                  showDivider: i < hidden.length - 1,
-                                ),
-                            ],
-                          ),
+                if (hidden.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.md),
+                  _HiddenBox(
+                    open: _hiddenOpen,
+                    onToggle: () => setState(() => _hiddenOpen = !_hiddenOpen),
+                    hidden: hidden,
+                    snapshot: snap,
                   ),
                 ],
+                const SizedBox(height: AppSpace.md),
+                FilledButton(
+                  onPressed: () => CategoryFormSheet.open(context, kind: _kind),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  child: Text(l.addCategory),
+                ),
               ],
             ),
     );
   }
 }
 
-class _KindTabs extends StatelessWidget {
-  const _KindTabs({required this.value, required this.onChanged});
-
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.xs),
-      decoration: BoxDecoration(
-        color: context.colors.track,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
-      child: Row(
-        children: [
-          for (final (kind, text) in [
-            ('expense', l.expense),
-            ('income', l.income),
-          ])
-            Expanded(
-              child: Semantics(
-                selected: value == kind,
-                button: true,
-                child: GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onChanged(kind);
-                  },
-                  child: AnimatedContainer(
-                    duration: AppMotion.instant,
-                    curve: AppMotion.curve,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: segmentDecoration(
-                      context.colors,
-                      selected: value == kind,
-                    ),
-                    child: Text(
-                      text,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: value == kind
-                            ? context.colors.ink
-                            : context.colors.muted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
+/// Satu kategori utama: tahan lalu geser untuk mengurutkan, ketuk untuk
+/// mengubah (subkategori diatur di lembar ubah).
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({
     super.key,
     required this.index,
     required this.category,
     required this.snapshot,
-    required this.showDivider,
-    required this.expanded,
-    required this.onToggle,
   });
 
   final int index;
   final Category category;
   final MoneySnapshot snapshot;
-  final bool showDivider;
-  final bool expanded;
-  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
+    final c = context.colors;
     final budget = snapshot.budgetFor(
       category.id,
       snapshot.periodKeyOf(DateTime.now()),
     );
     final subs = snapshot.childrenOf(category.id, includeHidden: true);
-    final meta = [
+    final parts = [
       if (subs.isNotEmpty) l.subcategoryCount(subs.length),
-      l.walletTxCount(_txCount(snapshot, category.id)),
       if (budget > 0) l.categoryBudgetMeta(rupiah(budget)),
-    ].join(' · ');
+    ];
+    final meta = parts.isEmpty
+        ? [
+            if (category.systemKey != null) l.categorySystemBadge,
+            l.walletTxCount(_txCount(snapshot, category.id)),
+          ].join(' · ')
+        : parts.join(' · ');
 
-    return Material(
-      color: context.colors.surface,
-      child: Container(
-        decoration: BoxDecoration(
-          border: showDivider
-              ? Border(bottom: BorderSide(color: context.colors.divider))
-              : null,
-        ),
-        child: Column(
-          children: [
-            Row(
+    return ReorderableDelayedDragStartListener(
+      index: index,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => CategoryFormSheet.open(
+            context,
+            kind: category.kind,
+            existing: category,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.sm,
+            ),
+            child: Row(
               children: [
-                ReorderableDragStartListener(
-                  index: index,
-                  child: SizedBox(
-                    width: 40,
-                    height: 60,
-                    child: Icon(
-                      Icons.drag_indicator,
-                      color: context.colors.faint,
-                    ),
-                  ),
-                ),
+                CategoryBadge(category: category, size: 40, solid: true),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
-                  child: InkWell(
-                    onTap: () => CategoryFormSheet.open(
-                      context,
-                      kind: category.kind,
-                      existing: category,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-                      child: Row(
-                        children: [
-                          CategoryBadge(category: category, size: 36),
-                          const SizedBox(width: AppSpace.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: FitText(
-                                        categoryLabel(l, category),
-                                        style: t.bodyMedium?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    if (category.systemKey != null) ...[
-                                      const SizedBox(width: AppSpace.sm),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: AppSpace.sm,
-                                          vertical: 1,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: context.colors.track,
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          l.categorySystemBadge,
-                                          style: TextStyle(
-                                            fontSize: AppFontSize.caption,
-                                            fontWeight: FontWeight.w600,
-                                            color: context.colors.muted,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                Text(
-                                  meta,
-                                  style: t.bodySmall?.copyWith(
-                                    color: context.colors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FitText(
+                        categoryLabel(l, category),
+                        style: const TextStyle(
+                          fontSize: AppFontSize.bodyLg,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
+                      Text(
+                        meta,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppFontSize.meta,
+                          color: c.muted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  tooltip: l.addSubcategory,
-                  onPressed: onToggle,
-                  icon: AnimatedRotation(
-                    turns: expanded ? 0.5 : 0,
-                    duration: AppMotion.short,
-                    curve: AppMotion.curve,
-                    child: Icon(Icons.expand_more, color: context.colors.muted),
-                  ),
-                ),
+                const SizedBox(width: AppSpace.sm),
+                Icon(Icons.chevron_right, color: c.muted),
               ],
             ),
-            if (expanded)
-              _SubcategoryList(
-                parent: category,
-                subs: subs,
-                snapshot: snapshot,
-              ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Subkategori di bawah kategori utama yang dibuka, plus tombol tambah.
-class _SubcategoryList extends StatelessWidget {
-  const _SubcategoryList({
-    required this.parent,
-    required this.subs,
+/// Kotak "Disembunyikan (n)" yang bisa dibuka-tutup.
+class _HiddenBox extends StatelessWidget {
+  const _HiddenBox({
+    required this.open,
+    required this.onToggle,
+    required this.hidden,
     required this.snapshot,
   });
 
-  final Category parent;
-  final List<Category> subs;
+  final bool open;
+  final VoidCallback onToggle;
+  final List<Category> hidden;
   final MoneySnapshot snapshot;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(52, 0, AppSpace.md, AppSpace.md),
-      padding: const EdgeInsets.only(left: AppSpace.md),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: context.colors.line, width: 2)),
-      ),
+    final c = context.colors;
+    return Material(
+      color: c.subtle,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final s in subs)
-            InkWell(
-              onTap: () => CategoryFormSheet.open(
-                context,
-                kind: s.kind,
-                existing: s,
-                parent: parent,
-              ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 40),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        categoryLabel(l, s),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyMedium?.copyWith(
-                          color: s.isArchived ? context.colors.muted : null,
-                          decoration: s.isArchived
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
+          InkWell(
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.lg),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.hiddenCategoriesTitle(hidden.length),
+                      style: TextStyle(
+                        fontSize: AppFontSize.body,
+                        color: c.muted,
                       ),
                     ),
-                    Text(
-                      l.walletTxCount(_txCount(snapshot, s.id)),
-                      style: t.bodySmall?.copyWith(color: context.colors.muted),
-                    ),
-                  ],
-                ),
+                  ),
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: AppMotion.short,
+                    curve: AppMotion.curve,
+                    child: Icon(Icons.expand_more, color: c.muted),
+                  ),
+                ],
               ),
-            ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => CategoryFormSheet.open(
-                context,
-                kind: parent.kind,
-                parent: parent,
-              ),
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-              ),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l.addSubcategory),
             ),
           ),
+          if (open) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                0,
+                AppSpace.lg,
+                AppSpace.xs,
+              ),
+              child: Text(
+                l.hiddenCategoriesHint,
+                style: TextStyle(fontSize: AppFontSize.meta, color: c.muted),
+              ),
+            ),
+            for (final cat in hidden)
+              _HiddenRow(category: cat, snapshot: snapshot),
+            const SizedBox(height: AppSpace.sm),
+          ],
         ],
       ),
     );
@@ -538,15 +350,10 @@ class _SubcategoryList extends StatelessWidget {
 }
 
 class _HiddenRow extends ConsumerWidget {
-  const _HiddenRow({
-    required this.category,
-    required this.snapshot,
-    required this.showDivider,
-  });
+  const _HiddenRow({required this.category, required this.snapshot});
 
   final Category category;
   final MoneySnapshot snapshot;
-  final bool showDivider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -554,13 +361,8 @@ class _HiddenRow extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final name = categoryLabel(l, category);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-      decoration: BoxDecoration(
-        border: showDivider
-            ? Border(bottom: BorderSide(color: context.colors.divider))
-            : null,
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
       child: Row(
         children: [
           Expanded(
@@ -607,6 +409,9 @@ class _HiddenRow extends ConsumerWidget {
                 );
               }
             },
+            style: OutlinedButton.styleFrom(
+              backgroundColor: context.colors.surface,
+            ),
             child: Text(l.showCategory),
           ),
         ],
@@ -739,7 +544,12 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
         maxChildSize: 0.9,
         builder: (ctx, controller) => ListView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxl),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.xl,
+            AppSpace.xl,
+            AppSpace.xl,
+            AppSpace.xxl,
+          ),
           children: [
             Text(
               l.mergeCategoryTitle(name),
@@ -823,211 +633,276 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
         ? l.newIncomeCategory
         : l.newExpenseCategory;
 
-    Widget action(
-      IconData icon,
-      String text,
-      VoidCallback? onTap, {
-      Color? color,
-    }) => TextButton.icon(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        foregroundColor: color ?? context.colors.primary,
-        alignment: Alignment.centerLeft,
-        minimumSize: const Size.fromHeight(44),
-      ),
-      icon: Icon(icon, size: 20),
-      label: Text(text),
-    );
+    final c = context.colors;
+    final subs = e == null || _parent != null || snap == null
+        ? const <Category>[]
+        : snap.childrenOf(e.id, includeHidden: true);
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        24 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            const SizedBox(height: AppSpace.lg),
-            Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: context.colors.soft(raw),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: _icon != null
-                      ? Icon(categoryIcons[_icon], color: fg, size: 24)
-                      : Text(
-                          letter,
-                          style: TextStyle(
-                            color: fg,
-                            fontSize: AppFontSize.heading,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                ),
-                const SizedBox(width: AppSpace.md),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.lg),
-            TextField(
-              controller: _name,
-              enabled: !_isSystem,
-              autofocus: e == null,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() => _showNameError = false),
-              decoration: InputDecoration(
-                labelText: l.categoryName,
-                hintText: l.categoryNameHint,
-                errorText: _showNameError ? l.categoryNameRequired : null,
-                helperText: _isSystem ? l.systemCategoryNameNote : null,
-              ),
-            ),
-            const SizedBox(height: AppSpace.lg),
-            Text(
-              '${l.categoryIcon} ${l.optional}',
-              style: t.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: context.colors.muted,
-              ),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            GridView.count(
-              crossAxisCount: 7,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              children: [
-                for (final key in [null, ...categoryIcons.keys])
-                  _IconChoice(
-                    selected: _icon == key,
-                    color: fg,
-                    tooltip: key == null
-                        ? l.categoryIconNone
-                        : categoryIconLabel(l, key),
-                    onTap: () => setState(() => _icon = key),
-                    child: key == null
-                        ? Text(
-                            letter,
-                            style: const TextStyle(
-                              fontSize: AppFontSize.title,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          )
-                        : Icon(categoryIcons[key], size: 20),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.lg),
-            if (_parent != null)
+    Future<void> pickIcon() async {
+      final picked = await showAppSheet<(String?,)>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => SheetScroll(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: AppSpace.lg),
               Text(
-                l.subcategoryColorNote(parentName),
-                style: t.bodySmall?.copyWith(color: context.colors.muted),
-              )
-            else ...[
-              Text(
-                l.categoryColor,
-                style: t.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: context.colors.muted,
-                ),
+                '${l.categoryIcon} ${l.optional}',
+                style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: AppSpace.sm),
+              const SizedBox(height: AppSpace.md),
               GridView.count(
-                crossAxisCount: 5,
+                crossAxisCount: 6,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.4,
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 6,
                 children: [
-                  for (final hex in categoryPalette)
-                    Semantics(
-                      selected: hex == _color,
-                      button: true,
-                      child: GestureDetector(
-                        onTap: () => setState(() => _color = hex),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: context.colors.fg(hexColor(hex)),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(
-                              color: hex == _color
-                                  ? context.colors.ink
-                                  : Colors.transparent,
-                              width: 3,
-                            ),
-                          ),
-                          child: hex == _color
-                              ? Icon(
-                                  Icons.check,
-                                  color: context.colors.isDark
-                                      ? context.colors.background
-                                      : Colors.white,
-                                )
-                              : null,
-                        ),
-                      ),
+                  for (final key in [null, ...categoryIcons.keys])
+                    _IconChoice(
+                      selected: _icon == key,
+                      color: fg,
+                      tooltip: key == null
+                          ? l.categoryIconNone
+                          : categoryIconLabel(l, key),
+                      onTap: () => Navigator.pop(ctx, (key,)),
+                      child: key == null
+                          ? Text(
+                              letter,
+                              style: const TextStyle(
+                                fontSize: AppFontSize.title,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            )
+                          : Icon(categoryIcons[key], size: 20),
                     ),
                 ],
               ),
             ],
-            const SizedBox(height: AppSpace.xl),
-            FilledButton(
-              onPressed: _save,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              child: Text(l.save),
+          ),
+        ),
+      );
+      if (picked != null && mounted) setState(() => _icon = picked.$1);
+    }
+
+    return SheetScroll(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetHandle(),
+          const SizedBox(height: AppSpace.lg),
+          Text(
+            title,
+            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          TextField(
+            controller: _name,
+            enabled: !_isSystem,
+            autofocus: e == null,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() => _showNameError = false),
+            decoration: InputDecoration(
+              labelText: l.categoryName,
+              hintText: l.categoryNameHint,
+              errorText: _showNameError ? l.categoryNameRequired : null,
+              helperText: _isSystem ? l.systemCategoryNameNote : null,
             ),
-            if (e != null && snap != null) ...[
-              const SizedBox(height: AppSpace.sm),
-              Divider(color: context.colors.divider),
-              action(
-                e.isArchived
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-                e.isArchived ? l.showInForm : l.hideFromForm,
-                () => _toggleHidden(name),
-              ),
-              action(
-                Icons.call_merge,
-                l.mergeCategory,
-                () => _merge(snap, name, txCount),
-              ),
-              action(
-                Icons.delete_outline,
-                l.deleteCategory,
-                canDelete ? _delete : null,
-                color: context.colors.expense,
-              ),
-              if (!canDelete)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpace.md),
-                  child: Text(
-                    _isSystem
-                        ? l.deleteSystemCategoryHint
-                        : l.deleteUsedCategoryHint(txCount),
-                    style: t.bodySmall?.copyWith(color: context.colors.muted),
-                  ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          if (_parent != null)
+            Text(
+              l.subcategoryColorNote(parentName),
+              style: t.bodySmall?.copyWith(color: c.muted),
+            )
+          else
+            Semantics(
+              label: l.categoryColor,
+              container: true,
+              child: SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final hex in categoryPalette)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          end: AppSpace.sm,
+                        ),
+                        child: _ColorDot(
+                          color: c.fg(hexColor(hex)),
+                          selected: hex == _color,
+                          onTap: () => setState(() => _color = hex),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
+              ),
+            ),
+          const SizedBox(height: AppSpace.md),
+          Material(
+            color: c.subtle,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              onTap: pickIcon,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.lg,
+                  vertical: AppSpace.md,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: c.soft(raw),
+                        shape: BoxShape.circle,
+                      ),
+                      child: _icon != null
+                          ? Icon(categoryIcons[_icon], color: fg, size: 18)
+                          : Text(
+                              letter,
+                              style: TextStyle(
+                                color: fg,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Text(
+                        '${l.categoryIcon} · '
+                        '${_icon == null ? l.categoryIconNone : categoryIconLabel(l, _icon!)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: AppFontSize.bodyLg,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: c.muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (e != null && _parent == null && snap != null) ...[
+            CapsLabel(l.subcategory),
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
+              children: [
+                for (final sub in subs)
+                  ChoicePill(
+                    label: categoryLabel(l, sub),
+                    selected: false,
+                    onTap: () => CategoryFormSheet.open(
+                      context,
+                      kind: sub.kind,
+                      existing: sub,
+                      parent: e,
+                    ),
+                  ),
+                ChoicePill(
+                  label: '+ ${l.addSubcategory}',
+                  selected: false,
+                  onTap: () =>
+                      CategoryFormSheet.open(context, kind: e.kind, parent: e),
+                ),
+              ],
+            ),
           ],
+          const SizedBox(height: AppSpace.lg),
+          FilledButton(
+            onPressed: _save,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            child: Text(l.save),
+          ),
+          if (e != null && snap != null) ...[
+            const SizedBox(height: AppSpace.sm),
+            TextButton(
+              onPressed: () => _toggleHidden(name),
+              style: TextButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
+              child: Text(e.isArchived ? l.showInForm : l.hideFromForm),
+            ),
+            TextButton(
+              onPressed: () => _merge(snap, name, txCount),
+              style: TextButton.styleFrom(
+                foregroundColor: c.ink,
+                minimumSize: const Size.fromHeight(44),
+              ),
+              child: Text(l.mergeCategory),
+            ),
+            if (canDelete)
+              TextButton(
+                onPressed: _delete,
+                style: TextButton.styleFrom(
+                  foregroundColor: c.expense,
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                child: Text(l.deleteCategory),
+              )
+            else
+              Text(
+                _isSystem
+                    ? l.deleteSystemCategoryHint
+                    : l.deleteUsedCategoryHint(txCount),
+                textAlign: TextAlign.center,
+                style: t.bodySmall?.copyWith(color: c.muted),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu lingkaran warna kategori.
+class _ColorDot extends StatelessWidget {
+  const _ColorDot({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(AppSpace.xxs),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: selected ? context.colors.ink : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
         ),
       ),
     );

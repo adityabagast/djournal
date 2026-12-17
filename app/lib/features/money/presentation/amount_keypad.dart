@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../../../core/tokens.dart';
+import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 import '../domain/amount_expression.dart';
 
 /// Kotak nominal: baris ekspresi kecil di atas, hasil besar di bawah.
@@ -56,65 +58,56 @@ class AmountDisplay extends StatelessWidget {
         ? format(e)
         : active && e.isEmpty
         ? l.amountTypeHint
-        : '';
+        : active
+        ? ''
+        : l.amountTapHint;
+    // Nominal besar tanpa kotak (R.11/R.12); warna sesuai jenis transaksi.
     return Semantics(
       button: true,
       label: l.amountFieldLabel('${negative ? '−' : ''}${thousands(e.amount)}'),
       excludeSemantics: true,
-      child: Material(
-        color: active ? c.surface : c.subtle,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          side: BorderSide(
-            color: error != null
-                ? c.expense
-                : active
-                ? c.primary
-                : Colors.transparent,
-            width: 2,
-          ),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 84),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.md,
-                vertical: AppSpace.sm,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 72),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.md,
+              vertical: AppSpace.xs,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FitText(
+                  resultText,
+                  alignment: Alignment.center,
+                  style: t.headlineLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: active ? 40 : 36,
+                    height: 1.2,
+                    color: negative ? c.expense : (color ?? c.ink),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (line.isNotEmpty)
                   Text(
                     line,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: t.bodySmall?.copyWith(
                       color: c.muted,
-                      fontSize: AppFontSize.body,
+                      fontSize: AppFontSize.meta,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  FitText(
-                    resultText,
-                    alignment: Alignment.center,
-                    style: t.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 30,
-                      color: negative ? c.expense : color,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                if (error != null)
+                  Text(
+                    error,
+                    textAlign: TextAlign.center,
+                    style: t.bodySmall?.copyWith(color: c.expense),
                   ),
-                  if (error != null)
-                    Text(
-                      error,
-                      textAlign: TextAlign.center,
-                      style: t.bodySmall?.copyWith(color: c.expense),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
@@ -131,11 +124,17 @@ class AmountKeypad extends StatelessWidget {
     required this.expression,
     required this.onKey,
     required this.onDone,
+    this.onSave,
   });
 
   final AmountExpression expression;
   final ValueChanged<String> onKey;
+
+  /// Tutup keypad ("Detail" / "Selesai").
   final VoidCallback onDone;
+
+  /// Simpan langsung dari keypad (R.11). null = tombol besar "Selesai".
+  final VoidCallback? onSave;
 
   KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
@@ -176,6 +175,8 @@ class AmountKeypad extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final e = expression;
+    // HP miring / layar pendek: tombol lebih rendah, tanpa pegangan.
+    final short = MediaQuery.sizeOf(context).height < 500;
 
     Widget key(
       String k, {
@@ -203,9 +204,13 @@ class AmountKeypad extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.lg),
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              onTap: () => k == 'ok' ? onDone() : onKey(k),
+              onTap: () => switch (k) {
+                'ok' => onDone(),
+                'save' => onSave!(),
+                _ => onKey(k),
+              },
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 52),
+                constraints: BoxConstraints(minHeight: short ? 40 : 52),
                 child: Center(
                   child: icon != null
                       ? Icon(icon, size: 22, color: fg)
@@ -255,9 +260,9 @@ class AmountKeypad extends StatelessWidget {
             boxShadow: bottomPanelShadow(c),
           ),
           padding: EdgeInsets.fromLTRB(
-            AppSpace.md,
+            AppSpace.lg,
             AppSpace.sm,
-            AppSpace.md,
+            AppSpace.lg,
             AppSpace.lg + MediaQuery.paddingOf(context).bottom,
           ),
           child: SafeArea(
@@ -266,25 +271,32 @@ class AmountKeypad extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l.keypadHint,
-                          style: t.bodySmall?.copyWith(color: c.muted),
-                        ),
-                      ),
-                      Text(
-                        hint,
+                if (!short) ...[
+                  const SheetHandle(),
+                  const SizedBox(height: AppSpace.sm),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        hint.isEmpty ? l.keypadHint : hint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: t.bodySmall?.copyWith(
                           color: c.muted,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    if (onSave != null)
+                      Pill(
+                        l.keypadDetail,
+                        icon: Icons.keyboard_arrow_up_rounded,
+                        background: c.primarySoft,
+                        foreground: c.onPrimarySoft,
+                        onTap: onDone,
+                      ),
+                  ],
                 ),
                 row([
                   key('7'),
@@ -334,7 +346,10 @@ class AmountKeypad extends StatelessWidget {
                 row([
                   key('C', label: l.keyClear, kind: _KeyKind.fn),
                   key('=', label: l.keyEquals, kind: _KeyKind.op),
-                  key('ok', text: l.keypadDone, kind: _KeyKind.done, flex: 2),
+                  if (onSave != null)
+                    key('save', text: l.save, kind: _KeyKind.done, flex: 2)
+                  else
+                    key('ok', text: l.keypadDone, kind: _KeyKind.done, flex: 2),
                 ]),
               ],
             ),

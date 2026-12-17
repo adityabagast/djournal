@@ -7,10 +7,67 @@
 ///   di pengaturan lokal `wallet_card.<id>`. Foto tidak pernah disinkronkan.
 library;
 
-enum CoverKind { color, gradient, pattern }
+enum CoverKind { color, gradient, pattern, template }
 
 /// Kelompok desain di galeri Tampilan kartu.
 enum CardDesignGroup { bank, ewallet, motif }
+
+/// Bentuk hias template kartu (digambar di presentation).
+enum TemplateMotif {
+  arcs,
+  waves,
+  lines,
+  slash,
+  chevrons,
+  hexagon,
+  corner,
+  diamonds,
+  halfDisc,
+  quarter,
+  ring,
+  ripples,
+  signal,
+}
+
+/// Template kartu bank/e-wallet: warna khas merek, dan logo resmi kalau
+/// berkasnya ada (`assets/brand/`). Logo adalah merek milik pemiliknya.
+class CardTemplate {
+  const CardTemplate(
+    this.label,
+    this.group,
+    this.colors,
+    this.motif, {
+    this.chip = false,
+    this.logo,
+    this.wordmark,
+    this.italic = false,
+    this.spacing = 0,
+  });
+
+  /// Nama merek, sama di semua bahasa.
+  final String label;
+  final CardDesignGroup group;
+  final List<int> colors;
+  final TemplateMotif motif;
+
+  /// Kartu fisik (bank dan e-money) digambar dengan chip.
+  final bool chip;
+
+  /// Aset logo; null = nama merek ditulis sebagai [wordmark].
+  final String? logo;
+
+  /// Tulisan nama di pojok logo untuk merek tanpa berkas logo. Gaya huruf
+  /// buatan Nyawtat, bukan tiruan logo resmi.
+  final String? wordmark;
+  final bool italic;
+
+  /// Jarak antar huruf [wordmark].
+  final double spacing;
+
+  /// Jenis kartu di pojok kanan bawah.
+  String get kindLabel =>
+      group == CardDesignGroup.bank ? 'DEBIT' : (chip ? 'E-MONEY' : 'E-WALLET');
+}
 
 class WalletCover {
   const WalletCover._(this.kind, this.key, this.colors);
@@ -101,6 +158,238 @@ class WalletCover {
     ],
   };
 
+  /// Template merek, disimpan sebagai `tpl:<nama>`; app versi lama yang belum
+  /// mengenalnya memakai [defaultFor].
+  static const templates = <String, CardTemplate>{
+    'bca': CardTemplate(
+      'BCA',
+      CardDesignGroup.bank,
+      [0xFF0B4C9B, 0xFF062E63],
+      TemplateMotif.arcs,
+      chip: true,
+      logo: 'assets/brand/bca.png',
+    ),
+    'mandiri': CardTemplate(
+      'Mandiri',
+      CardDesignGroup.bank,
+      [0xFF0A2A5E, 0xFF123F7A],
+      TemplateMotif.waves,
+      chip: true,
+      wordmark: 'mandiri',
+    ),
+    'bri': CardTemplate(
+      'BRI',
+      CardDesignGroup.bank,
+      [0xFF0A5AA8, 0xFF04376B],
+      TemplateMotif.lines,
+      chip: true,
+      wordmark: 'BRI',
+      spacing: 1,
+    ),
+    'bni': CardTemplate(
+      'BNI',
+      CardDesignGroup.bank,
+      [0xFFA84E14, 0xFF0E5F66],
+      TemplateMotif.slash,
+      chip: true,
+      wordmark: 'BNI',
+      italic: true,
+    ),
+    'btn': CardTemplate(
+      'BTN',
+      CardDesignGroup.bank,
+      [0xFF14508A, 0xFF0A2F55],
+      TemplateMotif.chevrons,
+      chip: true,
+      wordmark: 'BTN',
+      spacing: 1,
+    ),
+    'bsi': CardTemplate(
+      'BSI',
+      CardDesignGroup.bank,
+      [0xFF0F7266, 0xFF07463E],
+      TemplateMotif.hexagon,
+      chip: true,
+      wordmark: 'BSI',
+      spacing: 2,
+    ),
+    'cimb': CardTemplate(
+      'CIMB Niaga',
+      CardDesignGroup.bank,
+      [0xFF8E1426, 0xFF560B16],
+      TemplateMotif.corner,
+      chip: true,
+      wordmark: 'CIMB NIAGA',
+    ),
+    'permata': CardTemplate(
+      'Permata',
+      CardDesignGroup.bank,
+      [0xFF1C6E4A, 0xFF0E3F2B],
+      TemplateMotif.diamonds,
+      chip: true,
+      wordmark: 'PermataBank',
+    ),
+    'jago': CardTemplate(
+      'Jago',
+      CardDesignGroup.bank,
+      [0xFF9A5C08, 0xFF6B3F03],
+      TemplateMotif.halfDisc,
+      chip: true,
+      wordmark: 'jago',
+    ),
+    'blu': CardTemplate(
+      'blu',
+      CardDesignGroup.bank,
+      [0xFF0C7694, 0xFF084F63],
+      TemplateMotif.quarter,
+      chip: true,
+      wordmark: 'blu',
+      italic: true,
+    ),
+    'seabank': CardTemplate(
+      'SeaBank',
+      CardDesignGroup.bank,
+      [0xFFB24C12, 0xFF7E3108],
+      TemplateMotif.ripples,
+      chip: true,
+      wordmark: 'SeaBank',
+    ),
+    'jenius': CardTemplate(
+      'Jenius',
+      CardDesignGroup.bank,
+      [0xFF0B6E8E, 0xFF06485E],
+      TemplateMotif.ring,
+      chip: true,
+      wordmark: 'jenius',
+      spacing: 1,
+    ),
+    'gopay': CardTemplate(
+      'GoPay',
+      CardDesignGroup.ewallet,
+      [0xFF0B7A3E, 0xFF065227],
+      TemplateMotif.quarter,
+      logo: 'assets/brand/gopay.svg',
+    ),
+    'ovo': CardTemplate(
+      'OVO',
+      CardDesignGroup.ewallet,
+      [0xFF4C2A86, 0xFF2E1856],
+      TemplateMotif.ring,
+      wordmark: 'OVO',
+      spacing: 3,
+    ),
+    'dana': CardTemplate(
+      'DANA',
+      CardDesignGroup.ewallet,
+      [0xFF0F6FC0, 0xFF084A85],
+      TemplateMotif.ripples,
+      wordmark: 'DANA',
+      spacing: 1,
+    ),
+    'shopeepay': CardTemplate(
+      'ShopeePay',
+      CardDesignGroup.ewallet,
+      [0xFFB8431A, 0xFF7E2A0B],
+      TemplateMotif.slash,
+      logo: 'assets/brand/shopeepay.png',
+    ),
+    'linkaja': CardTemplate(
+      'LinkAja',
+      CardDesignGroup.ewallet,
+      [0xFFA11B23, 0xFF6B0E14],
+      TemplateMotif.chevrons,
+      wordmark: 'LinkAja!',
+      italic: true,
+    ),
+    'flazz': CardTemplate(
+      'Flazz',
+      CardDesignGroup.ewallet,
+      [0xFF1B5FAE, 0xFF0C3263],
+      TemplateMotif.lines,
+      chip: true,
+      wordmark: 'Flazz',
+      italic: true,
+    ),
+    'emoney': CardTemplate(
+      'e-money',
+      CardDesignGroup.ewallet,
+      [0xFF30415F, 0xFF172236],
+      TemplateMotif.arcs,
+      chip: true,
+      wordmark: 'e-money',
+    ),
+    'tapcash': CardTemplate(
+      'TapCash',
+      CardDesignGroup.ewallet,
+      [0xFF0E5F66, 0xFF07383D],
+      TemplateMotif.signal,
+      chip: true,
+      wordmark: 'TapCash',
+    ),
+    'brizzi': CardTemplate(
+      'Brizzi',
+      CardDesignGroup.ewallet,
+      [0xFF0A5AA8, 0xFF04376B],
+      TemplateMotif.corner,
+      chip: true,
+      wordmark: 'BRIZZI',
+      italic: true,
+      spacing: 1,
+    ),
+  };
+
+  /// Kata (atau dua kata bersebelahan) di nama dompet → template. Kartu
+  /// e-money didahulukan: "Flazz BCA" → Flazz.
+  static const _templateWords = <String, String>{
+    'flazz': 'flazz',
+    'emoney': 'emoney',
+    'tapcash': 'tapcash',
+    'brizzi': 'brizzi',
+    'bca': 'bca',
+    'mybca': 'bca',
+    'mandiri': 'mandiri',
+    'livin': 'mandiri',
+    'bri': 'bri',
+    'brimo': 'bri',
+    'bni': 'bni',
+    'btn': 'btn',
+    'bsi': 'bsi',
+    'cimb': 'cimb',
+    'permata': 'permata',
+    'jago': 'jago',
+    'blu': 'blu',
+    'seabank': 'seabank',
+    'jenius': 'jenius',
+    'gopay': 'gopay',
+    'ovo': 'ovo',
+    'dana': 'dana',
+    'shopeepay': 'shopeepay',
+    'shopee': 'shopeepay',
+    'linkaja': 'linkaja',
+  };
+
+  /// Template yang cocok dengan nama dompet, atau null.
+  static String? templateFor(String name, String walletType) {
+    final words = name
+        .toLowerCase()
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final found = {
+      ...words,
+      for (var i = 1; i < words.length; i++) words[i - 1] + words[i],
+    };
+    for (final e in _templateWords.entries) {
+      // "dana" juga kata biasa ("Dana darurat").
+      if (e.key == 'dana' && walletType != 'ewallet') continue;
+      if (found.contains(e.key)) return e.value;
+    }
+    return null;
+  }
+
+  static WalletCover template(String key) =>
+      WalletCover._(CoverKind.template, key, templates[key]!.colors);
+
   /// Desain bergaya kartu bank: digambar dengan chip dan simbol nirkontak.
   static bool hasChip(String key) =>
       designGroups[CardDesignGroup.bank]!.contains(key);
@@ -164,10 +453,13 @@ class WalletCover {
     _ => color('hijau'),
   };
 
-  /// Baca nilai `wallets.color`: `#RRGGBB`, `grad:<nama>`, atau
-  /// `pat:<nama>`. Nilai kosong/tidak dikenal memakai [defaultFor].
+  /// Baca nilai `wallets.color`: `#RRGGBB`, `grad:<nama>`, `pat:<nama>`, atau
+  /// `tpl:<nama>`. Nilai kosong/tidak dikenal memakai [defaultFor].
   static WalletCover parse(String? raw, String walletType) {
     final v = raw?.trim() ?? '';
+    if (v.startsWith('tpl:') && templates.containsKey(v.substring(4))) {
+      return template(v.substring(4));
+    }
     if (v.startsWith('grad:') && gradientPresets.containsKey(v.substring(5))) {
       return gradient(v.substring(5));
     }
@@ -192,6 +484,7 @@ class WalletCover {
       '#${(colors.first & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
     CoverKind.gradient => 'grad:$key',
     CoverKind.pattern => 'pat:$key',
+    CoverKind.template => 'tpl:$key',
   };
 
   @override
