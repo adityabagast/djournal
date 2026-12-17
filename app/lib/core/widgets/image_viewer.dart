@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import '../theme.dart';
 import '../tokens.dart';
 import 'app_sheet.dart';
+import 'common.dart';
+import 'controls.dart';
 
 /// Membuka dialog fullscreen untuk melihat gambar dengan kemampuan zoom & swipe.
 void openImageViewer(
@@ -161,7 +163,10 @@ Future<ImageSource?> showImageSourcePicker(BuildContext context) {
     builder: (context) {
       return SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl, vertical: AppSpace.lg),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.xl,
+            vertical: AppSpace.lg,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +194,11 @@ Future<ImageSource?> showImageSourcePicker(BuildContext context) {
                 ),
                 title: Text(
                   'Galeri Foto',
-                  style: TextStyle(fontSize: AppFontSize.title, fontWeight: FontWeight.w600, color: c.ink),
+                  style: TextStyle(
+                    fontSize: AppFontSize.title,
+                    fontWeight: FontWeight.w600,
+                    color: c.ink,
+                  ),
                 ),
                 subtitle: Text(
                   'Pilih foto dari penyimpanan perangkat',
@@ -210,7 +219,11 @@ Future<ImageSource?> showImageSourcePicker(BuildContext context) {
                 ),
                 title: Text(
                   'Kamera',
-                  style: TextStyle(fontSize: AppFontSize.title, fontWeight: FontWeight.w600, color: c.ink),
+                  style: TextStyle(
+                    fontSize: AppFontSize.title,
+                    fontWeight: FontWeight.w600,
+                    color: c.ink,
+                  ),
                 ),
                 subtitle: Text(
                   'Ambil foto baru secara langsung',
@@ -245,44 +258,44 @@ class TxReceiptSection extends StatelessWidget {
     final path = receiptPath;
 
     if (path == null) {
-      return Material(
-        color: c.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+      final l = context.l10n;
+      return Semantics(
+        button: true,
         child: InkWell(
           onTap: onPickReceipt,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.xxl, horizontal: AppSpace.lg),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(
-                color: c.primary.withValues(alpha: 0.4),
-                width: 1.5,
+          child: CustomPaint(
+            painter: DashedRRectPainter(color: c.faint),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.md),
+              child: Row(
+                children: [
+                  SoftIcon(Icons.photo_camera_outlined, size: 40),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l.receiptPhotoTitle,
+                          style: TextStyle(
+                            fontSize: AppFontSize.body,
+                            fontWeight: FontWeight.w600,
+                            color: c.ink,
+                          ),
+                        ),
+                        Text(
+                          l.receiptPhotoHint,
+                          style: TextStyle(
+                            fontSize: AppFontSize.caption,
+                            color: c.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.receipt_long_rounded, size: 36, color: c.primary),
-                const SizedBox(height: AppSpace.sm),
-                Text(
-                  'Foto Struk Belanja',
-                  style: TextStyle(
-                    fontSize: AppFontSize.bodyLg,
-                    fontWeight: FontWeight.w600,
-                    color: c.primary,
-                  ),
-                ),
-                const SizedBox(height: AppSpace.xxs),
-                Text(
-                  'Ambil dari kamera atau galeri',
-                  style: TextStyle(
-                    fontSize: AppFontSize.meta,
-                    color: c.primary.withValues(alpha: 0.8),
-                  ),
-                ),
-              ],
             ),
           ),
         ),
@@ -302,7 +315,9 @@ class TxReceiptSection extends StatelessWidget {
           GestureDetector(
             onTap: () => openImageViewer(context, paths: [path]),
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.lg),
+              ),
               child: SizedBox(
                 width: double.infinity,
                 height: 180,
@@ -313,12 +328,20 @@ class TxReceiptSection extends StatelessWidget {
                         cacheWidth: 600,
                         errorBuilder: (_, err, stack) => Container(
                           color: c.subtle,
-                          child: Icon(Icons.broken_image_rounded, color: c.muted, size: 36),
+                          child: Icon(
+                            Icons.broken_image_rounded,
+                            color: c.muted,
+                            size: 36,
+                          ),
                         ),
                       )
                     : Container(
                         color: c.subtle,
-                        child: Icon(Icons.broken_image_rounded, color: c.muted, size: 36),
+                        child: Icon(
+                          Icons.broken_image_rounded,
+                          color: c.muted,
+                          size: 36,
+                        ),
                       ),
               ),
             ),
@@ -326,7 +349,10 @@ class TxReceiptSection extends StatelessWidget {
 
           // Action row di bawah struk: Ganti & Hapus
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.md,
+              vertical: AppSpace.sm,
+            ),
             child: Row(
               children: [
                 Icon(Icons.check_circle_rounded, size: 16, color: c.primary),
@@ -344,7 +370,10 @@ class TxReceiptSection extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onPickReceipt,
                   icon: const Icon(Icons.swap_horiz_rounded, size: 16),
-                  label: const Text('Ganti', style: TextStyle(fontSize: AppFontSize.meta)),
+                  label: const Text(
+                    'Ganti',
+                    style: TextStyle(fontSize: AppFontSize.meta),
+                  ),
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     foregroundColor: c.primary,

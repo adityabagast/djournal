@@ -2,389 +2,296 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/database/app_database.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
-import '../../../core/database/app_database.dart';
-import '../domain/money_snapshot.dart';
-import '../domain/money_calendar.dart';
-import '../../../providers.dart';
-import '../../../core/widgets/common.dart';
-import 'money_widgets.dart';
-import '../../../core/widgets/mascot.dart';
-import '../../search/presentation/search_screen.dart';
-import '../../settings/presentation/hide_amounts_button.dart';
-import 'money_calendar_card.dart';
-import 'tx_form_screen.dart';
-import 'wallet_card_face.dart';
-import 'wallet_cards_screen.dart';
-import 'wallet_form_sheet.dart';
 import '../../../core/tokens.dart';
-import '../../../core/widgets/press_scale.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
+import '../../../core/widgets/mascot.dart';
+import '../../../providers.dart';
+import '../../search/data/search.dart';
+import '../../search/presentation/search_screen.dart';
+import '../domain/money_calendar.dart';
+import '../domain/money_snapshot.dart';
+import 'money_budget_view.dart';
+import 'money_calendar_card.dart';
+import 'money_wallets_view.dart';
+import 'money_widgets.dart';
+import 'tx_detail_sheet.dart';
+import 'tx_form_screen.dart';
 
-class MoneyScreen extends ConsumerStatefulWidget {
+/// Tab Uang (R.3, R.4, R.8): Dompet | Anggaran | Riwayat.
+class MoneyScreen extends ConsumerWidget {
   const MoneyScreen({super.key});
 
   @override
-  ConsumerState<MoneyScreen> createState() => _MoneyScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final t = Theme.of(context).textTheme;
+    final segment = ref.watch(moneySegmentProvider);
+    final snapAsync = ref.watch(moneySnapshotProvider);
+    final header = Row(
+      children: [
+        Text(
+          l.navMoneyShort,
+          style: t.headlineSmall?.copyWith(
+            fontSize: AppFontSize.display,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(width: AppSpace.lg),
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: PillSegments<MoneySegment>(
+                key: const Key('moneySegments'),
+                values: MoneySegment.values,
+                labels: [l.wallets, l.budgetTab, l.historyTab],
+                selected: segment,
+                expand: false,
+                onChanged: ref.read(moneySegmentProvider.notifier).set,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    return snapAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('$e')),
+      data: (snap) {
+        final body = switch (segment) {
+          MoneySegment.wallets => MoneyWalletsView(snap: snap),
+          MoneySegment.budget => MoneyBudgetView(snap: snap),
+          MoneySegment.history => _HistoryView(snap: snap),
+        };
+        return ListView(
+          key: PageStorageKey('money-${segment.name}'),
+          padding: context.screenPadding,
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    header,
+                    const SizedBox(height: AppSpace.lg),
+                    body,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
-class _MoneyScreenState extends ConsumerState<MoneyScreen> {
+/// Riwayat transaksi: cari, saring, kalender, dan daftar per hari.
+class _HistoryView extends ConsumerStatefulWidget {
+  const _HistoryView({required this.snap});
+
+  final MoneySnapshot snap;
+
+  @override
+  ConsumerState<_HistoryView> createState() => _HistoryViewState();
+}
+
+class _HistoryViewState extends ConsumerState<_HistoryView> {
   /// null = semua, 'expense', 'income', 'transfer'
   String? _filter;
 
-  /// Bulan kalender yang dibuka (tanggal 1); null = bulan ini.
+  /// Bulan yang dibuka (tanggal 1); null = bulan ini.
   DateTime? _month;
 
   /// Tanggal kalender yang dipilih ("YYYY-MM-DD"); null = semua hari.
   String? _day;
 
+  bool _calendar = false;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final snapAsync = ref.watch(moneySnapshotProvider);
-    final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
+    final snap = widget.snap;
+    final hide = ref.watch(hideAmountsProvider).value ?? false;
     final now = DateTime.now();
     final thisMonth = DateTime(now.year, now.month);
     final viewMonth = _month ?? thisMonth;
     final monthKey = toMonthKey(viewMonth);
+    final month = snap.inMonth(monthKey).toList();
+    final filtered = snap.transactions
+        .where(
+          (tx) =>
+              (_filter == null || tx.type == _filter) &&
+              (_day != null
+                  ? tx.localDate == _day
+                  : tx.localDate.substring(0, 7).compareTo(monthKey) <= 0),
+        )
+        .toList();
+    final dayIsEmpty = _day != null && snap.onDate(_day!).isEmpty;
+    final firstMonth = snap.transactions.isEmpty
+        ? monthKey
+        : snap.transactions.last.localDate.substring(0, 7);
+    final groups = <String, List<MoneyTx>>{};
+    for (final tx in filtered) {
+      groups.putIfAbsent(tx.localDate, () => []).add(tx);
+    }
+    String short(int v) => hide ? '•••' : 'Rp${shortAmount(v)}';
+    final monthOut = MoneySnapshot.sumOf(month, 'expense');
+    final monthIn = MoneySnapshot.sumOf(month, 'income');
 
-    return snapAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('$e')),
-      data: (snap) {
-        final month = snap.inMonth(monthKey).toList();
-        // Tanpa tanggal terpilih: bulan yang dibuka lalu hari-hari sebelumnya.
-        final filtered = snap.transactions
-            .where(
-              (tx) =>
-                  (_filter == null || tx.type == _filter) &&
-                  (_day != null
-                      ? tx.localDate == _day
-                      : tx.localDate.substring(0, 7).compareTo(monthKey) <= 0),
-            )
-            .toList();
-        final dayIsEmpty = _day != null && snap.onDate(_day!).isEmpty;
-        // Transaksi terurut terbaru dulu, jadi yang terakhir = paling lama.
-        final firstMonth = snap.transactions.isEmpty
-            ? monthKey
-            : snap.transactions.last.localDate.substring(0, 7);
-
-        final calendar = MoneyCalendarCard(
-          month: viewMonth,
-          totals: dailyTotals(snap, monthKey),
-          selectedDate: _day,
-          hideAmounts: hideAmounts,
-          canGoPrev: monthKey.compareTo(firstMonth) > 0,
-          canGoNext: viewMonth.isBefore(thisMonth),
-          onPrev: () => setState(() {
-            _month = DateTime(viewMonth.year, viewMonth.month - 1);
-            _day = null;
-          }),
-          onNext: () => setState(() {
-            _month = DateTime(viewMonth.year, viewMonth.month + 1);
-            _day = null;
-          }),
-          onPick: (d) => setState(() => _day = d),
-        );
-        final groups = <String, List<MoneyTx>>{};
-        for (final tx in filtered) {
-          groups.putIfAbsent(tx.localDate, () => []).add(tx);
-        }
-
-        final header = ScreenHeader(
-          overline: DateFormat('MMMM y', context.localeTag).format(viewMonth),
-          title: l.navMoney,
-          trailing: const SearchButton(),
-        );
-
-        final balanceCard = _BalanceCard(
-          total: snap.totalBalance,
-          monthIn: MoneySnapshot.sumOf(month, 'income'),
-          monthOut: MoneySnapshot.sumOf(month, 'expense'),
-          hideAmounts: hideAmounts,
-        );
-
-        final walletsHeader = Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.wallets,
-                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-              ),
+    final chips = Row(
+      children: [
+        RoundButton(
+          icon: Icons.search_rounded,
+          size: 36,
+          iconSize: 18,
+          tooltip: l.search,
+          onPressed: () =>
+              SearchScreen.open(context, scope: SearchScope.transactions),
+        ),
+        const SizedBox(width: AppSpace.sm),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: AppSpace.sm,
+              children: [
+                for (final (key, text) in [
+                  (null, l.filterAll),
+                  ('expense', l.segOut),
+                  ('income', l.segIn),
+                  ('transfer', l.segMove),
+                ])
+                  Pill(
+                    text,
+                    background: _filter == key ? c.primary : c.surface,
+                    foreground: _filter == key ? c.onPrimary : c.ink,
+                    onTap: () => setState(() => _filter = key),
+                  ),
+              ],
             ),
-            TextButton(
-              onPressed: () => WalletCardsScreen.open(context),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.only(left: AppSpace.sm, right: 0),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(l.seeAll),
-                  const Icon(Icons.chevron_right, size: 20),
-                ],
-              ),
-            ),
-          ],
-        );
-
-        final filterChips = SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            spacing: 8,
-            children: [
-              for (final (key, text) in [
-                (null, l.filterAll),
-                ('expense', l.expense),
-                ('income', l.income),
-                ('transfer', l.transfer),
-              ])
-                _FilterChip(
-                  label: text,
-                  selected: _filter == key,
-                  onTap: () => setState(() => _filter = key),
-                ),
-            ],
           ),
-        );
+        ),
+        const SizedBox(width: AppSpace.sm),
+        RoundButton(
+          key: const Key('historyCalendar'),
+          icon: Icons.calendar_month_outlined,
+          size: 36,
+          iconSize: 18,
+          tone: _calendar ? RoundTone.soft : RoundTone.surface,
+          tooltip: l.billsCalendar,
+          onPressed: () => setState(() {
+            _calendar = !_calendar;
+            if (!_calendar) _day = null;
+          }),
+        ),
+      ],
+    );
 
-        final txListWidgets = [
-          if (snap.transactions.isEmpty)
-            MascotEmpty(
-              pose: MascotPose.koin,
-              tint: MascotTint.lemon,
-              title: l.mascotTxEmptyTitle,
-              message: l.mascotTxEmptyBody,
-              size: 160,
-              action: FilledButton(
-                onPressed: () => TxFormScreen.open(context),
-                child: Text(l.mascotRecordTx),
-              ),
-            )
-          else if (groups.isEmpty)
-            MascotEmpty(
-              pose: MascotPose.mencari,
-              tint: MascotTint.sky,
-              title: l.mascotFilterEmptyTitle,
-              message: dayIsEmpty ? l.calDayEmpty : l.mascotFilterEmptyBody,
-              size: 140,
-              action: dayIsEmpty
-                  ? FilledButton.tonal(
-                      onPressed: () => TxFormScreen.open(
-                        context,
-                        initialDate: _recordAt(_day!),
-                      ),
-                      child: Text('+ ${l.calRecord}'),
-                    )
-                  : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        chips,
+        if (_calendar) ...[
+          const SizedBox(height: AppSpace.md),
+          MoneyCalendarCard(
+            month: viewMonth,
+            totals: dailyTotals(snap, monthKey),
+            selectedDate: _day,
+            hideAmounts: hide,
+            canGoPrev: monthKey.compareTo(firstMonth) > 0,
+            canGoNext: viewMonth.isBefore(thisMonth),
+            onPrev: () => setState(() {
+              _month = DateTime(viewMonth.year, viewMonth.month - 1);
+              _day = null;
+            }),
+            onNext: () => setState(() {
+              _month = DateTime(viewMonth.year, viewMonth.month + 1);
+              _day = null;
+            }),
+            onPick: (d) => setState(() => _day = d),
+          ),
+        ],
+        const SizedBox(height: AppSpace.md),
+        CapsLabel(
+          l.historyMonthCount(
+            DateFormat('MMMM y', context.localeTag).format(viewMonth),
+            month.length,
+          ),
+          trailing: Text(
+            '−${short(monthOut)} · +${short(monthIn)}',
+            style: t.bodySmall?.copyWith(
+              fontSize: AppFontSize.meta,
+              fontWeight: FontWeight.w600,
             ),
-          for (final entry in groups.entries) ...[
-            _DayHeader(
-              label: dayLabel(context, entry.key),
-              outTotal: MoneySnapshot.sumOf(entry.value, 'expense'),
-              hideAmounts: hideAmounts,
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+        if (snap.transactions.isEmpty)
+          MascotEmpty(
+            pose: MascotPose.koin,
+            tint: MascotTint.lemon,
+            title: l.mascotTxEmptyTitle,
+            message: l.mascotTxEmptyBody,
+            size: 160,
+            action: FilledButton(
+              onPressed: () => TxFormScreen.open(context),
+              child: Text(l.mascotRecordTx),
             ),
-            AppCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.lg,
-                vertical: AppSpace.xs,
-              ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < entry.value.length; i++)
-                    TxRow(
-                      tx: entry.value[i],
-                      snapshot: snap,
-                      showDivider: i < entry.value.length - 1,
-                      onTap: () => TxFormScreen.open(
-                        context,
-                        existing: entry.value[i],
-                      ),
+          )
+        else if (groups.isEmpty)
+          MascotEmpty(
+            pose: MascotPose.mencari,
+            tint: MascotTint.sky,
+            title: l.mascotFilterEmptyTitle,
+            message: dayIsEmpty ? l.calDayEmpty : l.mascotFilterEmptyBody,
+            size: 140,
+            action: dayIsEmpty
+                ? FilledButton.tonal(
+                    onPressed: () => TxFormScreen.open(
+                      context,
+                      initialDate: _recordAt(_day!),
                     ),
-                ],
-              ),
+                    child: Text('+ ${l.calRecord}'),
+                  )
+                : null,
+          ),
+        for (final entry in groups.entries) ...[
+          _DayHeader(
+            localDate: entry.key,
+            total:
+                MoneySnapshot.sumOf(entry.value, 'income') -
+                MoneySnapshot.sumOf(entry.value, 'expense'),
+            hide: hide,
+          ),
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.xs,
             ),
-            const SizedBox(height: AppSpace.lg),
-          ],
-        ];
-
-        if (context.isWide) {
-          return ListView(
-            padding: context.screenPadding,
-            children: [
-              header,
-              const SizedBox(height: AppSpace.lg),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Left Column: Saldo & Dompet
-                  Expanded(
-                    flex: 4,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        balanceCard,
-                        const SizedBox(height: AppSpace.lg),
-                        AppCard(
-                          padding: const EdgeInsets.all(AppSpace.lg),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              walletsHeader,
-                              const SizedBox(height: AppSpace.md),
-                              for (final w in snap.wallets) ...[
-                                Container(
-                                  margin: const EdgeInsets.only(bottom: AppSpace.sm),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpace.md,
-                                    vertical: AppSpace.md,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: context.colors.isDark
-                                        ? context.colors.subtle
-                                        : const Color(0xFFF7FAF8),
-                                    borderRadius: BorderRadius.circular(AppRadius.md),
-                                    border: Border.all(
-                                      color: context.colors.line,
-                                    ),
-                                  ),
-                                  child: InkWell(
-                                    onTap: () => WalletFormSheet.open(
-                                      context,
-                                      existing: w,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 32,
-                                          height: 32,
-                                          decoration: BoxDecoration(
-                                            color: context.colors.primarySoft,
-                                            borderRadius:
-                                                BorderRadius.circular(AppRadius.sm),
-                                          ),
-                                          child: Center(
-                                            child: Icon(
-                                              w.type == 'cash'
-                                                  ? Icons.payments_outlined
-                                                  : (w.type == 'bank'
-                                                      ? Icons
-                                                          .account_balance_outlined
-                                                      : Icons
-                                                          .phone_android_outlined),
-                                              size: 18,
-                                              color:
-                                                  context.colors.onPrimarySoft,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: AppSpace.md),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                w.name,
-                                                style: const TextStyle(
-                                                  fontSize: AppFontSize.body,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                              Text(
-                                                w.type == 'cash'
-                                                    ? 'Tunai'
-                                                    : (w.type == 'bank'
-                                                        ? 'Rekening'
-                                                        : 'E-Wallet'),
-                                                style: TextStyle(
-                                                  fontSize: AppFontSize.caption,
-                                                  color: context.colors.muted,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        Text(
-                                          rupiah(
-                                            snap.balanceOf(w.id),
-                                            hide: hideAmounts,
-                                          ),
-                                          style: const TextStyle(
-                                            fontSize: AppFontSize.body,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+            child: Column(
+              children: [
+                for (var i = 0; i < entry.value.length; i++)
+                  TxRow(
+                    tx: entry.value[i],
+                    snapshot: snap,
+                    showDivider: i < entry.value.length - 1,
+                    onTap: () => TxDetailSheet.open(context, entry.value[i]),
                   ),
-                  const SizedBox(width: AppSpace.lg),
-                  // Right Column: Filter & Transaksi
-                  Expanded(
-                    flex: 6,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        calendar,
-                        const SizedBox(height: AppSpace.lg),
-                        filterChips,
-                        const SizedBox(height: AppSpace.lg),
-                        ...txListWidgets,
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-        }
-
-        return ListView(
-          padding: context.screenPadding,
-          children: [
-            header,
-            const SizedBox(height: AppSpace.lg),
-            balanceCard,
-            const SizedBox(height: AppSpace.lg),
-            walletsHeader,
-            const SizedBox(height: AppSpace.xs),
-            SizedBox(
-              // Kartu mini; tinggi ikut ukuran font sistem.
-              height: 82 + MediaQuery.textScalerOf(context).scale(16),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                children: [
-                  for (final (i, w) in snap.wallets.indexed) ...[
-                    if (i > 0) const SizedBox(width: AppSpace.md),
-                    _MiniWalletCard(
-                      wallet: w,
-                      balance: snap.balanceOf(w.id),
-                      onTap: () =>
-                          WalletCardsScreen.open(context, walletId: w.id),
-                    ),
-                  ],
-                ],
-              ),
+              ],
             ),
-            const SizedBox(height: AppSpace.lg),
-            calendar,
-            const SizedBox(height: AppSpace.lg),
-            filterChips,
-            const SizedBox(height: AppSpace.lg),
-            ...txListWidgets,
-          ],
-        );
-      },
+          ),
+          const SizedBox(height: AppSpace.lg),
+        ],
+      ],
     );
   }
 
@@ -396,202 +303,71 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
   }
 }
 
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({
-    required this.total,
-    required this.monthIn,
-    required this.monthOut,
-    required this.hideAmounts,
-  });
-
-  final int total;
-  final int monthIn;
-  final int monthOut;
-  final bool hideAmounts;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final t = Theme.of(context).textTheme;
-
-    Widget stat(String label, int value) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
-        decoration: BoxDecoration(
-          color: context.colors.onHero.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FitText(
-              label,
-              style: t.bodySmall?.copyWith(color: context.colors.onHeroMuted),
-            ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                rupiah(value, hide: hideAmounts),
-                style: t.bodyMedium?.copyWith(
-                  color: context.colors.onHero,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return Container(
-      decoration: BoxDecoration(
-        color: context.colors.hero,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpace.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  // Ruang untuk ikon mata di pojok kanan atas.
-                  padding: const EdgeInsets.only(right: AppSpace.xxxl),
-                  child: Text(
-                    l.totalBalance,
-                    style: t.bodySmall?.copyWith(
-                      color: context.colors.onHeroMuted,
-                    ),
-                  ),
-                ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              signedRupiah(total, hide: hideAmounts),
-              style: t.headlineMedium?.copyWith(
-                color: context.colors.onHero,
-                fontWeight: FontWeight.w700,
-                fontSize: 30,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpace.lg),
-          Row(
-            children: [
-              stat(l.income, monthIn),
-              const SizedBox(width: AppSpace.md),
-              stat(l.expense, monthOut),
-            ],
-          ),
-              ],
-            ),
-          ),
-          Positioned(
-            top: AppSpace.sm,
-            right: AppSpace.sm,
-            child: HideAmountsButton(
-              color: context.colors.onHero,
-              background: context.colors.onHero.withValues(alpha: 0.14),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MiniWalletCard extends StatelessWidget {
-  const _MiniWalletCard({
-    required this.wallet,
-    required this.balance,
-    required this.onTap,
-  });
-
-  final Wallet wallet;
-  final int balance;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Semantics(
-      button: true,
-      label: l.walletOpenActivity(wallet.name),
-      child: PressTap(
-        onTap: onTap,
-        child: AspectRatio(
-          aspectRatio: walletCardAspect,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              boxShadow: walletSmallShadow,
-            ),
-            child: WalletCard(wallet: wallet, balance: balance, compact: true),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => onTap(),
-      selectedColor: context.colors.primary,
-      backgroundColor: context.colors.surface,
-      side: BorderSide(
-        color: selected ? context.colors.primary : context.colors.line,
-      ),
-      shape: const StadiumBorder(),
-      labelStyle: TextStyle(
-        fontSize: AppFontSize.body,
-        fontWeight: FontWeight.w600,
-        color: selected ? context.colors.onPrimary : context.colors.ink,
-      ),
-    );
-  }
-}
-
+/// "Hari ini  Rabu, 17 Des" di kiri, total bersih hari itu di kanan.
 class _DayHeader extends StatelessWidget {
   const _DayHeader({
-    required this.label,
-    required this.outTotal,
-    required this.hideAmounts,
+    required this.localDate,
+    required this.total,
+    required this.hide,
   });
 
-  final String label;
-  final int outTotal;
-  final bool hideAmounts;
+  final String localDate;
+  final int total;
+  final bool hide;
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: context.colors.muted, fontSize: AppFontSize.body);
+    final l = context.l10n;
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final tag = context.localeTag;
+    final date = parseLocalDate(localDate);
+    final now = DateTime.now();
+    final today = localDate == toLocalDate(now);
+    final yesterday =
+        localDate == toLocalDate(DateTime(now.year, now.month, now.day - 1));
+    final title = today
+        ? l.today
+        : yesterday
+        ? l.yesterday
+        : DateFormat('EEEE', tag).format(date);
+    final sub = today || yesterday
+        ? DateFormat('EEEE, d MMM', tag).format(date)
+        : DateFormat(
+            date.year == now.year ? 'd MMM' : 'd MMM y',
+            tag,
+          ).format(date);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xs,
+        0,
+        AppSpace.xs,
+        AppSpace.sm,
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
-          Expanded(child: Text(label, style: style)),
-          if (outTotal > 0)
+          Text(
+            title,
+            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Text(
+              sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.bodySmall?.copyWith(color: c.muted),
+            ),
+          ),
+          if (total != 0)
             Text(
-              '−${rupiah(outTotal, hide: hideAmounts)}',
-              style: style?.copyWith(fontWeight: FontWeight.w600),
+              signedRupiah(total, hide: hide, explicitPlus: true),
+              style: t.bodySmall?.copyWith(
+                color: c.muted,
+                fontWeight: FontWeight.w500,
+              ),
             ),
         ],
       ),

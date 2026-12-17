@@ -113,7 +113,7 @@ void main() {
     expect(palette().hero, AppColors.hero);
     expect(palette().primary, AppPalette.light.primary);
 
-    await tester.tap(find.text('Biru laut'));
+    await tester.tap(find.byTooltip('Biru laut'));
     await tester.pumpAndSettle();
     expect(settings._values['accent_color'], 'ocean');
     expect(palette().hero, AccentPresets.ocean.color);
@@ -148,7 +148,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Kustom'));
+    await tester.tap(find.byTooltip('Kustom'));
     await tester.pumpAndSettle();
     expect(find.text('Warna kustom'), findsOneWidget);
 

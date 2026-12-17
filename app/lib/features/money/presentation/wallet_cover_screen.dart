@@ -8,6 +8,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/theme.dart';
 import '../../../core/tokens.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers.dart';
 import '../data/card_photo_service.dart';
@@ -15,11 +16,11 @@ import '../data/wallet_card_repository.dart';
 import '../domain/wallet_cover.dart';
 import 'wallet_card_face.dart';
 
-enum _Tab { design, color, photo }
+enum _Tab { template, design, photo }
 
-/// Atur tampilan kartu dompet (artboard A.14): desain orisinal (dengan saran
-/// dari nama dompet), warna/gradien, atau foto kartu sendiri yang dipindai,
-/// dipotong, dan diluruskan di HP, dengan nomor kartu disamarkan otomatis.
+/// Atur tampilan kartu dompet: template merek bank/e-wallet, desain orisinal
+/// (dengan saran dari nama dompet), warna/gradien, atau foto kartu sendiri yang
+/// dipindai, dipotong, dan diluruskan di HP, dengan nomor kartu disamarkan.
 class WalletCoverScreen extends ConsumerStatefulWidget {
   const WalletCoverScreen({super.key, required this.wallet});
 
@@ -39,6 +40,9 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
   late WalletCover _cover;
   late WalletCardLook _look;
   late _Tab _tab;
+
+  /// Kelompok yang tampil di tab Template.
+  late CardDesignGroup _group;
   bool _busy = false;
 
   /// Foto yang dipilih di layar ini; yang tidak dipakai dihapus saat keluar.
@@ -60,11 +64,20 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
         ref.read(walletCardLookProvider(w.id)).value ?? const WalletCardLook();
     _cover = _savedCover;
     _look = _savedLook;
+    // Dompet yang tampilannya belum diatur langsung ke Template.
     _tab = _look.imagePath != null
         ? _Tab.photo
-        : _cover.kind == CoverKind.pattern
-        ? _Tab.design
-        : _Tab.color;
+        : switch (_cover.kind) {
+            CoverKind.template => _Tab.template,
+            CoverKind.pattern => _Tab.design,
+            _ => (w.color ?? '').isEmpty ? _Tab.template : _Tab.design,
+          };
+    final key = _cover.kind == CoverKind.template
+        ? _cover.key
+        : WalletCover.templateFor(w.name, w.type);
+    _group =
+        WalletCover.templates[key]?.group ??
+        (w.type == 'ewallet' ? CardDesignGroup.ewallet : CardDesignGroup.bank);
   }
 
   @override
@@ -165,33 +178,17 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
-    final c = context.colors;
     final w = widget.wallet;
     final balance =
         ref.watch(moneySnapshotProvider).value?.balanceOf(w.id) ?? 0;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l.coverWalletLine(w.name),
-              style: t.bodySmall?.copyWith(color: c.muted),
-            ),
-            Text(
-              l.coverTitle,
-              style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-      ),
+      appBar: BackAppBar(title: l.coverTitle),
       body: LayoutBuilder(
         builder: (context, box) {
           // Pratinjau tetap di atas; galeri di bawahnya yang digulir.
           final previewW = math.min(
-            math.min(300.0, box.maxWidth - 2 * AppSpace.xl),
+            math.min(400.0, box.maxWidth - 2 * AppSpace.xl),
             box.maxHeight * 0.3 * walletCardAspect,
           );
           return Column(
@@ -230,40 +227,29 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
-                child: SegmentedButton<_Tab>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: _Tab.design,
-                      label: FitText(l.coverTabDesign),
-                    ),
-                    ButtonSegment(
-                      value: _Tab.color,
-                      label: FitText(l.coverColor),
-                    ),
-                    ButtonSegment(
-                      value: _Tab.photo,
-                      label: FitText(l.coverTabPhoto),
-                    ),
+                child: PillSegments<_Tab>(
+                  values: _Tab.values,
+                  labels: [
+                    l.coverTabTemplate,
+                    l.coverTabDesign,
+                    l.coverTabPhoto,
                   ],
-                  selected: {_tab},
-                  onSelectionChanged: (s) => setState(() => _tab = s.first),
+                  selected: _tab,
+                  onChanged: (v) => setState(() => _tab = v),
                 ),
               ),
-              const SizedBox(height: AppSpace.sm),
-              Divider(height: 1, color: c.divider),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpace.xl,
-                    AppSpace.lg,
+                    AppSpace.md,
                     AppSpace.xl,
                     AppSpace.xxxl,
                   ),
                   children: [
                     ...switch (_tab) {
-                      _Tab.design => _designTab(l),
-                      _Tab.color => _colorTab(l),
+                      _Tab.template => _templateTab(l),
+                      _Tab.design => [..._designTab(l), ..._colorTab(l)],
                       _Tab.photo => _photoTab(l),
                     },
                     const SizedBox(height: AppSpace.lg),
@@ -283,47 +269,20 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
             AppSpace.xl,
             AppSpace.md,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  child: Text(l.cancel),
-                ),
-              ),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _busy ? null : _save,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  child: Text(l.save),
-                ),
-              ),
-            ],
+          child: FilledButton(
+            onPressed: _busy ? null : _save,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            child: Text(l.save),
           ),
         ),
       ),
     );
   }
 
-  Widget _heading(String text) {
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.sm),
-      child: Text(
-        text,
-        style: t.bodySmall?.copyWith(
-          color: context.colors.muted,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
+  Widget _heading(String text) =>
+      CapsLabel(text, padding: const EdgeInsets.only(bottom: AppSpace.sm));
 
   /// Grid [columns] kolom yang tingginya mengikuti isi.
   Widget _grid(int columns, List<Widget> children) => LayoutBuilder(
@@ -340,6 +299,54 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
     },
   );
 
+  List<Widget> _templateTab(AppLocalizations l) {
+    final w = widget.wallet;
+    final hasPhoto = _look.imagePath != null;
+    final suggested = WalletCover.templateFor(w.name, w.type);
+    Widget tiles(Iterable<String> keys) => _grid(3, [
+      for (final k in keys)
+        _CoverTile(
+          cover: WalletCover.template(k),
+          label: WalletCover.templates[k]!.label,
+          aspect: walletCardAspect,
+          selected: !hasPhoto && _cover == WalletCover.template(k),
+          onTap: () => _pickCover(WalletCover.template(k)),
+        ),
+    ]);
+    return [
+      if (suggested != null) ...[
+        _heading(l.coverSuggested(w.name)),
+        tiles([suggested]),
+        const SizedBox(height: AppSpace.lg),
+      ],
+      Wrap(
+        spacing: AppSpace.sm,
+        children: [
+          for (final (group, label) in [
+            (CardDesignGroup.bank, l.coverGroupBank),
+            (CardDesignGroup.ewallet, l.coverGroupEwallet),
+          ])
+            ChoicePill(
+              label: label,
+              selected: _group == group,
+              onTap: () => setState(() => _group = group),
+            ),
+        ],
+      ),
+      const SizedBox(height: AppSpace.md),
+      tiles([
+        for (final e in WalletCover.templates.entries)
+          if (e.value.group == _group) e.key,
+      ]),
+      const SizedBox(height: AppSpace.lg),
+      Text(
+        l.coverTemplateNote,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: context.colors.muted),
+      ),
+    ];
+  }
+
   List<Widget> _designTab(AppLocalizations l) {
     final hasPhoto = _look.imagePath != null;
     Widget group(String title, List<String> keys) => Padding(
@@ -348,12 +355,13 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _heading(title),
-          _grid(3, [
+          _grid(4, [
             for (final k in keys)
               _CoverTile(
                 cover: WalletCover.pattern(k),
                 label: coverPresetLabel(l, k),
-                aspect: walletCardAspect,
+                showLabel: false,
+                aspect: 1.6,
                 selected:
                     !hasPhoto &&
                     _cover.kind == CoverKind.pattern &&
@@ -394,6 +402,7 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
               _CoverTile(
                 cover: cv,
                 label: coverPresetLabel(l, cv.key),
+                showLabel: false,
                 aspect: 1.6,
                 selected: !hasPhoto && cv == _cover,
                 onTap: () => _pickCover(cv),
@@ -446,19 +455,27 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
 
     return [
       if (_photos.canScan) ...[
-        _ActionTile(
-          icon: Icons.document_scanner_outlined,
-          title: l.coverScan,
-          subtitle: l.coverScanSub,
-          onTap: _busy ? null : _scan,
+        FilledButton.icon(
+          onPressed: _busy ? null : _scan,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            backgroundColor: c.primarySoft,
+            foregroundColor: c.onPrimarySoft,
+          ),
+          icon: const Icon(Icons.document_scanner_outlined, size: 20),
+          label: Text(l.coverScan),
         ),
         const SizedBox(height: AppSpace.sm),
       ],
-      _ActionTile(
-        icon: Icons.photo_library_outlined,
-        title: l.coverGallery,
-        subtitle: l.coverGallerySub,
-        onTap: _busy ? null : _pickGallery,
+      OutlinedButton.icon(
+        onPressed: _busy ? null : _pickGallery,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          backgroundColor: c.surface,
+          foregroundColor: c.ink,
+        ),
+        icon: const Icon(Icons.photo_library_outlined, size: 20),
+        label: Text(l.coverGallery),
       ),
       if (_busy) ...[
         const SizedBox(height: AppSpace.md),
@@ -524,28 +541,16 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
           ),
         ),
       ],
-      const SizedBox(height: AppSpace.md),
-      Container(
-        padding: const EdgeInsets.all(AppSpace.md),
-        decoration: BoxDecoration(
-          color: c.primarySoft,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.xs,
+          AppSpace.md,
+          AppSpace.xs,
+          0,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.shield_outlined, size: 20, color: c.onPrimarySoft),
-            const SizedBox(width: AppSpace.sm),
-            Expanded(
-              child: Text(
-                l.coverPrivacy,
-                style: t.bodySmall?.copyWith(
-                  color: c.onPrimarySoft,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ],
+        child: Text(
+          l.coverPrivacy,
+          style: t.bodySmall?.copyWith(color: c.muted, height: 1.5),
         ),
       ),
     ];
@@ -554,47 +559,48 @@ class _WalletCoverScreenState extends ConsumerState<WalletCoverScreen> {
   Widget _textSection(AppLocalizations l) {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l.coverTextTitle,
-            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _heading(l.coverTextTitle),
+        PillSegments<CardText>(
+          values: const [CardText.full, CardText.balance, CardText.none],
+          labels: [l.coverTextFull, l.coverTextBalance, l.coverTextNone],
+          selected: _look.text,
+          onChanged: (v) => setState(() => _look = _look.copyWith(text: v)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.xs,
+            AppSpace.sm,
+            AppSpace.xs,
+            AppSpace.md,
           ),
-          const SizedBox(height: AppSpace.sm),
-          SegmentedButton<CardText>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: CardText.full,
-                label: FitText(l.coverTextFull),
-              ),
-              ButtonSegment(
-                value: CardText.balance,
-                label: FitText(l.coverTextBalance),
-              ),
-              ButtonSegment(
-                value: CardText.none,
-                label: FitText(l.coverTextNone),
-              ),
-            ],
-            selected: {_look.text},
-            onSelectionChanged: (s) =>
-                setState(() => _look = _look.copyWith(text: s.first)),
+          child: Text(
+            l.coverTextHint,
+            style: t.bodySmall?.copyWith(color: c.muted),
           ),
-          const SizedBox(height: AppSpace.sm),
-          Text(l.coverTextHint, style: t.bodySmall?.copyWith(color: c.muted)),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
+        ),
+        AppCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.xs,
+            vertical: AppSpace.xs,
+          ),
+          child: SwitchListTile(
             value: _look.hideBalance,
             onChanged: (v) =>
                 setState(() => _look = _look.copyWith(hideBalance: v)),
-            title: Text(l.coverHideBalance),
-            subtitle: Text(l.coverHideBalanceSub),
+            title: Text(
+              l.coverHideBalance,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text(
+              l.coverHideBalanceSub,
+              style: TextStyle(fontSize: AppFontSize.meta, color: c.muted),
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -607,10 +613,12 @@ class _CoverTile extends StatelessWidget {
     required this.aspect,
     required this.selected,
     required this.onTap,
+    this.showLabel = true,
   });
 
   final WalletCover cover;
   final String label;
+  final bool showLabel;
   final double aspect;
   final bool selected;
   final VoidCallback onTap;
@@ -636,7 +644,7 @@ class _CoverTile extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(
-                  color: selected ? c.primary : Colors.transparent,
+                  color: selected ? c.ink : Colors.transparent,
                   width: 2,
                 ),
               ),
@@ -648,79 +656,19 @@ class _CoverTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpace.xs),
-            FitText(
-              label,
-              alignment: Alignment.center,
-              style: t.bodySmall?.copyWith(
-                fontSize: AppFontSize.caption,
-                color: selected ? c.ink : c.muted,
-                fontWeight: selected ? FontWeight.w600 : null,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    return Material(
-      color: c.subtle,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.md),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: c.primarySoft,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(icon, size: 22, color: c.onPrimarySoft),
-              ),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: t.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: t.bodySmall?.copyWith(color: c.muted),
-                    ),
-                  ],
+            if (showLabel) ...[
+              const SizedBox(height: AppSpace.xs),
+              FitText(
+                label,
+                alignment: Alignment.center,
+                style: t.bodySmall?.copyWith(
+                  fontSize: AppFontSize.caption,
+                  color: selected ? c.ink : c.muted,
+                  fontWeight: selected ? FontWeight.w600 : null,
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );

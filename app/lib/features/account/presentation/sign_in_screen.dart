@@ -7,6 +7,7 @@ import '../data/backend.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 import '../../../core/tokens.dart';
 import 'account_sheets.dart';
 
@@ -107,44 +108,45 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final driveConnected = ref.watch(googleDriveProvider).isConnected;
     final showGoogle = !driveConnected && !ref.watch(accountProvider).loggedIn;
 
+    final c = context.colors;
+    final field = InputDecoration(fillColor: c.surface);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _register ? l.serverRegisterTitle : l.serverSignInTitle,
-          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: BackAppBar(title: _register ? l.register : l.signIn),
       body: AutofillGroup(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.xxxl),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.xl,
+            AppSpace.xs,
+            AppSpace.xl,
+            AppSpace.xxxl,
+          ),
           children: [
-            Text(
-              l.signInPrompt,
-              style: t.bodyMedium?.copyWith(color: context.colors.muted),
-            ),
+            Text(l.signInPrompt, style: t.bodyMedium?.copyWith(color: c.muted)),
             const SizedBox(height: AppSpace.lg),
             if (showGoogle) ...[
               OutlinedButton.icon(
                 onPressed: _busy ? null : _signInWithGoogle,
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  minimumSize: const Size.fromHeight(52),
+                  backgroundColor: c.surface,
+                  foregroundColor: c.ink,
+                ),
+                icon: Text(
+                  'G',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: c.blue,
+                    fontSize: AppFontSize.title,
                   ),
                 ),
-                icon: const SizedBox.square(
-                  dimension: 20,
-                  child: Center(
-                    child: Text('G', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.blue, fontSize: AppFontSize.heading)),
-                  ),
-                ),
-                label: Text(l.googleSignIn, style: const TextStyle(fontWeight: FontWeight.w600)),
+                label: Text(l.googleSignIn),
               ),
               const SizedBox(height: AppSpace.md),
               Text(
                 l.googleDriveOnlyHint,
                 textAlign: TextAlign.center,
-                style: t.bodySmall?.copyWith(color: context.colors.muted),
+                style: t.bodySmall?.copyWith(color: c.muted),
               ),
               const SizedBox(height: AppSpace.lg),
             ],
@@ -158,7 +160,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               autofillHints: const [AutofillHints.email],
               autocorrect: false,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: l.email),
+              decoration: field.copyWith(labelText: l.email),
             ),
             const SizedBox(height: AppSpace.md),
             TextField(
@@ -169,7 +171,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               ],
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _busy ? null : _submit(),
-              decoration: InputDecoration(
+              decoration: field.copyWith(
                 labelText: l.password,
                 helperText: _register ? l.passwordHint : null,
                 suffixIcon: IconButton(
@@ -185,10 +187,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
             if (_error != null) ...[
               const SizedBox(height: AppSpace.sm),
-              Text(
-                _error!,
-                style: t.bodyMedium?.copyWith(color: context.colors.expense),
-              ),
+              Text(_error!, style: t.bodyMedium?.copyWith(color: c.expense)),
             ],
             const SizedBox(height: AppSpace.lg),
             AccountNote(
@@ -208,7 +207,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: context.colors.onPrimary,
+                        color: c.onPrimary,
                       ),
                     )
                   : Text(_register ? l.register : l.signIn),

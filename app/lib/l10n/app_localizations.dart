@@ -269,13 +269,13 @@ abstract class AppLocalizations {
   /// No description provided for @addTxTitle.
   ///
   /// In id, this message translates to:
-  /// **'Catat Transaksi'**
+  /// **'Catat transaksi'**
   String get addTxTitle;
 
   /// No description provided for @editTxTitle.
   ///
   /// In id, this message translates to:
-  /// **'Edit Transaksi'**
+  /// **'Ubah transaksi'**
   String get editTxTitle;
 
   /// No description provided for @amount.
@@ -2045,7 +2045,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoryReorderHint.
   ///
   /// In id, this message translates to:
-  /// **'Tahan pegangan di kiri lalu geser untuk mengubah urutan. Urutan ini juga dipakai di form catat transaksi.'**
+  /// **'Tahan lalu geser kategori untuk mengubah urutan. Urutan ini juga dipakai di form catat transaksi.'**
   String get categoryReorderHint;
 
   /// No description provided for @categorySystemBadge.
@@ -6227,8 +6227,20 @@ abstract class AppLocalizations {
   /// No description provided for @coverDesignNote.
   ///
   /// In id, this message translates to:
-  /// **'Semua desain buatan Nyawtat, tanpa logo bank. Mau persis seperti kartumu? Pakai Foto kartu.'**
+  /// **'Desain di tab ini buatan Nyawtat, tanpa logo bank. Mau persis seperti kartumu? Pakai Foto kartu.'**
   String get coverDesignNote;
+
+  /// No description provided for @coverTabTemplate.
+  ///
+  /// In id, this message translates to:
+  /// **'Template'**
+  String get coverTabTemplate;
+
+  /// No description provided for @coverTemplateNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Logo BCA, GoPay, dan ShopeePay adalah merek milik masing-masing perusahaan. Nyawtat tidak berafiliasi dengan bank atau e-wallet mana pun.'**
+  String get coverTemplateNote;
 
   /// No description provided for @coverSolid.
   ///
@@ -6547,6 +6559,1145 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Ganti'**
   String get receiptReplace;
+
+  /// No description provided for @segOut.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluar'**
+  String get segOut;
+
+  /// No description provided for @segIn.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk'**
+  String get segIn;
+
+  /// No description provided for @segMove.
+  ///
+  /// In id, this message translates to:
+  /// **'Pindah'**
+  String get segMove;
+
+  /// No description provided for @quickHint.
+  ///
+  /// In id, this message translates to:
+  /// **'kopi 28 gopay\ngaji 8jt bca'**
+  String get quickHint;
+
+  /// No description provided for @quickReadCount.
+  ///
+  /// In id, this message translates to:
+  /// **'Terbaca · {count} transaksi'**
+  String quickReadCount(int count);
+
+  /// No description provided for @quickSave.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan {count} transaksi'**
+  String quickSave(int count);
+
+  /// No description provided for @quickSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} transaksi dicatat'**
+  String quickSaved(int count);
+
+  /// No description provided for @quickTip.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketik seperti chat: nama, nominal (28 = 28rb, 8jt), lalu dompet. Satu baris satu transaksi.'**
+  String get quickTip;
+
+  /// No description provided for @quickFullForm.
+  ///
+  /// In id, this message translates to:
+  /// **'Perlu detail? Buka form lengkap'**
+  String get quickFullForm;
+
+  /// No description provided for @quickPickCategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih kategori'**
+  String get quickPickCategory;
+
+  /// No description provided for @quickNeedTarget.
+  ///
+  /// In id, this message translates to:
+  /// **'Sebut dompet tujuan'**
+  String get quickNeedTarget;
+
+  /// No description provided for @navHome.
+  ///
+  /// In id, this message translates to:
+  /// **'Beranda'**
+  String get navHome;
+
+  /// No description provided for @navMoneyShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Uang'**
+  String get navMoneyShort;
+
+  /// No description provided for @navInsight.
+  ///
+  /// In id, this message translates to:
+  /// **'Insight'**
+  String get navInsight;
+
+  /// No description provided for @homeHello.
+  ///
+  /// In id, this message translates to:
+  /// **'Halo, {name}'**
+  String homeHello(String name);
+
+  /// No description provided for @homeSafeToday.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa aman hari ini'**
+  String get homeSafeToday;
+
+  /// No description provided for @homeEnoughFor.
+  ///
+  /// In id, this message translates to:
+  /// **'{amount} cukup untuk {days} hari lagi sampai gajian'**
+  String homeEnoughFor(String amount, int days);
+
+  /// No description provided for @homeOverToday.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat {amount} dari jatah hari ini. Jatah besok menyesuaikan.'**
+  String homeOverToday(String amount);
+
+  /// No description provided for @homeOutToday.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluar hari ini'**
+  String get homeOutToday;
+
+  /// No description provided for @homeBudgetMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Budget {month}'**
+  String homeBudgetMonth(String month);
+
+  /// No description provided for @homeBudgetUsed.
+  ///
+  /// In id, this message translates to:
+  /// **'{pct}% terpakai'**
+  String homeBudgetUsed(int pct);
+
+  /// No description provided for @homeBudgetNone.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum diatur'**
+  String get homeBudgetNone;
+
+  /// No description provided for @homeSetTarget.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur target'**
+  String get homeSetTarget;
+
+  /// No description provided for @homeQuickHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketik cepat: kopi 28 gopay'**
+  String get homeQuickHint;
+
+  /// No description provided for @missionsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Misi hari ini'**
+  String get missionsTitle;
+
+  /// No description provided for @levelXp.
+  ///
+  /// In id, this message translates to:
+  /// **'Lv {level} · {xp} XP'**
+  String levelXp(int level, int xp);
+
+  /// No description provided for @missionRecordAll.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat semua pengeluaran'**
+  String get missionRecordAll;
+
+  /// No description provided for @missionFrugal.
+  ///
+  /// In id, this message translates to:
+  /// **'Jajan di bawah {amount}'**
+  String missionFrugal(String amount);
+
+  /// No description provided for @missionJournal.
+  ///
+  /// In id, this message translates to:
+  /// **'Tulis satu catatan jurnal'**
+  String get missionJournal;
+
+  /// No description provided for @missionXp.
+  ///
+  /// In id, this message translates to:
+  /// **'+{xp} XP'**
+  String missionXp(int xp);
+
+  /// No description provided for @seeAllLink.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat semua'**
+  String get seeAllLink;
+
+  /// No description provided for @streakDays.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} hari'**
+  String streakDays(int count);
+
+  /// No description provided for @txReceipt.
+  ///
+  /// In id, this message translates to:
+  /// **'Struk'**
+  String get txReceipt;
+
+  /// No description provided for @txPhotoCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} foto'**
+  String txPhotoCount(int count);
+
+  /// No description provided for @txLinkedNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan jurnal'**
+  String get txLinkedNote;
+
+  /// No description provided for @txRepeat.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat lagi'**
+  String get txRepeat;
+
+  /// No description provided for @txDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus transaksi'**
+  String get txDelete;
+
+  /// No description provided for @budgetTab.
+  ///
+  /// In id, this message translates to:
+  /// **'Anggaran'**
+  String get budgetTab;
+
+  /// No description provided for @historyTab.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat'**
+  String get historyTab;
+
+  /// No description provided for @balanceVsLastMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'{amount} dibanding akhir {month}'**
+  String balanceVsLastMonth(String amount, String month);
+
+  /// No description provided for @bankAndEwallet.
+  ///
+  /// In id, this message translates to:
+  /// **'Bank & dompet digital'**
+  String get bankAndEwallet;
+
+  /// No description provided for @billsNearest.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan terdekat'**
+  String get billsNearest;
+
+  /// No description provided for @billsCalendar.
+  ///
+  /// In id, this message translates to:
+  /// **'Kalender'**
+  String get billsCalendar;
+
+  /// No description provided for @billsEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada tagihan yang menunggu.'**
+  String get billsEmpty;
+
+  /// No description provided for @billsAdd.
+  ///
+  /// In id, this message translates to:
+  /// **'+ Tagihan'**
+  String get billsAdd;
+
+  /// No description provided for @billsNew.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan baru'**
+  String get billsNew;
+
+  /// No description provided for @billsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan'**
+  String get billsTitle;
+
+  /// No description provided for @billsUpcoming.
+  ///
+  /// In id, this message translates to:
+  /// **'Akan datang'**
+  String get billsUpcoming;
+
+  /// No description provided for @billsCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} tagihan'**
+  String billsCount(int count);
+
+  /// No description provided for @billsPaidLeft.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibayar {paid} · Sisa {left}'**
+  String billsPaidLeft(String paid, String left);
+
+  /// No description provided for @billOverdue.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat {days} hari'**
+  String billOverdue(int days);
+
+  /// No description provided for @billInDays.
+  ///
+  /// In id, this message translates to:
+  /// **'{days} hari lagi'**
+  String billInDays(int days);
+
+  /// No description provided for @billEveryMonthDay.
+  ///
+  /// In id, this message translates to:
+  /// **'tiap tanggal {day}'**
+  String billEveryMonthDay(int day);
+
+  /// No description provided for @billEveryYear.
+  ///
+  /// In id, this message translates to:
+  /// **'tiap tahun'**
+  String get billEveryYear;
+
+  /// No description provided for @billOnce.
+  ///
+  /// In id, this message translates to:
+  /// **'sekali'**
+  String get billOnce;
+
+  /// No description provided for @tomorrow.
+  ///
+  /// In id, this message translates to:
+  /// **'Besok'**
+  String get tomorrow;
+
+  /// No description provided for @netWorth.
+  ///
+  /// In id, this message translates to:
+  /// **'Kekayaan bersih'**
+  String get netWorth;
+
+  /// No description provided for @netCashAccounts.
+  ///
+  /// In id, this message translates to:
+  /// **'Kas & rekening'**
+  String get netCashAccounts;
+
+  /// No description provided for @assetAdd.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah aset atau utang'**
+  String get assetAdd;
+
+  /// No description provided for @assetEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah aset'**
+  String get assetEdit;
+
+  /// No description provided for @assetDeposit.
+  ///
+  /// In id, this message translates to:
+  /// **'Deposito & tabungan'**
+  String get assetDeposit;
+
+  /// No description provided for @assetFund.
+  ///
+  /// In id, this message translates to:
+  /// **'Reksa dana'**
+  String get assetFund;
+
+  /// No description provided for @assetGold.
+  ///
+  /// In id, this message translates to:
+  /// **'Emas'**
+  String get assetGold;
+
+  /// No description provided for @assetOther.
+  ///
+  /// In id, this message translates to:
+  /// **'Aset lain'**
+  String get assetOther;
+
+  /// No description provided for @assetDebt.
+  ///
+  /// In id, this message translates to:
+  /// **'Utang'**
+  String get assetDebt;
+
+  /// No description provided for @assetName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama'**
+  String get assetName;
+
+  /// No description provided for @assetNameHint.
+  ///
+  /// In id, this message translates to:
+  /// **'mis. Emas 10 gram, Cicilan HP'**
+  String get assetNameHint;
+
+  /// No description provided for @assetValue.
+  ///
+  /// In id, this message translates to:
+  /// **'Nilai sekarang'**
+  String get assetValue;
+
+  /// No description provided for @debtLeft.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa utang'**
+  String get debtLeft;
+
+  /// No description provided for @assetValueHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Diubah langsung kapan saja; tidak membuat transaksi.'**
+  String get assetValueHint;
+
+  /// No description provided for @assetDeleteConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus {name}?'**
+  String assetDeleteConfirm(String name);
+
+  /// No description provided for @budgetMonthTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Anggaran {month}'**
+  String budgetMonthTitle(String month);
+
+  /// No description provided for @budgetNoneYet.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada anggaran kategori. Ketuk Atur untuk membuatnya.'**
+  String get budgetNoneYet;
+
+  /// No description provided for @budgetOfTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'{spent} dari {total}'**
+  String budgetOfTotal(String spent, String total);
+
+  /// No description provided for @budgetOver.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat {amount}'**
+  String budgetOver(String amount);
+
+  /// No description provided for @budgetLeftShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa {amount}'**
+  String budgetLeftShort(String amount);
+
+  /// No description provided for @targetAdd.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah target'**
+  String get targetAdd;
+
+  /// No description provided for @targetLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Target · {title}'**
+  String targetLabel(String title);
+
+  /// No description provided for @targetReached.
+  ///
+  /// In id, this message translates to:
+  /// **'Target tercapai!'**
+  String get targetReached;
+
+  /// No description provided for @targetProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'{saved} dari {target} · {perWeek} per minggu'**
+  String targetProgress(String saved, String target, String perWeek);
+
+  /// No description provided for @walletLook.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilan'**
+  String get walletLook;
+
+  /// No description provided for @recentTransactions.
+  ///
+  /// In id, this message translates to:
+  /// **'Transaksi terakhir'**
+  String get recentTransactions;
+
+  /// No description provided for @historyMonthCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{month} · {count} transaksi'**
+  String historyMonthCount(String month, int count);
+
+  /// No description provided for @historySearchHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari catatan, kategori, dompet'**
+  String get historySearchHint;
+
+  /// No description provided for @spendLessThan.
+  ///
+  /// In id, this message translates to:
+  /// **'{pct}% lebih hemat dari {month}'**
+  String spendLessThan(int pct, String month);
+
+  /// No description provided for @spendMoreThan.
+  ///
+  /// In id, this message translates to:
+  /// **'{pct}% lebih boros dari {month}'**
+  String spendMoreThan(int pct, String month);
+
+  /// No description provided for @achievementsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pencapaian'**
+  String get achievementsTitle;
+
+  /// No description provided for @levelXpLong.
+  ///
+  /// In id, this message translates to:
+  /// **'Level {level} · {xp} XP'**
+  String levelXpLong(int level, int xp);
+
+  /// No description provided for @badgeStreak.
+  ///
+  /// In id, this message translates to:
+  /// **'Streak {count}'**
+  String badgeStreak(int count);
+
+  /// No description provided for @badgeFrugalWeek.
+  ///
+  /// In id, this message translates to:
+  /// **'Hemat 7 hari'**
+  String get badgeFrugalWeek;
+
+  /// No description provided for @badgeJournals.
+  ///
+  /// In id, this message translates to:
+  /// **'30 jurnal'**
+  String get badgeJournals;
+
+  /// No description provided for @badgeDebtFree.
+  ///
+  /// In id, this message translates to:
+  /// **'Bebas utang'**
+  String get badgeDebtFree;
+
+  /// No description provided for @badgeEarned.
+  ///
+  /// In id, this message translates to:
+  /// **'sudah didapat'**
+  String get badgeEarned;
+
+  /// No description provided for @badgeLocked.
+  ///
+  /// In id, this message translates to:
+  /// **'belum didapat'**
+  String get badgeLocked;
+
+  /// No description provided for @busiestDayTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'{day} jadi hari paling boros'**
+  String busiestDayTitle(String day);
+
+  /// No description provided for @busiestDayAvg.
+  ///
+  /// In id, this message translates to:
+  /// **'Rata-rata {amount}, {ratio}× hari lain.'**
+  String busiestDayAvg(String amount, String ratio);
+
+  /// No description provided for @busiestDayMost.
+  ///
+  /// In id, this message translates to:
+  /// **'Kebanyakan untuk {category}.'**
+  String busiestDayMost(String category);
+
+  /// No description provided for @recordedDaysTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari tercatat'**
+  String get recordedDaysTitle;
+
+  /// No description provided for @recordedDaysCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} dari {total} hari'**
+  String recordedDaysCount(int count, int total);
+
+  /// No description provided for @recordedDaysLegend.
+  ///
+  /// In id, this message translates to:
+  /// **'Hijau tua = catat uang + tulis jurnal di hari yang sama'**
+  String get recordedDaysLegend;
+
+  /// No description provided for @reportDetails.
+  ///
+  /// In id, this message translates to:
+  /// **'Rincian'**
+  String get reportDetails;
+
+  /// No description provided for @journalBooksCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{books} buku · {entries} catatan'**
+  String journalBooksCount(int books, int entries);
+
+  /// No description provided for @journalDailyBook.
+  ///
+  /// In id, this message translates to:
+  /// **'Jurnal Harian'**
+  String get journalDailyBook;
+
+  /// No description provided for @journalDailyLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Harian'**
+  String get journalDailyLabel;
+
+  /// No description provided for @journalNewBook.
+  ///
+  /// In id, this message translates to:
+  /// **'Buku baru'**
+  String get journalNewBook;
+
+  /// No description provided for @journalBookEntries.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} catatan'**
+  String journalBookEntries(int count);
+
+  /// No description provided for @journalLatestToday.
+  ///
+  /// In id, this message translates to:
+  /// **'Terbaru · hari ini'**
+  String get journalLatestToday;
+
+  /// No description provided for @journalTabTimeline.
+  ///
+  /// In id, this message translates to:
+  /// **'Linimasa'**
+  String get journalTabTimeline;
+
+  /// No description provided for @journalTabPhotos.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto'**
+  String get journalTabPhotos;
+
+  /// No description provided for @journalTabVoice.
+  ///
+  /// In id, this message translates to:
+  /// **'Suara'**
+  String get journalTabVoice;
+
+  /// No description provided for @journalNoPhotos.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada foto di catatan.'**
+  String get journalNoPhotos;
+
+  /// No description provided for @journalNoVoice.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada catatan suara.'**
+  String get journalNoVoice;
+
+  /// No description provided for @journalBookEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada catatan di buku ini.'**
+  String get journalBookEmpty;
+
+  /// No description provided for @journalBookName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama buku'**
+  String get journalBookName;
+
+  /// No description provided for @journalBookNameHint.
+  ///
+  /// In id, this message translates to:
+  /// **'mis. Hal Baik'**
+  String get journalBookNameHint;
+
+  /// No description provided for @journalBookColor.
+  ///
+  /// In id, this message translates to:
+  /// **'Warna sampul'**
+  String get journalBookColor;
+
+  /// No description provided for @journalBookTaken.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama kosong atau sudah dipakai.'**
+  String get journalBookTaken;
+
+  /// No description provided for @journalPickBook.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih buku'**
+  String get journalPickBook;
+
+  /// No description provided for @journalAllEntries.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua catatan'**
+  String get journalAllEntries;
+
+  /// No description provided for @journalPickDate.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih tanggal'**
+  String get journalPickDate;
+
+  /// No description provided for @noteWords.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} kata'**
+  String noteWords(int count);
+
+  /// No description provided for @noteLinkedTx.
+  ///
+  /// In id, this message translates to:
+  /// **'Transaksi tertaut'**
+  String get noteLinkedTx;
+
+  /// No description provided for @noteShare.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagikan'**
+  String get noteShare;
+
+  /// No description provided for @noteCopy.
+  ///
+  /// In id, this message translates to:
+  /// **'Salin'**
+  String get noteCopy;
+
+  /// No description provided for @noteCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan disalin.'**
+  String get noteCopied;
+
+  /// No description provided for @noteEditShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah'**
+  String get noteEditShort;
+
+  /// No description provided for @keypadDetail.
+  ///
+  /// In id, this message translates to:
+  /// **'Detail'**
+  String get keypadDetail;
+
+  /// No description provided for @amountTapHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk nominal untuk menghitung'**
+  String get amountTapHint;
+
+  /// No description provided for @afterTransfer.
+  ///
+  /// In id, this message translates to:
+  /// **'Setelah transfer: {from} {fromBalance}, {to} {toBalance}. Biaya admin dicatat terpisah.'**
+  String afterTransfer(
+    String from,
+    String fromBalance,
+    String to,
+    String toBalance,
+  );
+
+  /// No description provided for @receiptPhotoTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto struk / bukti transaksi'**
+  String get receiptPhotoTitle;
+
+  /// No description provided for @receiptPhotoHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Opsional · dari kamera atau galeri'**
+  String get receiptPhotoHint;
+
+  /// No description provided for @scanReceiptTooltip.
+  ///
+  /// In id, this message translates to:
+  /// **'Scan struk'**
+  String get scanReceiptTooltip;
+
+  /// No description provided for @subcategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Subkategori'**
+  String get subcategory;
+
+  /// No description provided for @voiceDictateTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Dikte ke teks'**
+  String get voiceDictateTitle;
+
+  /// No description provided for @voiceAudioSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekam suaramu untuk catatan ini.'**
+  String get voiceAudioSub;
+
+  /// No description provided for @voiceDictateSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Ucapanmu langsung jadi teks.'**
+  String get voiceDictateSub;
+
+  /// No description provided for @voiceModeAudio.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekam suara'**
+  String get voiceModeAudio;
+
+  /// No description provided for @voiceModeDictate.
+  ///
+  /// In id, this message translates to:
+  /// **'Dikte'**
+  String get voiceModeDictate;
+
+  /// No description provided for @voicePreparing.
+  ///
+  /// In id, this message translates to:
+  /// **'Menyiapkan perekam…'**
+  String get voicePreparing;
+
+  /// No description provided for @voiceTapPause.
+  ///
+  /// In id, this message translates to:
+  /// **'Merekam… ketuk untuk jeda'**
+  String get voiceTapPause;
+
+  /// No description provided for @voiceTapResume.
+  ///
+  /// In id, this message translates to:
+  /// **'Dijeda · ketuk untuk lanjut'**
+  String get voiceTapResume;
+
+  /// No description provided for @voiceTapFinish.
+  ///
+  /// In id, this message translates to:
+  /// **'Mendengarkan… ketuk untuk selesai'**
+  String get voiceTapFinish;
+
+  /// No description provided for @voicePause.
+  ///
+  /// In id, this message translates to:
+  /// **'Jeda'**
+  String get voicePause;
+
+  /// No description provided for @voiceResume.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjutkan rekaman'**
+  String get voiceResume;
+
+  /// No description provided for @voiceFinish.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai merekam'**
+  String get voiceFinish;
+
+  /// No description provided for @voiceTranscriptLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Transkripsi'**
+  String get voiceTranscriptLabel;
+
+  /// No description provided for @voiceTranscriptEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai bicara, ucapanmu muncul di sini…'**
+  String get voiceTranscriptEmpty;
+
+  /// No description provided for @voiceContinue.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjut ke jurnal'**
+  String get voiceContinue;
+
+  /// No description provided for @voiceMicError.
+  ///
+  /// In id, this message translates to:
+  /// **'Izin mikrofon diperlukan, atau perekam tidak bisa dimulai.'**
+  String get voiceMicError;
+
+  /// No description provided for @accountLocalOnly.
+  ///
+  /// In id, this message translates to:
+  /// **'Data hanya di HP ini'**
+  String get accountLocalOnly;
+
+  /// No description provided for @themeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tema'**
+  String get themeTitle;
+
+  /// No description provided for @dragToReorder.
+  ///
+  /// In id, this message translates to:
+  /// **'Seret untuk mengurutkan'**
+  String get dragToReorder;
+
+  /// No description provided for @addCategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah kategori'**
+  String get addCategory;
+
+  /// No description provided for @planPercentShort.
+  ///
+  /// In id, this message translates to:
+  /// **'{percent} persen'**
+  String planPercentShort(int percent);
+
+  /// No description provided for @planMove.
+  ///
+  /// In id, this message translates to:
+  /// **'Pindahkan'**
+  String get planMove;
+
+  /// No description provided for @searchPeriod.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih periode'**
+  String get searchPeriod;
+
+  /// No description provided for @budgetTotalTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Total anggaran'**
+  String get budgetTotalTitle;
+
+  /// No description provided for @budgetSpentPct.
+  ///
+  /// In id, this message translates to:
+  /// **'{amount} terpakai · {pct}%'**
+  String budgetSpentPct(String amount, int pct);
+
+  /// No description provided for @chooseMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih bulan'**
+  String get chooseMonth;
+
+  /// No description provided for @perCategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Per kategori'**
+  String get perCategory;
+
+  /// No description provided for @billEditTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah tagihan'**
+  String get billEditTitle;
+
+  /// No description provided for @billDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus tagihan'**
+  String get billDelete;
+
+  /// No description provided for @billName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama tagihan'**
+  String get billName;
+
+  /// No description provided for @billNameHint.
+  ///
+  /// In id, this message translates to:
+  /// **'mis. Internet rumah'**
+  String get billNameHint;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama wajib diisi'**
+  String get nameRequired;
+
+  /// No description provided for @billDue.
+  ///
+  /// In id, this message translates to:
+  /// **'Jatuh tempo'**
+  String get billDue;
+
+  /// No description provided for @billRepeat.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengulangan'**
+  String get billRepeat;
+
+  /// No description provided for @billRepeatMonthly.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulanan'**
+  String get billRepeatMonthly;
+
+  /// No description provided for @billRepeatOnce.
+  ///
+  /// In id, this message translates to:
+  /// **'Sekali'**
+  String get billRepeatOnce;
+
+  /// No description provided for @billRepeatYearly.
+  ///
+  /// In id, this message translates to:
+  /// **'Tahunan'**
+  String get billRepeatYearly;
+
+  /// No description provided for @payFrom.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar dari'**
+  String get payFrom;
+
+  /// No description provided for @billSchedule.
+  ///
+  /// In id, this message translates to:
+  /// **'Jadwalkan tagihan'**
+  String get billSchedule;
+
+  /// No description provided for @billDeleteAsk.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus tagihan?'**
+  String get billDeleteAsk;
+
+  /// No description provided for @billDeleteBody.
+  ///
+  /// In id, this message translates to:
+  /// **'{title} ({amount}) akan dihapus dari daftar. Tindakan ini tidak bisa dibatalkan.'**
+  String billDeleteBody(String title, String amount);
+
+  /// No description provided for @targetNew.
+  ///
+  /// In id, this message translates to:
+  /// **'Target baru'**
+  String get targetNew;
+
+  /// No description provided for @targetEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah target'**
+  String get targetEdit;
+
+  /// No description provided for @targetDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus target'**
+  String get targetDelete;
+
+  /// No description provided for @targetName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama barang atau impian'**
+  String get targetName;
+
+  /// No description provided for @targetNameHint.
+  ///
+  /// In id, this message translates to:
+  /// **'mis. Dana darurat'**
+  String get targetNameHint;
+
+  /// No description provided for @targetWithin.
+  ///
+  /// In id, this message translates to:
+  /// **'Ingin tercapai dalam'**
+  String get targetWithin;
+
+  /// No description provided for @monthsShort.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} bln'**
+  String monthsShort(int count);
+
+  /// No description provided for @choose.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih'**
+  String get choose;
+
+  /// No description provided for @targetPerMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisihkan ≈ {amount} per bulan'**
+  String targetPerMonth(String amount);
+
+  /// No description provided for @targetPerWeek.
+  ///
+  /// In id, this message translates to:
+  /// **'atau sekitar {amount} per minggu'**
+  String targetPerWeek(String amount);
+
+  /// No description provided for @saveIn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan di'**
+  String get saveIn;
+
+  /// No description provided for @spendPerWeek.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengeluaran per minggu'**
+  String get spendPerWeek;
+
+  /// No description provided for @spendPerCategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengeluaran per kategori'**
+  String get spendPerCategory;
+
+  /// No description provided for @insightMoodLowMore.
+  ///
+  /// In id, this message translates to:
+  /// **'Di hari kurang enak, rata-rata belanja {low}, lebih tinggi dari hari baik ({good}).'**
+  String insightMoodLowMore(String low, String good);
+
+  /// No description provided for @insightMoodGoodMore.
+  ///
+  /// In id, this message translates to:
+  /// **'Di hari baik, rata-rata belanja {good}, lebih tinggi dari hari kurang enak ({low}).'**
+  String insightMoodGoodMore(String good, String low);
 }
 
 class _AppLocalizationsDelegate

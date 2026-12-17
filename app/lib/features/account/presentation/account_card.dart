@@ -86,68 +86,75 @@ class AccountCard extends ConsumerWidget {
       name = l.account;
     }
     final initial = drive.isConnected ? name : account.email ?? '';
+    final signIn = backendConfigured && needsServerLogin(account);
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: () => AccountScreen.open(context),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: c.primarySoft,
-                  child: initial.isEmpty
-                      ? Icon(Icons.person_outline, color: c.primary)
-                      : Text(
-                          initial[0].toUpperCase(),
-                          style: TextStyle(
-                            color: c.primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: AppFontSize.heading,
-                          ),
-                        ),
-                ),
-                const SizedBox(width: AppSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => AccountScreen.open(context),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: Row(
                     children: [
-                      Text(
-                        name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: AppFontSize.title,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: c.primarySoft,
+                        child: initial.isEmpty
+                            ? Icon(Icons.person_outline, color: c.primary)
+                            : Text(
+                                initial[0].toUpperCase(),
+                                style: TextStyle(
+                                  color: c.primary,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: AppFontSize.title,
+                                ),
+                              ),
                       ),
-                      Text(
-                        guest ? l.guestModePrompt : emails.join(' • '),
-                        maxLines: guest ? null : 1,
-                        overflow: guest ? null : TextOverflow.ellipsis,
-                        style: t.bodySmall?.copyWith(color: c.muted),
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FitText(
+                              name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: AppFontSize.title,
+                              ),
+                            ),
+                            Text(
+                              guest ? l.accountLocalOnly : emails.join(' • '),
+                              maxLines: guest ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.bodySmall?.copyWith(color: c.muted),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: c.faint),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.md),
-          _StatusLine(driveStatus(context, l, drive)),
-          if (backendConfigured) ...[
-            const SizedBox(height: AppSpace.sm),
-            _StatusLine(serverStatus(context, l, account)),
-            if (needsServerLogin(account)) ...[
-              const SizedBox(height: AppSpace.md),
-              FilledButton(
-                onPressed: () => SignInScreen.open(context),
-                child: Text(l.serverSignInTitle),
               ),
+              const SizedBox(width: AppSpace.sm),
+              if (signIn)
+                FilledButton(
+                  onPressed: () => SignInScreen.open(context),
+                  child: Text(l.signIn),
+                )
+              else
+                Icon(Icons.chevron_right, color: c.faint),
+            ],
+          ),
+          if (!guest) ...[
+            const SizedBox(height: AppSpace.md),
+            _StatusLine(driveStatus(context, l, drive)),
+            if (backendConfigured) ...[
+              const SizedBox(height: AppSpace.sm),
+              _StatusLine(serverStatus(context, l, account)),
             ],
           ],
         ],
@@ -176,11 +183,8 @@ class _StatusLine extends StatelessWidget {
         Expanded(
           child: Text(
             status.text,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(
-              color: status.ok ? c.muted : c.warning,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: status.ok ? c.muted : c.warning),
           ),
         ),
       ],

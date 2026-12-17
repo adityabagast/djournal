@@ -41,6 +41,7 @@ Agent tanpa MCP `figcraft`: tulis usulan sebagai teks dan minta user menjalankan
 | Sistem desain | maskot, design system, token UI, panduan |
 | Desktop | layar Windows (belum diimplementasi) |
 | Arsip & usulan | usulan baru, prototipe lama, dan perbandingan |
+| Redesign 2027 · usulan | usulan tampilan baru menyeluruh (R.n, Terang + Gelap), belum disetujui — status, id layar, token, dan cara melanjutkan ada di [redesign-2027.md](redesign-2027.md) |
 
 - Layar HP **390 × 844**, sudut 36, jarak antar layar 80.
 - Nama layar = `<baris>.<urutan> <nama>`. Layar baru masuk di baris bagiannya, paling kanan.

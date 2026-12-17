@@ -104,6 +104,18 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.onWarnSoft,
     required this.highlight,
     required this.shadow,
+    required this.dangerSoft,
+    required this.onDangerSoft,
+    required this.flame,
+    required this.flameSoft,
+    required this.mint,
+    required this.blue,
+    required this.gold,
+    required this.heat,
+    required this.heatLow,
+    required this.shelf,
+    required this.bookCover,
+    required this.bookInk,
   });
 
   final bool isDark;
@@ -145,6 +157,32 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color highlight;
   final Color shadow;
 
+  /// Lencana "Besok"/sisa budget menipis.
+  final Color dangerSoft;
+  final Color onDangerSoft;
+
+  /// Api streak.
+  final Color flame;
+  final Color flameSoft;
+
+  /// Latar layar kunci dan splash.
+  final Color mint;
+
+  /// Warna data kedua (grafik, aset).
+  final Color blue;
+
+  /// Emas: data aset dan lencana.
+  final Color gold;
+
+  /// Peta hari tercatat: penuh (uang + jurnal) dan sebagian.
+  final Color heat;
+  final Color heatLow;
+
+  /// Rak buku jurnal: papan, sampul buku bawaan, tulisan di sampul.
+  final Color shelf;
+  final Color bookCover;
+  final Color bookInk;
+
   static const light = AppPalette(
     isDark: false,
     hero: AppColors.hero,
@@ -154,15 +192,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     surface: Color(0xFFFFFFFF),
     ink: Color(0xFF1B1F1D),
     muted: Color(0xFF5C625F),
-    faint: Color(0xFFA6AAA7),
-    line: Color(0xFFE4E1D9),
-    divider: Color(0xFFEFEDE7),
+    faint: Color(0xFF8A8F8C),
+    line: Color(0xFFE9E6DF),
+    divider: Color(0xFFF1EFEA),
     track: Color(0xFFECEAE4),
     handle: Color(0xFFD9D6CD),
     subtle: Color(0xFFFAF9F6),
     primary: Color(0xFF1F5F4E),
     onPrimary: Color(0xFFFFFFFF),
-    primarySoft: Color(0xFFDCEBE4),
+    primarySoft: Color(0xFFDBE5E3),
     onPrimarySoft: Color(0xFF1F5F4E),
     expense: Color(0xFFA3401C),
     income: Color(0xFF17624A),
@@ -171,6 +209,18 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onWarnSoft: Color(0xFF5B4A12),
     highlight: Color(0xFFFDE9A8),
     shadow: Color(0xFF1B1F1D),
+    dangerSoft: Color(0xFFFBE4DC),
+    onDangerSoft: Color(0xFF7A2A10),
+    flame: Color(0xFFC2410C),
+    flameSoft: Color(0xFFFFEDE1),
+    mint: Color(0xFFCDEBDD),
+    blue: Color(0xFF1D4E89),
+    gold: Color(0xFFD4A017),
+    heat: Color(0xFF8DBBA7),
+    heatLow: Color(0xFFDBE5E3),
+    shelf: Color(0xFFDDD3BE),
+    bookCover: Color(0xFFC9B79A),
+    bookInk: Color(0xFF3A2F1E),
   );
 
   static const dark = AppPalette(
@@ -182,16 +232,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
     surface: Color(0xFF1A1F1D),
     ink: Color(0xFFE6EBE8),
     muted: Color(0xFFA0A8A4),
-    faint: Color(0xFF6C7470),
-    line: Color(0xFF2C3330),
-    divider: Color(0xFF252B28),
+    faint: Color(0xFF848C88),
+    line: Color(0xFF2A302D),
+    divider: Color(0xFF222826),
     track: Color(0xFF2B322F),
     handle: Color(0xFF3A423E),
     subtle: Color(0xFF161A18),
-    primary: Color(0xFF7CC7A8),
-    onPrimary: Color(0xFF0D2A20),
-    primarySoft: Color(0xFF1F3A31),
-    onPrimarySoft: Color(0xFFA6DBC4),
+    primary: Color(0xFF84A79E),
+    onPrimary: Color(0xFF0C241E),
+    primarySoft: Color(0xFF1C332D),
+    onPrimarySoft: Color(0xFFA5BFB8),
     expense: Color(0xFFF2A285),
     income: Color(0xFF7DD3AE),
     warning: Color(0xFFE8B46A),
@@ -199,6 +249,18 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onWarnSoft: Color(0xFFE8D29A),
     highlight: Color(0xFF5A4A16),
     shadow: Color(0xFF000000),
+    dangerSoft: Color(0xFF3D211A),
+    onDangerSoft: Color(0xFFF6BFA9),
+    flame: Color(0xFFFB923C),
+    flameSoft: Color(0xFF3A2416),
+    mint: Color(0xFF111513),
+    blue: Color(0xFF9DC0EA),
+    gold: Color(0xFFE8C25A),
+    heat: Color(0xFF3F7A66),
+    heatLow: Color(0xFF2E4F44),
+    shelf: Color(0xFF3A3326),
+    bookCover: Color(0xFFB09C7C),
+    bookInk: Color(0xFF2A2014),
   );
 
   /// Warna teks/ikon kategori. Di mode gelap dinaikkan terangnya supaya
@@ -265,6 +327,18 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onWarnSoft: onWarnSoft,
     highlight: highlight,
     shadow: shadow,
+    dangerSoft: dangerSoft,
+    onDangerSoft: onDangerSoft,
+    flame: flame,
+    flameSoft: flameSoft,
+    mint: mint,
+    blue: blue,
+    gold: gold,
+    heat: heat,
+    heatLow: heatLow,
+    shelf: shelf,
+    bookCover: bookCover,
+    bookInk: bookInk,
   );
 
   /// Palet dengan warna aksen [seed] menggantikan hijau bawaan: token hero
@@ -437,6 +511,16 @@ ThemeData buildTheme(Brightness brightness, {Color accent = AppColors.hero}) {
       surfaceTintColor: Colors.transparent,
       foregroundColor: c.ink,
       elevation: 0,
+      titleTextStyle: text.titleLarge?.copyWith(
+        fontSize: AppFontSize.heading,
+        fontWeight: FontWeight.w600,
+        color: c.ink,
+      ),
+    ),
+    // Tombol kembali dan tutup berbentuk lingkaran (desain 2027).
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const RoundGlyph(Icons.arrow_back_rounded),
+      closeButtonIconBuilder: (_) => const RoundGlyph(Icons.close_rounded),
     ),
     dividerTheme: DividerThemeData(color: c.divider),
     dialogTheme: DialogThemeData(backgroundColor: c.surface),
@@ -634,6 +718,28 @@ class AppCard extends StatelessWidget {
           child: child,
         ),
       ),
+    );
+  }
+}
+
+/// Ikon di dalam lingkaran bergaris tipis: tombol kembali/tutup di AppBar.
+class RoundGlyph extends StatelessWidget {
+  const RoundGlyph(this.icon, {super.key});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: c.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: c.line),
+      ),
+      child: Icon(icon, size: 20, color: c.ink),
     );
   }
 }

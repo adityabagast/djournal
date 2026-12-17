@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.25.0 — 2026-12-18
+
+**Baru**
+- **Tampilan baru 2027**: empat tab (Beranda, Uang, Jurnal, Insight) dengan tombol + di tengah, warna lebih lembut, dan tombol bulat yang mudah diketuk. Mode terang dan gelap.
+- **Beranda**: saldo, misi harian (catat semua, jajan hemat, tulis jurnal) dengan XP, level, dan lencana, plus saran catat sekali ketuk dari transaksi yang sering kamu catat.
+- **Catat cepat**: ketik beberapa transaksi sekaligus, mis. "kopi 28 gopay" per baris. Nominal, dompet, kategori, dan transfer ("dari BCA ke GoPay") terbaca sendiri.
+- **Tab Uang**: Dompet, Anggaran, dan Riwayat dalam satu tempat, dengan **aset & utang** (deposito, reksa dana, emas, utang) untuk melihat kekayaan bersih, kalender tagihan, dan halaman detail per dompet.
+- **Insight**: ringkasan bulan ini dalam kartu-kartu. Ketuk kartu pengeluaran untuk **Rincian**: pemasukan, pengeluaran, selisih, grafik per minggu atau per kategori, dan suasana hati & belanja, dengan pilihan bulan.
+- **Rak buku jurnal**: kelompokkan catatan ke buku (mis. Perjalanan, Kerja) dengan warna sampul sendiri. Catatan lama masuk Jurnal Harian.
+- **Jurnal bertab Linimasa, Foto, dan Suara**. Kartu catatan memakai huruf mesin ketik dan menampilkan transaksi yang disebut di catatan itu (mis. "kopi 28rb").
+- **Baca catatan**: transaksi tertaut, jumlah kata, serta tombol bagikan, salin, dan hapus di bawah.
+- **Catat transaksi ditata ulang**: nominal besar, kategori sebaris, keypad dengan Simpan langsung atau Detail, tombol scan struk di pojok, dan kartu "Setelah transfer" yang menunjukkan saldo kedua dompet.
+- **Rekam suara** bisa dijeda dan dilanjutkan.
+- **Kelola dompet**: urutkan dompet dengan menyeret, arsip terlipat, dan pintu ke Tampilan kartu langsung dari form dompet.
+- **Tampilan kartu** kini bertab Template, Desain, dan Foto kartu.
+- **Template kartu bank dan e-wallet** di Tampilan kartu: 21 pilihan dengan warna khas, disarankan dari nama dompet. BCA, GoPay, dan ShopeePay memakai logo resmi (merek milik masing-masing perusahaan).
+- **Kelola kategori**: tahan lalu geser untuk mengurutkan. Subkategori, ikon, dan warna diatur di form kategori.
+- **Rencana harian** jadi layar penuh: tab Hari ini dan Besok, progres dengan lingkaran 7 hari, tombol Pindahkan untuk rencana yang belum selesai, dan tombol Tambah rencana di bawah.
+- **Pencarian baru**: kolom cari bulat, filter Semua, Transaksi, Jurnal, dan periode. Hasil dikelompokkan: transaksi dengan total keluar, lalu jurnal dengan huruf mesin ketik. Tombol cari di Riwayat sekarang membuka pencarian ini.
+- **Anggaran per kategori**: pilih bulan, total anggaran dengan bilah terpakai, dan tiap kategori menunjukkan sisa, "Lewat …" bila melebihi, atau "Atur" bila belum diisi.
+- **Form Tagihan baru**: nominal besar, jatuh tempo, pilihan Bulanan, Sekali, atau Tahunan, dan pilih dompet pembayar dengan sekali ketuk.
+- **Form Target baru**: nominal besar, "Ingin tercapai dalam" 3, 6, 12 bulan atau pilih sendiri, dengan perkiraan tabungan per bulan dan per minggu.
+
+**Perbaikan**
+- **PIN dan layar kunci** lebih lega, dengan tombol sidik jari di kiri bawah keypad.
+- **Pengaturan, Masuk akun, Tampilan & bahasa, dan Keamanan** memakai gaya baru: kartu akun dengan tombol Masuk, pratinjau tema yang lebih besar, dan tombol Ganti PIN serta Kunci aplikasi sekarang yang jelas.
+
+**Di balik layar**
+- Tanpa perubahan database, migration Supabase, izin Android, atau paket baru. Aset & utang disimpan sebagai dompet jenis Lainnya, buku jurnal sebagai tag `buku:<nama>` (ikut sinkron), dan daftar buku beserta warnanya hanya di HP ini.
+- Misi, XP, lencana, dan tautan jurnal↔transaksi dihitung dari data yang sudah ada, tidak disimpan.
+- Memperbarui app tidak menghapus data dan tidak mengeluarkan akun.
+
 ## 0.24.0 — 2026-12-17
 
 **Baru**

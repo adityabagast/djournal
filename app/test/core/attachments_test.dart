@@ -132,8 +132,8 @@ void main() {
       );
 
       await tester.pumpAndSettle();
-      expect(find.text('Foto Struk Belanja'), findsOneWidget);
-      expect(find.text('Ambil dari kamera atau galeri'), findsOneWidget);
+      expect(find.text('Foto struk / bukti transaksi'), findsOneWidget);
+      expect(find.text('Opsional · dari kamera atau galeri'), findsOneWidget);
     });
 
     testWidgets('TxReceiptSection me-render opsi ganti dan hapus bila struk ada', (tester) async {

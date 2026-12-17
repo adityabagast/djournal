@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/controls.dart';
 import '../../journal/data/journal_repository.dart';
 import '../../money/domain/money_snapshot.dart';
 import '../../../providers.dart';
@@ -14,28 +14,22 @@ import '../../games/presentation/games_hub_screen.dart';
 import '../../plan/presentation/plan_section.dart';
 import '../../journal/presentation/entry_form_screen.dart';
 import '../../journal/presentation/entry_rows.dart';
-import '../../money/presentation/tx_form_screen.dart';
+import '../../money/presentation/tx_detail_sheet.dart';
 import '../../money/presentation/wallets_screen.dart';
-import '../../search/presentation/search_screen.dart';
-import '../../settings/presentation/hide_amounts_button.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../../update/presentation/update_card.dart';
 import '../../reminders/presentation/upcoming_events_card.dart';
-import 'widgets/bills_card.dart';
 import 'widgets/budget_warning_banner.dart';
-import 'widgets/daily_allowance_card.dart';
-import 'widgets/global_budget_card.dart';
-import 'widgets/streak_badge.dart';
-import 'widgets/wishlist_card.dart';
+import 'widgets/home_cards.dart';
 import '../../../core/tokens.dart';
 
+/// Beranda (desain 2027): sisa aman hari ini, ketik cepat, misi, dan
+/// linimasa hari ini. Rencana, pengingat, dan permainan di bawahnya.
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
     final snapAsync = ref.watch(moneySnapshotProvider);
     final entries = ref.watch(journalEntriesProvider).value ?? const [];
     final hideAmounts = ref.watch(hideAmountsProvider).value ?? false;
@@ -48,8 +42,9 @@ class TodayScreen extends ConsumerWidget {
       data: (snap) {
         final todayTx = snap.onDate(today).toList();
         final todayOut = MoneySnapshot.sumOf(todayTx, 'expense');
+        final budget = snap.totalBudget(snap.periodKeyOf(now));
 
-        // Timeline: entri jurnal dan transaksi hari ini, urut jam terbaru dulu (descending).
+        // Linimasa: entri jurnal dan transaksi hari ini, jam terbaru dulu.
         final timeline = <(String, Widget Function(bool divider))>[
           for (final e in entries.where((e) => e.entryDate == today))
             (
@@ -68,323 +63,105 @@ class TodayScreen extends ConsumerWidget {
                 snapshot: snap,
                 leadingTime: true,
                 showDivider: divider,
-                onTap: () => TxFormScreen.open(context, existing: tx),
+                onTap: () => TxDetailSheet.open(context, tx),
               ),
             ),
         ]..sort((a, b) => b.$1.compareTo(a.$1));
-        // Budget kategori mengikuti siklus gajian (gajian tgl 1 = bulan
-        // kalender); labelnya bulan siklus itu.
-        final periodKey = snap.periodKeyOf(now);
-        final periodMonth = parseLocalDate('$periodKey-01');
-        final monthOut = MoneySnapshot.sumOf(
-          snap.inPeriod(periodKey),
-          'expense',
-        );
-        final budget = snap.totalBudget(periodKey);
 
-        final spentCard = AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        final timelineCard = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionTitle(
+              l.today,
+              action: l.seeAllLink,
+              onAction: () {
+                ref.read(moneySegmentProvider.notifier).set(MoneySegment.history);
+                ref.read(shellTabProvider.notifier).go(AppTab.money);
+              },
+            ),
+            const SizedBox(height: AppSpace.sm),
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg,
+                vertical: AppSpace.xs,
+              ),
+              child: timeline.isEmpty
+                  ? MascotEmpty(
+                      pose: MascotPose.halo,
+                      tint: MascotTint.mint,
+                      title: l.mascotTodayEmptyTitle,
+                      message: l.timelineEmpty,
+                      size: 120,
+                    )
+                  : Column(
                       children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                l.todaySpent,
-                                style: t.bodySmall?.copyWith(
-                                  color: context.colors.muted,
-                                  fontSize: AppFontSize.body,
-                                ),
-                              ),
-                            ),
-                            HideAmountsButton(color: context.colors.muted),
-                          ],
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            rupiah(todayOut, hide: hideAmounts),
-                            style: t.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 26,
-                            ),
-                          ),
-                        ),
-                        if (budget == 0)
-                          Text(
-                            l.monthSpent(rupiah(monthOut, hide: hideAmounts)),
-                            style: t.bodySmall?.copyWith(
-                              color: context.colors.muted,
-                              fontSize: AppFontSize.body,
-                            ),
-                          ),
+                        for (var i = 0; i < timeline.length; i++)
+                          timeline[i].$2(i < timeline.length - 1),
                       ],
                     ),
-                  ),
-                  FilledButton(
-                    onPressed: () => TxFormScreen.open(context),
-                    child: Text(l.record),
-                  ),
-                ],
-              ),
-              if (budget > 0) ...[
-                const SizedBox(height: AppSpace.lg),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.xs),
-                  child: AnimatedProgressBar(
-                    value: (monthOut / budget).clamp(0, 1).toDouble(),
-                    minHeight: 8,
-                    backgroundColor: context.colors.track,
-                    color: monthOut > budget
-                        ? context.colors.expense
-                        : context.colors.primary,
-                  ),
-                ),
-                const SizedBox(height: AppSpace.sm),
-                Text(
-                  l.budgetUsage(
-                    DateFormat('MMMM', context.localeTag).format(periodMonth),
-                    (monthOut * 100 / budget).round(),
-                    rupiah(
-                      (budget - monthOut).clamp(0, budget),
-                      hide: hideAmounts,
-                    ),
-                  ),
-                  style: t.bodySmall?.copyWith(
-                    color: context.colors.muted,
-                    fontSize: AppFontSize.body,
-                  ),
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         );
 
-        final timelineCard = AppCard(
-          padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.todayTimeline,
-                      style: t.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => EntryFormScreen.open(context),
-                    style: TextButton.styleFrom(
-                      backgroundColor: context.colors.primarySoft,
-                      foregroundColor: context.colors.primary,
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                      shape: const StadiumBorder(),
-                      textStyle: buttonTextStyle(
-                        context,
-                        const TextStyle(
-                          fontSize: AppFontSize.body,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    icon: const Icon(Icons.add, size: 16),
-                    label: Text(l.write),
-                  ),
-                ],
-              ),
-              if (timeline.isEmpty)
-                MascotEmpty(
-                  pose: MascotPose.halo,
-                  tint: MascotTint.mint,
-                  title: l.mascotTodayEmptyTitle,
-                  message: l.timelineEmpty,
-                  size: 130,
-                ),
-              for (var i = 0; i < timeline.length; i++)
-                timeline[i].$2(i < timeline.length - 1),
-            ],
-          ),
-        );
+        final main = <Widget>[
+          SafeSpendCard(snapshot: snap, now: now, hide: hideAmounts),
+          const SizedBox(height: AppSpace.lg),
+          QuickTypeBox(snapshot: snap, now: now),
+          const SizedBox(height: AppSpace.lg),
+          const MissionsCard(),
+          const SizedBox(height: AppSpace.lg),
+          timelineCard,
+        ];
+        final extra = <Widget>[
+          BudgetWarningBanner(snapshot: snap, now: now),
+          const UpcomingEventsCard(),
+          PlanSection(now: now),
+          const SizedBox(height: AppSpace.lg),
+          const RestCard(),
+        ];
 
         return ListView(
-          padding: context.screenPadding,
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.xl,
+            AppSpace.xl,
+            AppSpace.xl,
+            context.bottomDockPadding,
+          ),
           children: [
-            ScreenHeader(
-              overline: DateFormat(
-                'EEEE, d MMMM y',
-                context.localeTag,
-              ).format(now),
-              title: l.navToday,
-              trailing: Row(
-                spacing: 8,
-                children: [
-                  const StreakBadge(),
-                  const SearchButton(),
-                  if (!context.isWide)
-                    IconButton.outlined(
-                      tooltip: l.settings,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const SettingsScreen(),
-                        ),
-                      ),
-                      style: IconButton.styleFrom(
-                        side: BorderSide.none,
-                        minimumSize: const Size(44, 44),
-                      ),
-                      icon: const Icon(Icons.tune, size: 22),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpace.md),
+            HomeHeader(now: now),
+            const SizedBox(height: AppSpace.lg),
             const UpdateCard(),
-            _GreetingCard(now: now, count: timeline.length),
-            const SizedBox(height: AppSpace.lg),
-            PlanSection(now: now),
-            const SizedBox(height: AppSpace.lg),
-            const RestCard(),
-            const SizedBox(height: AppSpace.lg),
-            const UpcomingEventsCard(),
-            BudgetWarningBanner(snapshot: snap, now: now),
             if (context.isWide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 6,
-                    child: Column(
-                      children: [
-                        DailyAllowanceCard(
-                          snapshot: snap,
-                          now: now,
-                          hideAmounts: hideAmounts,
-                        ),
-                        const SizedBox(height: AppSpace.lg),
-                        spentCard,
-                        const SizedBox(height: AppSpace.lg),
-                        GlobalBudgetCard(
-                          snapshot: snap,
-                          now: now,
-                          hideAmounts: hideAmounts,
-                        ),
-                        const SizedBox(height: AppSpace.lg),
-                        timelineCard,
-                      ],
-                    ),
-                  ),
+                  Expanded(flex: 6, child: Column(children: main)),
                   const SizedBox(width: AppSpace.lg),
                   Expanded(
                     flex: 4,
                     child: Column(
                       children: [
-                        BillsCard(now: now),
-                        const SizedBox(height: AppSpace.lg),
-                        const WishlistCard(),
-                        const SizedBox(height: AppSpace.lg),
                         _TodayWalletsCard(
                           snapshot: snap,
                           hideAmounts: hideAmounts,
                         ),
                         const SizedBox(height: AppSpace.lg),
                         _TodayTipCard(todayOut: todayOut, budget: budget),
+                        const SizedBox(height: AppSpace.lg),
+                        ...extra,
                       ],
                     ),
                   ),
                 ],
               )
             else ...[
-              DailyAllowanceCard(
-                snapshot: snap,
-                now: now,
-                hideAmounts: hideAmounts,
-              ),
+              ...main,
               const SizedBox(height: AppSpace.lg),
-              spentCard,
-              const SizedBox(height: AppSpace.lg),
-              GlobalBudgetCard(
-                snapshot: snap,
-                now: now,
-                hideAmounts: hideAmounts,
-              ),
-              const SizedBox(height: AppSpace.lg),
-              timelineCard,
-              const SizedBox(height: AppSpace.lg),
-              BillsCard(now: now),
-              const SizedBox(height: AppSpace.lg),
-              const WishlistCard(),
+              ...extra,
             ],
           ],
         );
       },
-    );
-  }
-}
-
-/// Sapaan maskot di atas Hari Ini: salam sesuai jam dan jumlah catatan.
-class _GreetingCard extends StatelessWidget {
-  const _GreetingCard({required this.now, required this.count});
-
-  final DateTime now;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final c = context.colors;
-    final greeting = switch (now.hour) {
-      < 11 => l.greetingMorning,
-      < 15 => l.greetingNoon,
-      < 18 => l.greetingAfternoon,
-      _ => l.greetingEvening,
-    };
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.lg, AppSpace.lg, 0),
-      decoration: BoxDecoration(
-        color: c.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Mascot(count == 0 ? MascotPose.tidur : MascotPose.halo, size: 86),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    greeting,
-                    style: TextStyle(
-                      fontSize: AppFontSize.heading,
-                      fontWeight: FontWeight.w700,
-                      color: c.onPrimarySoft,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.xs),
-                  Text(
-                    count == 0 ? l.greetingEmpty : l.greetingCount(count),
-                    style: TextStyle(fontSize: AppFontSize.body, color: c.onPrimarySoft),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

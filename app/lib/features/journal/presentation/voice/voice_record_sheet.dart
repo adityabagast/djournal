@@ -3,13 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/common.dart';
+import '../../../../core/widgets/controls.dart';
 import '../../data/voice_recorder_service.dart';
 import '../../../../core/tokens.dart';
 
-enum VoiceRecordMode {
-  voiceOnly,
-  textOnly,
-}
+enum VoiceRecordMode { voiceOnly, textOnly }
 
 class VoiceRecordSheet extends StatefulWidget {
   const VoiceRecordSheet({
@@ -83,8 +81,7 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet>
     if (!success) {
       setState(() {
         _starting = false;
-        _errorMessage =
-            'Izin mikrofon diperlukan atau perekam tidak dapat dimulai.';
+        _errorMessage = context.l10n.voiceMicError;
       });
     } else {
       setState(() => _starting = false);
@@ -145,362 +142,279 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet>
   Widget build(BuildContext context) {
     final l = context.l10n;
     final t = Theme.of(context).textTheme;
-    final colors = context.colors;
+    final c = context.colors;
+    final audio = _mode == VoiceRecordMode.voiceOnly;
+    final paused = _recorder.isPaused;
+    final status = _starting
+        ? l.voicePreparing
+        : !audio
+        ? l.voiceTapFinish
+        : paused
+        ? l.voiceTapResume
+        : l.voiceTapPause;
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-        border: Border(top: BorderSide(color: colors.divider)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x26000000),
-            blurRadius: 24,
-            offset: Offset(0, -4),
-          ),
-        ],
+        color: c.surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.xl),
+        ),
+        boxShadow: bottomPanelShadow(c),
       ),
       padding: EdgeInsets.fromLTRB(
-        20,
-        18,
-        20,
-        18 + MediaQuery.of(context).viewInsets.bottom,
+        AppSpace.xl,
+        AppSpace.sm,
+        AppSpace.xl,
+        AppSpace.lg + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _mode == VoiceRecordMode.voiceOnly
-                      ? 'Rekam Catatan Suara'
-                      : 'Dikte Suara ke Teks',
-                  style: t.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 22),
-                  onPressed: _cancel,
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.md),
-
-            // Mode Selector Segmented Control
-            Container(
-              decoration: BoxDecoration(
-                color: colors.background,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: colors.divider),
-              ),
-              padding: const EdgeInsets.all(AppSpace.xxs),
-              child: Row(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: AppSpace.md),
+              Row(
                 children: [
-                  _ModeButton(
-                    title: '🎙️ Catatan Suara',
-                    sub: 'Rekam File Audio',
-                    selected: _mode == VoiceRecordMode.voiceOnly,
-                    onTap: () => _switchMode(VoiceRecordMode.voiceOnly),
-                  ),
-                  _ModeButton(
-                    title: '✍️ Dikte Suara',
-                    sub: 'Langsung Jadi Teks',
-                    selected: _mode == VoiceRecordMode.textOnly,
-                    onTap: () => _switchMode(VoiceRecordMode.textOnly),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpace.xl),
-
-            if (_errorMessage != null) ...[
-              Container(
-                padding: const EdgeInsets.all(AppSpace.lg),
-                decoration: BoxDecoration(
-                  color: colors.expense.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      color: colors.expense,
-                      size: 22,
-                    ),
-                    const SizedBox(width: AppSpace.md),
-                    Expanded(
-                      child: Text(
-                        _errorMessage!,
-                        style: t.bodySmall?.copyWith(color: colors.expense),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpace.lg),
-            ] else ...[
-              // Mic Pulsing Ring Animation
-              Center(
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    AnimatedBuilder(
-                      animation: _pulseAnimation,
-                      builder: (context, child) {
-                        return Container(
-                          width: 72 * _pulseAnimation.value,
-                          height: 72 * _pulseAnimation.value,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: colors.expense.withValues(
-                              alpha: (0.35 - (_pulseAnimation.value - 0.9) * 0.5)
-                                  .clamp(0.05, 0.4),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        color: colors.expense,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.expense.withValues(alpha: 0.35),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.mic_rounded,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpace.lg),
-
-              // Timer
-              Text(
-                _formatTimer(_recorder.elapsedMilliseconds),
-                style: t.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: AppSpace.xs),
-
-              // Status label
-              Text(
-                _starting
-                    ? 'Menyiapkan perekam...'
-                    : (_mode == VoiceRecordMode.voiceOnly
-                        ? 'Merekam audio (Mode Suara Saja)...'
-                        : 'Mendengarkan & mentranskripsi suara...'),
-                style: t.bodySmall?.copyWith(color: colors.muted),
-              ),
-              const SizedBox(height: AppSpace.lg),
-
-              // Visualizer Box
-              if (_mode == VoiceRecordMode.voiceOnly) ...[
-                // Audio-only wave visualizer
-                Container(
-                  width: double.infinity,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: colors.background,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: colors.divider),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: List.generate(14, (index) {
-                      // Amplitude reactive height
-                      final base = 10.0;
-                      final ampScale =
-                          (_recorder.currentAmplitude * 44.0).clamp(0.0, 44.0);
-                      final wave = (index % 3 == 0 ? 1.0 : (index % 2 == 0 ? 0.7 : 0.5));
-                      final barHeight = (base + ampScale * wave).clamp(8.0, 56.0);
-
-                      return Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                        width: 4,
-                        height: barHeight,
-                        decoration: BoxDecoration(
-                          color: colors.primary,
-                          borderRadius: BorderRadius.circular(AppRadius.xs),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-              ] else ...[
-                // Live Transcription Box
-                Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(minHeight: 76, maxHeight: 120),
-                  decoration: BoxDecoration(
-                    color: colors.background,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: colors.divider),
-                  ),
-                  padding: const EdgeInsets.all(AppSpace.md),
-                  child: SingleChildScrollView(
-                    reverse: true,
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Transkripsi Langsung:',
-                          style: t.bodySmall?.copyWith(
-                            fontSize: AppFontSize.caption,
-                            fontWeight: FontWeight.w700,
-                            color: colors.muted,
+                          audio ? l.voiceNote : l.voiceDictateTitle,
+                          style: t.titleMedium?.copyWith(
+                            fontSize: AppFontSize.heading,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: AppSpace.xs),
                         Text(
-                          _recorder.liveTranscript.isEmpty
-                              ? 'Mulai berbicara, ucapan Anda akan muncul di sini...'
-                              : _recorder.liveTranscript,
-                          style: t.bodyMedium?.copyWith(
-                            color: _recorder.liveTranscript.isEmpty
-                                ? colors.muted
-                                : colors.ink,
-                            fontStyle: _recorder.liveTranscript.isEmpty
-                                ? FontStyle.italic
-                                : FontStyle.normal,
-                            fontSize: AppFontSize.body,
-                            height: 1.45,
+                          audio ? l.voiceAudioSub : l.voiceDictateSub,
+                          style: TextStyle(
+                            fontSize: AppFontSize.meta,
+                            color: c.muted,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
-            ],
-
-            const SizedBox(height: AppSpace.xl),
-
-            // Action Buttons
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
+                  RoundButton(
+                    icon: Icons.close_rounded,
+                    tooltip: l.cancel,
                     onPressed: _cancel,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colors.expense,
-                      side: BorderSide(color: colors.divider),
-                      padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.md),
+              PillSegments<VoiceRecordMode>(
+                values: VoiceRecordMode.values,
+                labels: [l.voiceModeAudio, l.voiceModeDictate],
+                selected: _mode,
+                onChanged: _switchMode,
+              ),
+              const SizedBox(height: AppSpace.lg),
+              if (_errorMessage != null)
+                Container(
+                  padding: const EdgeInsets.all(AppSpace.lg),
+                  decoration: BoxDecoration(
+                    color: c.dangerSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: c.onDangerSoft,
+                        size: 22,
                       ),
-                    ),
-                    child: Text(
-                      l.cancel,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: t.bodySmall?.copyWith(color: c.onDangerSoft),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
+                ExcludeSemantics(
+                  child: _Wave(
+                    level: paused ? 0 : _recorder.currentAmplitude,
+                    color: c.primary,
+                  ),
+                ),
+                const SizedBox(height: AppSpace.lg),
+                Text(
+                  _formatTimer(_recorder.elapsedMilliseconds),
+                  textAlign: TextAlign.center,
+                  style: t.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: AppSpace.md),
+                Center(
+                  child: Semantics(
+                    button: true,
+                    label: audio
+                        ? (paused ? l.voiceResume : l.voicePause)
+                        : l.voiceFinish,
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: _starting
+                          ? null
+                          : audio
+                          ? _recorder.togglePause
+                          : _finish,
+                      child: AnimatedBuilder(
+                        animation: _pulseAnimation,
+                        builder: (context, child) => Container(
+                          width: 92,
+                          height: 92,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: c.dangerSoft,
+                            border: Border.all(
+                              color: c.expense.withValues(
+                                alpha: paused
+                                    ? 0
+                                    : (_pulseAnimation.value - 0.9) * 0.8,
+                              ),
+                              width: 4,
+                            ),
+                          ),
+                          child: child,
+                        ),
+                        child: Container(
+                          width: 68,
+                          height: 68,
+                          decoration: BoxDecoration(
+                            color: c.expense,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            !audio
+                                ? Icons.stop_rounded
+                                : paused
+                                ? Icons.mic_rounded
+                                : Icons.pause_rounded,
+                            color: c.surface,
+                            size: 32,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: AppSpace.md),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton.icon(
-                    onPressed: _starting || _errorMessage != null ? null : _finish,
-                    icon: const Icon(Icons.check_rounded, size: 20),
-                    label: Text(
-                      _mode == VoiceRecordMode.textOnly
-                          ? 'Tulis ke Catatan'
-                          : 'Selesai & Pasang',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                const SizedBox(height: AppSpace.sm),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    status,
+                    textAlign: TextAlign.center,
+                    style: t.bodySmall?.copyWith(color: c.muted),
+                  ),
+                ),
+                if (!audio) ...[
+                  const SizedBox(height: AppSpace.lg),
+                  Container(
+                    constraints: const BoxConstraints(
+                      minHeight: 76,
+                      maxHeight: 140,
                     ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
+                    decoration: BoxDecoration(
+                      color: c.subtle,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                    ),
+                    padding: const EdgeInsets.all(AppSpace.md),
+                    child: SingleChildScrollView(
+                      reverse: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.voiceTranscriptLabel,
+                            style: TextStyle(
+                              fontSize: AppFontSize.caption,
+                              fontWeight: FontWeight.w600,
+                              color: c.muted,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.xs),
+                          Text(
+                            _recorder.liveTranscript.isEmpty
+                                ? l.voiceTranscriptEmpty
+                                : _recorder.liveTranscript,
+                            style: TextStyle(
+                              color: _recorder.liveTranscript.isEmpty
+                                  ? c.muted
+                                  : c.ink,
+                              fontSize: AppFontSize.body,
+                              fontWeight: FontWeight.w500,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ),
-          ],
+              const SizedBox(height: AppSpace.lg),
+              FilledButton(
+                onPressed: _starting || _errorMessage != null ? null : _finish,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(l.voiceContinue),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ModeButton extends StatelessWidget {
-  const _ModeButton({
-    required this.title,
-    required this.sub,
-    required this.selected,
-    required this.onTap,
-  });
+/// Gelombang suara: batang-batang tipis selebar sheet, tinggi mengikuti
+/// kerasnya suara.
+class _Wave extends StatelessWidget {
+  const _Wave({required this.level, required this.color});
 
-  final String title;
-  final String sub;
-  final bool selected;
-  final VoidCallback onTap;
+  final double level;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final t = Theme.of(context).textTheme;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: AppMotion.instant,
-          curve: AppMotion.curve,
-          padding: const EdgeInsets.symmetric(vertical: AppSpace.sm, horizontal: AppSpace.xs),
-          decoration: BoxDecoration(
-            color: selected ? colors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            boxShadow: selected ? controlShadow(colors) : null,
-          ),
-          child: Column(
+    const pattern = [0.35, 0.6, 0.45, 0.9, 0.55, 0.75, 0.4, 1.0, 0.5, 0.7];
+    return SizedBox(
+      height: 48,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final count = (box.maxWidth / 10).floor().clamp(8, 48);
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: t.bodySmall?.copyWith(
-                  fontSize: AppFontSize.caption,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? colors.ink : colors.muted,
+              for (var i = 0; i < count; i++)
+                AnimatedContainer(
+                  duration: AppMotion.instant,
+                  width: 4,
+                  height: (8 + 40 * level * pattern[i % pattern.length]).clamp(
+                    8.0,
+                    48.0,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 1),
-              Text(
-                sub,
-                textAlign: TextAlign.center,
-                style: t.bodySmall?.copyWith(
-                  fontSize: AppFontSize.caption,
-                  color: selected ? colors.primary : colors.muted,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                ),
-              ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }

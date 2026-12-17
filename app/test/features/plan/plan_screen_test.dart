@@ -323,7 +323,7 @@ void main() {
       _plan('Kemarin', '2026-11-22', done: true),
     ], home: PlanScreen(now: _night));
     expect(find.text('0/2 selesai'), findsOneWidget);
-    expect(find.text('1 hari tuntas'), findsOneWidget);
+    expect(find.text('0 persen'), findsOneWidget);
 
     await _tap(tester, find.byTooltip('Atur Lari'));
     await tester.enterText(find.byType(TextField).last, 'Lari pagi');

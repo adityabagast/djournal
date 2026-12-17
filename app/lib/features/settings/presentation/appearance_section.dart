@@ -5,6 +5,7 @@ import '../../../core/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 import 'custom_accent_sheet.dart';
 import '../../../core/tokens.dart';
 
@@ -48,88 +49,97 @@ class AppearanceSection extends ConsumerWidget {
       );
     }
 
+    final c = context.colors;
+    final hintStyle = TextStyle(fontSize: AppFontSize.body, color: c.muted);
+    const hintPadding = EdgeInsets.fromLTRB(
+      AppSpace.xs,
+      AppSpace.sm,
+      AppSpace.xs,
+      0,
+    );
+    final accents = [
+      for (final o in AccentPresets.all)
+        _AccentOption(
+          label: accentName(l, o.id),
+          color: o.color,
+          selected: accentId == o.id,
+          onTap: () =>
+              ref.read(settingsRepositoryProvider).set('accent_color', o.id),
+        ),
+      _AccentOption(
+        label: l.accentCustom,
+        semanticLabel: l.accentCustomA11y,
+        color: customHex == null ? null : hexColor(customHex),
+        icon: customHex == null
+            ? Icons.add
+            : (customSelected ? null : Icons.edit_outlined),
+        selected: customSelected,
+        onTap: pickCustom,
+      ),
+    ];
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          padding: const EdgeInsets.all(AppSpace.lg),
-          child: Row(
-            children: [
-              for (final (m, label) in [
-                (ThemeMode.system, l.themeSystem),
-                (ThemeMode.light, l.themeLight),
-                (ThemeMode.dark, l.themeDark),
-              ]) ...[
-                if (m != ThemeMode.system) const SizedBox(width: AppSpace.md),
-                Expanded(
-                  child: _ModeOption(
-                    mode: m,
-                    label: label,
-                    selected: mode == m,
-                    onTap: () => pick(m),
-                  ),
-                ),
-              ],
-            ],
+        CapsLabel(
+          l.themeTitle,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.xs,
+            0,
+            AppSpace.xs,
+            AppSpace.sm,
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.xs, 0),
-          child: Text(
-            hint,
-            style: TextStyle(fontSize: AppFontSize.body, color: context.colors.muted),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.xl, AppSpace.xs, AppSpace.sm),
-          child: Text(
-            l.accentTitle,
-            style: TextStyle(
-              fontSize: AppFontSize.body,
-              fontWeight: FontWeight.w600,
-              color: context.colors.muted,
-            ),
-          ),
-        ),
-        AppCard(
-          padding: const EdgeInsets.all(AppSpace.lg),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 12,
-            children: [
-              for (final o in AccentPresets.all)
-                SizedBox(
-                  width: 88,
-                  child: _AccentOption(
-                    label: accentName(l, o.id),
-                    color: o.color,
-                    selected: accentId == o.id,
-                    onTap: () => ref
-                        .read(settingsRepositoryProvider)
-                        .set('accent_color', o.id),
-                  ),
-                ),
-              SizedBox(
-                width: 88,
-                child: _AccentOption(
-                  label: l.accentCustom,
-                  semanticLabel: l.accentCustomA11y,
-                  color: customHex == null ? null : hexColor(customHex),
-                  icon: customHex == null
-                      ? Icons.add
-                      : (customSelected ? null : Icons.edit_outlined),
-                  selected: customSelected,
-                  onTap: pickCustom,
+        Row(
+          children: [
+            for (final (m, label) in [
+              (ThemeMode.system, l.themeSystem),
+              (ThemeMode.light, l.themeLight),
+              (ThemeMode.dark, l.themeDark),
+            ]) ...[
+              if (m != ThemeMode.system) const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: _ModeOption(
+                  mode: m,
+                  label: label,
+                  selected: mode == m,
+                  onTap: () => pick(m),
                 ),
               ),
             ],
+          ],
+        ),
+        Padding(
+          padding: hintPadding,
+          child: Text(hint, style: hintStyle),
+        ),
+        CapsLabel(l.accentTitle),
+        AppCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.sm,
+            vertical: AppSpace.md,
+          ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final cell = box.maxWidth / 4;
+              return Wrap(
+                runSpacing: AppSpace.sm,
+                children: [
+                  for (final a in accents)
+                    SizedBox(
+                      width: cell,
+                      child: Center(child: a),
+                    ),
+                ],
+              );
+            },
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.xs, 0),
+          padding: hintPadding,
           child: Text(
             customSelected ? l.accentCustomHint(customHex!) : l.accentHint,
-            style: TextStyle(fontSize: AppFontSize.body, color: context.colors.muted),
+            style: hintStyle,
           ),
         ),
       ],
@@ -147,18 +157,6 @@ String accentName(AppLocalizations l, String id) => switch (id) {
   'teal' => l.accentTeal,
   _ => id,
 };
-
-/// Gradasi pelangi tombol Kustom sebelum ada warna kustom.
-const _rainbow = SweepGradient(
-  colors: [
-    Color(0xFFE5484D),
-    Color(0xFFF5A524),
-    Color(0xFF46A758),
-    Color(0xFF0EA5E9),
-    Color(0xFF6E56CF),
-    Color(0xFFE5484D),
-  ],
-);
 
 /// Satu warna aksen: lingkaran warna dengan centang saat terpilih, plus
 /// namanya. Mirip _ModeOption, tapi tanpa gambar mini. [color] null =
@@ -185,51 +183,38 @@ class _AccentOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = this.color;
-    final fg = color == null ? Colors.white : readableOn(color);
+    final fg = color == null ? c.muted : readableOn(color);
     final mark = selected ? Icons.check : icon;
-    return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      button: true,
-      label: semanticLabel ?? label,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.xxs),
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                padding: const EdgeInsets.all(AppSpace.xxs),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? c.primary : c.line,
-                    width: 2,
-                  ),
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color,
-                    gradient: color == null ? _rainbow : null,
-                  ),
-                  child: mark == null ? null : Icon(mark, size: 18, color: fg),
-                ),
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        button: true,
+        label: semanticLabel ?? label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 52,
+            height: 52,
+            padding: const EdgeInsets.all(AppSpace.xxs),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? c.ink : Colors.transparent,
+                width: 2,
               ),
-              const SizedBox(height: AppSpace.sm),
-              FitText(
-                label,
-                alignment: Alignment.center,
-                style: TextStyle(
-                  fontSize: AppFontSize.meta,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                ),
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color ?? c.surface,
+                border: color == null ? Border.all(color: c.line) : null,
               ),
-            ],
+              child: mark == null ? null : Icon(mark, size: 20, color: fg),
+            ),
           ),
         ),
       ),
@@ -260,9 +245,9 @@ class _ModeOption extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: selected ? c.primarySoft : Colors.transparent,
+        color: c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(
             color: selected ? c.primary : c.line,
             width: selected ? 2 : 1,
@@ -270,49 +255,25 @@ class _ModeOption extends StatelessWidget {
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.md, AppSpace.sm, AppSpace.sm),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.sm,
+              AppSpace.md,
+              AppSpace.sm,
+              AppSpace.md,
+            ),
             child: Column(
               children: [
                 _MiniScreen(mode: mode),
-                const SizedBox(height: AppSpace.sm),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 16,
-                      height: 16,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: selected ? c.primary : c.muted,
-                          width: 2,
-                        ),
-                      ),
-                      child: selected
-                          ? Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: c.primary,
-                              ),
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                    Flexible(
-                      child: FitText(
-                        label,
-                        style: const TextStyle(
-                          fontSize: AppFontSize.body,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: AppSpace.md),
+                FitText(
+                  label,
+                  alignment: Alignment.center,
+                  style: TextStyle(
+                    fontSize: AppFontSize.body,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -334,7 +295,10 @@ class _MiniScreen extends StatelessWidget {
       child: ColoredBox(
         color: p.background,
         child: Padding(
-          padding: EdgeInsets.only(left: left ? AppSpace.sm : 0, top: AppSpace.sm),
+          padding: EdgeInsets.only(
+            left: left ? AppSpace.sm : 0,
+            top: AppSpace.sm,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -354,7 +318,9 @@ class _MiniScreen extends StatelessWidget {
               for (final h in [16.0, 24.0]) ...[
                 Container(
                   height: h,
-                  margin: EdgeInsets.only(right: split && left ? 0 : AppSpace.sm),
+                  margin: EdgeInsets.only(
+                    right: split && left ? 0 : AppSpace.sm,
+                  ),
                   decoration: BoxDecoration(
                     color: p.surface,
                     borderRadius: split
@@ -383,7 +349,7 @@ class _MiniScreen extends StatelessWidget {
     final first = mode == ThemeMode.dark ? AppPalette.dark : AppPalette.light;
     return Container(
       width: 64,
-      height: 92,
+      height: 104,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.md),

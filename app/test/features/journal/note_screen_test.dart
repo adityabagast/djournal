@@ -125,7 +125,10 @@ void main() {
 
   Future<void> back(WidgetTester tester) async {
     await tester.pump();
-    await tester.tap(find.byType(BackButton));
+    // Catatan baru memakai tombol tutup (X), catatan lama tombol kembali.
+    await tester.tap(
+      find.byWidgetPredicate((w) => w is BackButton || w is CloseButton),
+    );
     await settle(tester);
   }
 

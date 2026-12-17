@@ -17,15 +17,15 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/mascot.dart';
 import '../../journal/presentation/entry_form_screen.dart';
 import '../../journal/presentation/journal_screen.dart';
-import '../../journal/presentation/voice/voice_record_sheet.dart';
 import '../../money/presentation/money_screen.dart';
+import '../../money/presentation/quick_capture_sheet.dart';
 import '../../money/presentation/tx_form_screen.dart';
 import '../../report/presentation/report_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../today/presentation/today_screen.dart';
 import '../../../core/tokens.dart';
-import '../../../core/widgets/app_sheet.dart';
+import '../providers/shell_providers.dart';
 import 'home_dock.dart';
 
 /// Kerangka utama: 4 tab yang bisa digeser + floating dock dengan tombol
@@ -104,10 +104,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final nav = Navigator.of(context)..popUntil((r) => r.isFirst);
     switch (uri.host) {
       case 'tx':
-        _goTo(2);
+        _goTo(_moneyTab);
         TxFormScreen.open(nav.context);
       case 'write':
-        _goTo(1);
+        _goTo(_journalTab);
         EntryFormScreen.open(nav.context);
     }
   }
@@ -116,6 +116,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// animasi geser hanya saat jari menggeser halaman.
   void _goTo(int i) {
     setState(() => _index = i);
+    ref.read(shellTabProvider.notifier).go(i);
     if (_pages.hasClients) {
       _pages.jumpToPage(i);
     } else {
@@ -126,98 +127,40 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
   }
 
+  static const _moneyTab = AppTab.money;
+  static const _journalTab = AppTab.journal;
+
   static const _tabs = [
     TodayScreen(),
-    JournalScreen(),
     MoneyScreen(),
+    JournalScreen(),
     ReportScreen(),
   ];
 
+  /// Tombol + di dock: catat cepat (R.2); di tab Jurnal langsung menulis
+  /// catatan baru.
   Future<void> _openQuickAdd() async {
-    final l = context.l10n;
-    final choice = await showAppSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 480),
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.md, AppSpace.xl, AppSpace.xxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: AppSpace.lg),
-              Text(
-                l.quickAdd,
-                style: Theme.of(ctx).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: AppSpace.md),
-              _QuickAction(
-                icon: Icons.account_balance_wallet_outlined,
-                fg: context.colors.fg(const Color(0xFF9A3412)),
-                bg: context.colors.isDark
-                    ? context.colors.soft(const Color(0xFF9A3412))
-                    : const Color(0xFFFCE9DD),
-                title: l.quickAddTx,
-                subtitle: l.quickAddTxSub,
-                onTap: () => Navigator.pop(ctx, 'tx'),
-              ),
-              const SizedBox(height: AppSpace.md),
-              _QuickAction(
-                icon: Icons.menu_book_outlined,
-                fg: context.colors.onPrimarySoft,
-                bg: context.colors.primarySoft,
-                title: l.quickAddJournal,
-                subtitle: l.quickAddJournalSub,
-                onTap: () => Navigator.pop(ctx, 'journal'),
-              ),
-              const SizedBox(height: AppSpace.md),
-              _QuickAction(
-                icon: Icons.mic_rounded,
-                fg: context.colors.primary,
-                bg: context.colors.primarySoft,
-                title: l.quickAddVoice,
-                subtitle: l.quickAddVoiceSub,
-                onTap: () => Navigator.pop(ctx, 'voice'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!mounted) return;
-    switch (choice) {
-      case 'tx':
-        TxFormScreen.open(context);
-      case 'journal':
-        EntryFormScreen.open(context);
-      case 'voice':
-        final rec = await VoiceRecordSheet.show(context);
-        if (rec != null && mounted) {
-          EntryFormScreen.open(
-            context,
-            initialAudioPath: rec.audioPath.isEmpty ? null : rec.audioPath,
-            initialAudioDurationMs: rec.durationMs,
-            initialAudioTranscript: rec.transcript.isEmpty
-                ? null
-                : rec.transcript,
-          );
-        }
+    if (_index == _journalTab) {
+      await EntryFormScreen.open(context);
+      return;
     }
+    await QuickCaptureSheet.open(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final account = ref.watch(accountProvider);
+    // Pindah tab dari dalam layar (mis. "Lihat semua" di Beranda).
+    ref.listen(shellTabProvider, (_, tab) {
+      if (tab != _index) _goTo(tab);
+    });
 
     final navItems = [
-      (Icons.home_outlined, l.navToday, 'Ctrl+1'),
-      (Icons.menu_book_outlined, l.navJournal, 'Ctrl+2'),
-      (Icons.account_balance_wallet_outlined, l.navMoney, 'Ctrl+3'),
-      (Icons.bar_chart_rounded, l.navReport, 'Ctrl+4'),
+      (Icons.home_outlined, l.navHome, 'Ctrl+1'),
+      (Icons.account_balance_wallet_outlined, l.navMoneyShort, 'Ctrl+2'),
+      (Icons.menu_book_outlined, l.navJournal, 'Ctrl+3'),
+      (Icons.insights_rounded, l.navInsight, 'Ctrl+4'),
     ];
 
     return CallbackShortcuts(
@@ -279,7 +222,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                     bottom: false,
                     child: PageView(
                       controller: _pages,
-                      onPageChanged: (i) => setState(() => _index = i),
+                      onPageChanged: (i) {
+                        setState(() => _index = i);
+                        ref.read(shellTabProvider.notifier).go(i);
+                      },
                       children: [
                         for (final tab in _tabs) _KeepAlive(child: tab),
                       ],
@@ -645,73 +591,5 @@ class _KeepAliveState extends State<_KeepAlive>
   Widget build(BuildContext context) {
     super.build(context);
     return widget.child;
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.fg,
-    required this.bg,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color fg;
-  final Color bg;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: context.colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(color: context.colors.line),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.lg),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(icon, color: fg, size: 22),
-              ),
-              const SizedBox(width: AppSpace.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: AppFontSize.body,
-                        color: context.colors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

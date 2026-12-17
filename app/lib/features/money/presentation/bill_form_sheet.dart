@@ -6,8 +6,11 @@ import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../../../core/database/app_database.dart';
 import '../../../providers.dart';
+import '../domain/assets.dart';
 import '../../../core/tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 
 class BillFormSheet extends ConsumerStatefulWidget {
   const BillFormSheet({super.key, this.existing});
@@ -34,6 +37,7 @@ class _BillFormSheetState extends ConsumerState<BillFormSheet> {
   String? _selectedWalletId;
   String _repeatInterval = 'monthly';
   bool _showTitleError = false;
+  bool _showAmountError = false;
 
   bool get _isEdit => widget.existing != null;
 
@@ -59,12 +63,14 @@ class _BillFormSheetState extends ConsumerState<BillFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+    final l = context.l10n;
+    final c = context.colors;
     final wallets = ref.watch(walletsProvider).value ?? const [];
-    final activeWallets = wallets.where((w) => !w.isArchived).toList();
+    final activeWallets = wallets
+        .where((w) => !w.isArchived && !isAssetWallet(w))
+        .toList();
 
-    // Dompet lama bisa sudah diarsip/dihapus; dropdown akan crash kalau
-    // nilainya tidak ada di daftar pilihan.
+    // Dompet lama bisa sudah diarsip/dihapus.
     if (_selectedWalletId != null &&
         !activeWallets.any((w) => w.id == _selectedWalletId)) {
       _selectedWalletId = null;
@@ -79,95 +85,111 @@ class _BillFormSheetState extends ConsumerState<BillFormSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SheetHandle(),
-          const SizedBox(height: AppSpace.lg),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  _isEdit ? 'Ubah Tagihan' : 'Jadwalkan Tagihan Baru',
-                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  _isEdit ? l.billEditTitle : l.billsNew,
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               if (_isEdit)
                 IconButton(
                   onPressed: _delete,
-                  icon: Icon(Icons.delete_outline, color: context.colors.expense),
-                  tooltip: 'Hapus Tagihan',
+                  icon: Icon(Icons.delete_outline, color: c.expense),
+                  tooltip: l.billDelete,
                 ),
             ],
           ),
-          const SizedBox(height: AppSpace.lg),
+          const SizedBox(height: AppSpace.sm),
+          BigAmountField(
+            controller: _amountController,
+            label: l.amount,
+            autofocus: !_isEdit,
+            errorText: _showAmountError ? l.amountRequired : null,
+            onChanged: (_) {
+              if (_showAmountError) setState(() => _showAmountError = false);
+            },
+          ),
+          const SizedBox(height: AppSpace.md),
           TextField(
             controller: _titleController,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              labelText: 'Nama Tagihan',
-              hintText: 'Misal: Wi-Fi IndiHome / Listrik PLN',
-              errorText: _showTitleError ? 'Nama wajib diisi' : null,
+              labelText: l.billName,
+              hintText: l.billNameHint,
+              errorText: _showTitleError ? l.nameRequired : null,
             ),
             onChanged: (_) {
               if (_showTitleError) setState(() => _showTitleError = false);
             },
           ),
-          const SizedBox(height: AppSpace.lg),
-          TextField(
-            controller: _amountController,
-            keyboardType: TextInputType.number,
-            inputFormatters: [ThousandsInputFormatter()],
-            decoration: const InputDecoration(
-              labelText: 'Nominal Tagihan (Rp)',
-              prefixText: 'Rp ',
-            ),
-          ),
-          const SizedBox(height: AppSpace.lg),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: _selectedWalletId,
-            decoration: const InputDecoration(
-              labelText: 'Rencana Bayar Dari Dompet',
-            ),
-            items: [
-              for (final w in activeWallets)
-                DropdownMenuItem(
-                  value: w.id,
-                  child: Text(w.name, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (val) => setState(() => _selectedWalletId = val),
-          ),
-          const SizedBox(height: AppSpace.lg),
+          const SizedBox(height: AppSpace.md),
           InkWell(
             onTap: _pickDate,
             borderRadius: BorderRadius.circular(AppRadius.md),
             child: InputDecorator(
-              decoration: const InputDecoration(
-                labelText: 'Tanggal Jatuh Tempo',
-                suffixIcon: Icon(Icons.calendar_today_outlined, size: 20),
+              decoration: InputDecoration(
+                labelText: l.billDue,
+                suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20),
               ),
               child: Text(
-                DateFormat('EEEE, d MMMM yyyy', 'id').format(_selectedDate),
-                style: t.bodyMedium,
+                DateFormat(
+                  'd MMMM yyyy',
+                  context.localeTag,
+                ).format(_selectedDate),
+                style: TextStyle(fontSize: AppFontSize.bodyLg, color: c.ink),
               ),
             ),
           ),
-          const SizedBox(height: AppSpace.lg),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: _repeatInterval,
-            decoration: const InputDecoration(
-              labelText: 'Pengulangan',
+          const SizedBox(height: AppSpace.md),
+          Semantics(
+            label: l.billRepeat,
+            container: true,
+            child: PillSegments<String>(
+              values: const ['monthly', 'once', 'yearly'],
+              labels: [
+                l.billRepeatMonthly,
+                l.billRepeatOnce,
+                l.billRepeatYearly,
+              ],
+              selected: _repeatInterval,
+              onChanged: (v) => setState(() => _repeatInterval = v),
             ),
-            items: const [
-              DropdownMenuItem(value: 'monthly', child: Text('Bulanan (Tiap Bulan)')),
-              DropdownMenuItem(value: 'once', child: Text('Satu Kali Saja')),
-              DropdownMenuItem(value: 'yearly', child: Text('Tahunan')),
-            ],
-            onChanged: (val) => setState(() => _repeatInterval = val ?? 'monthly'),
           ),
+          if (activeWallets.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.lg),
+            Text(
+              l.payFrom,
+              style: TextStyle(fontSize: AppFontSize.body, color: c.muted),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            Semantics(
+              label: l.payFrom,
+              container: true,
+              child: Wrap(
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.sm,
+                children: [
+                  for (final w in activeWallets)
+                    ChoicePill(
+                      label: w.name,
+                      selected: w.id == _selectedWalletId,
+                      onTap: () => setState(() => _selectedWalletId = w.id),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpace.xl),
-          FilledButton(
-            onPressed: _save,
-            child: Text(_isEdit ? 'Simpan Perubahan' : 'Jadwalkan Tagihan'),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: _save,
+              child: Text(_isEdit ? l.save : l.billSchedule),
+            ),
           ),
         ],
       ),
@@ -197,7 +219,10 @@ class _BillFormSheetState extends ConsumerState<BillFormSheet> {
       return;
     }
     final amount = parseAmount(_amountController.text);
-    if (amount <= 0) return;
+    if (amount <= 0) {
+      setState(() => _showAmountError = true);
+      return;
+    }
 
     final dueDateStr = toLocalDate(_selectedDate);
     final repo = ref.read(billRepositoryProvider);
@@ -226,18 +251,16 @@ class _BillFormSheetState extends ConsumerState<BillFormSheet> {
   Future<void> _delete() async {
     final e = widget.existing;
     if (e == null) return;
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Tagihan?'),
-        content: Text(
-          '${e.title} (${rupiah(e.amount)}) akan dihapus dari daftar. '
-          'Tindakan ini tidak bisa dibatalkan.',
-        ),
+        title: Text(l.billDeleteAsk),
+        content: Text(l.billDeleteBody(e.title, rupiah(e.amount))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(l.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -245,7 +268,7 @@ class _BillFormSheetState extends ConsumerState<BillFormSheet> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus'),
+            child: Text(l.delete),
           ),
         ],
       ),

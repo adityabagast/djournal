@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +11,8 @@ import '../data/journal_repository.dart';
 import '../../money/domain/money_snapshot.dart';
 import '../../../providers.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
+import '../../../core/widgets/image_viewer.dart';
 import '../../money/presentation/money_widgets.dart';
 import '../../../core/widgets/mascot.dart';
 import 'mood.dart';
@@ -16,6 +20,7 @@ import '../../money/presentation/tx_form_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import 'entry_form_screen.dart';
 import 'entry_rows.dart';
+import 'journal_shelf.dart';
 import 'voice/voice_player_card.dart';
 import '../../../core/tokens.dart';
 
@@ -35,6 +40,8 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
 
   /// 0 = minggu ini, -1 = minggu lalu, dst.
   int _weekOffset = 0;
+
+  _JournalTab _tab = _JournalTab.timeline;
 
   void _toggleDay(String date) =>
       setState(() => _selected = _selected == date ? null : date);
@@ -198,17 +205,42 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
           );
         }
 
+        final selectedBook = ref.watch(selectedJournalBookProvider);
+        final books = ref.watch(journalBooksProvider);
+        final todayKey = toLocalDate(now);
+        final showPrompt =
+            entries.isNotEmpty &&
+            selectedBook == null &&
+            _selected == null &&
+            !entries.any((e) => e.entryDate == todayKey);
+        final shown = filteredEntries
+            .where((e) => inBook(e, selectedBook))
+            .toList();
+
         return ListView(
           padding: context.screenPadding,
           children: [
-            header,
+            _JournalHeader(books: books.length + 1, entries: entries.length),
             const SizedBox(height: AppSpace.lg),
-            if (entries.isNotEmpty) ...[
-              const _PromptCard(),
-              const SizedBox(height: AppSpace.lg),
-            ],
-            weekStripWidget,
-            const SizedBox(height: AppSpace.lg),
+            JournalBookshelf(
+              books: books,
+              counts: bookCounts(entries),
+              selected: selectedBook,
+              onSelect: ref.read(selectedJournalBookProvider.notifier).set,
+              onNewBook: () async {
+                final name = await NewBookSheet.show(context);
+                if (name != null) {
+                  ref.read(selectedJournalBookProvider.notifier).set(name);
+                }
+              },
+            ),
+            const SizedBox(height: AppSpace.xl),
+            _JournalTabs(
+              tab: _tab,
+              onTab: (t) => setState(() => _tab = t),
+              onPickDate: _pickDate,
+            ),
+            const SizedBox(height: AppSpace.sm),
             if (_selected != null)
               _FilterBar(
                 date: _selected!,
@@ -220,51 +252,316 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 tint: MascotTint.peach,
                 title: l.mascotJournalEmptyTitle,
                 message: l.mascotJournalEmptyBody,
-                size: 180,
+                size: 160,
                 action: FilledButton(
                   onPressed: () => EntryFormScreen.open(context),
                   child: Text(l.mascotWriteEntry),
                 ),
               )
-            else if (groups.isEmpty)
-              MascotEmpty(
-                pose: MascotPose.mencari,
-                tint: MascotTint.sky,
-                title: l.journalDayEmptyTitle,
-                message: l.journalDayEmptyBody,
-                size: 140,
-                action: FilledButton(
-                  onPressed: () =>
-                      EntryFormScreen.open(context, initialDate: _selected),
-                  child: Text(l.writeForThisDay),
-                ),
-              ),
-            for (final MapEntry(key: date, value: items) in groups.entries) ...[
-              _DayHeader(date: date, entries: entries, snapshot: snap),
-              AppCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.lg,
-                  vertical: AppSpace.xxs,
-                ),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      EntryListRow(
-                        entry: items[i],
-                        showDivider: i < items.length - 1,
-                        onTap: () =>
-                            EntryFormScreen.open(context, existing: items[i]),
-                      ),
+            else
+              ...switch (_tab) {
+                _JournalTab.timeline => [
+                  if (showPrompt) ...[
+                    const _PromptCard(),
+                    const SizedBox(height: AppSpace.lg),
                   ],
-                ),
-              ),
-              const SizedBox(height: AppSpace.lg),
-            ],
+                  if (shown.isEmpty)
+                    MascotEmpty(
+                      pose: MascotPose.mencari,
+                      tint: MascotTint.sky,
+                      title: l.journalDayEmptyTitle,
+                      message: _selected != null
+                          ? l.journalDayEmptyBody
+                          : l.journalBookEmpty,
+                      size: 130,
+                      action: FilledButton(
+                        onPressed: () => EntryFormScreen.open(
+                          context,
+                          initialDate: _selected,
+                        ),
+                        child: Text(l.writeForThisDay),
+                      ),
+                    ),
+                  for (final (i, e) in shown.indexed) ...[
+                    if (i == 0 || shown[i - 1].entryDate != e.entryDate)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpace.xs,
+                          i == 0 ? 0 : AppSpace.sm,
+                          AppSpace.xs,
+                          AppSpace.sm,
+                        ),
+                        child: _DayHeader(
+                          date: e.entryDate,
+                          entries: entries,
+                          snapshot: snap,
+                        ),
+                      ),
+                    JournalEntryCard(
+                      entry: e,
+                      snapshot: snap,
+                      onTap: () => EntryFormScreen.open(context, existing: e),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                  ],
+                ],
+                _JournalTab.photos => [_PhotoGrid(entries: shown)],
+                _JournalTab.voice => [_VoiceList(entries: shown)],
+              },
           ],
         );
       },
     );
   }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selected == null ? now : parseLocalDate(_selected!),
+      firstDate: DateTime(2000),
+      lastDate: now,
+    );
+    if (picked != null && mounted) {
+      setState(() => _selected = toLocalDate(picked));
+    }
+  }
+}
+
+enum _JournalTab { timeline, photos, voice }
+
+/// "Jurnal" + "3 buku · 47 catatan" + tombol cari.
+class _JournalHeader extends StatelessWidget {
+  const _JournalHeader({required this.books, required this.entries});
+
+  final int books;
+  final int entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l.navJournal,
+                style: t.headlineSmall?.copyWith(
+                  fontSize: AppFontSize.display,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                l.journalBooksCount(books, entries),
+                style: TextStyle(fontSize: AppFontSize.meta, color: c.muted),
+              ),
+            ],
+          ),
+        ),
+        RoundButton(
+          icon: Icons.search_rounded,
+          size: 44,
+          tooltip: l.search,
+          onPressed: () => SearchScreen.open(context),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tab teks Linimasa | Foto | Suara + tombol pilih tanggal.
+class _JournalTabs extends StatelessWidget {
+  const _JournalTabs({
+    required this.tab,
+    required this.onTab,
+    required this.onPickDate,
+  });
+
+  final _JournalTab tab;
+  final ValueChanged<_JournalTab> onTab;
+  final VoidCallback onPickDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final c = context.colors;
+    Widget item(_JournalTab value, String label) {
+      final on = value == tab;
+      return Semantics(
+        button: true,
+        selected: on,
+        child: InkWell(
+          onTap: () => onTab(value),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: AppFontSize.title,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                    color: on ? c.ink : c.muted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: AppSpace.md,
+              children: [
+                item(_JournalTab.timeline, l.journalTabTimeline),
+                item(_JournalTab.photos, l.journalTabPhotos),
+                item(_JournalTab.voice, l.journalTabVoice),
+              ],
+            ),
+          ),
+        ),
+        RoundButton(
+          icon: Icons.calendar_today_outlined,
+          size: 40,
+          iconSize: 18,
+          tooltip: l.journalPickDate,
+          onPressed: onPickDate,
+        ),
+      ],
+    );
+  }
+}
+
+/// Semua foto di catatan, tiga kolom; ketuk untuk melihat penuh.
+class _PhotoGrid extends ConsumerWidget {
+  const _PhotoGrid({required this.entries});
+
+  final List<JournalEntry> entries;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final map = ref.watch(entryAttachmentsMapProvider);
+    final paths = [
+      for (final e in entries)
+        for (final a in map[e.id] ?? const <Attachment>[]) ?a.localPath,
+    ];
+    if (paths.isEmpty) return _EmptyNote(context.l10n.journalNoPhotos);
+    return GridView.count(
+      crossAxisCount: 3,
+      mainAxisSpacing: AppSpace.sm,
+      crossAxisSpacing: AppSpace.sm,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        for (final (i, p) in paths.indexed)
+          GestureDetector(
+            onTap: () =>
+                openImageViewer(context, paths: paths, initialIndex: i),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Image.file(
+                File(p),
+                fit: BoxFit.cover,
+                cacheWidth: 300,
+                errorBuilder: (_, _, _) => ColoredBox(
+                  color: c.subtle,
+                  child: Icon(Icons.broken_image_rounded, color: c.muted),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Catatan yang punya rekaman suara.
+class _VoiceList extends StatelessWidget {
+  const _VoiceList({required this.entries});
+
+  final List<JournalEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final voiced = [
+      for (final e in entries)
+        if (e.audioPath?.isNotEmpty == true) e,
+    ];
+    if (voiced.isEmpty) return _EmptyNote(context.l10n.journalNoVoice);
+    return Column(
+      children: [
+        for (final e in voiced) ...[
+          AppCard(
+            padding: const EdgeInsets.all(AppSpace.lg),
+            child: InkWell(
+              onTap: () => EntryFormScreen.open(context, existing: e),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [
+                      dayLabel(context, e.entryDate),
+                      entryClock(context, e.entryTime),
+                    ].where((s) => s.isNotEmpty).join(' · '),
+                    style: journalStyle(
+                      context,
+                      size: AppFontSize.caption,
+                      color: c.muted,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  Text(
+                    headlineTitle(context, e, headlineOf(e)),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: journalStyle(context, size: AppFontSize.bodyLg),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  VoicePlayerCard(
+                    audioPath: e.audioPath!,
+                    durationMs: e.audioDurationMs,
+                    compact: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+        ],
+      ],
+    );
+  }
+}
+
+class _EmptyNote extends StatelessWidget {
+  const _EmptyNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.xxxl),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: AppFontSize.body, color: context.colors.muted),
+    ),
+  );
 }
 
 class _MasterEntryItem extends StatelessWidget {
@@ -291,7 +588,10 @@ class _MasterEntryItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: 11),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: 11,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? c.primarySoft : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -349,7 +649,11 @@ class _MasterEntryItem extends StatelessWidget {
                 headline.preview!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: AppFontSize.meta, color: c.muted, height: 1.3),
+                style: TextStyle(
+                  fontSize: AppFontSize.meta,
+                  color: c.muted,
+                  height: 1.3,
+                ),
               ),
             ],
           ],
@@ -589,7 +893,12 @@ class _PromptCard extends StatelessWidget {
     final day = now.difference(DateTime(now.year)).inDays;
     return Container(
       clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.md, AppSpace.lg, 0),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.sm,
+        AppSpace.md,
+        AppSpace.lg,
+        0,
+      ),
       decoration: BoxDecoration(
         color: c.primarySoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -607,7 +916,10 @@ class _PromptCard extends StatelessWidget {
                 children: [
                   Text(
                     l.journalPromptTitle,
-                    style: TextStyle(fontSize: AppFontSize.meta, color: c.onPrimarySoft),
+                    style: TextStyle(
+                      fontSize: AppFontSize.meta,
+                      color: c.onPrimarySoft,
+                    ),
                   ),
                   const SizedBox(height: AppSpace.xxs),
                   Text(
@@ -670,7 +982,12 @@ class _WeekStrip extends StatelessWidget {
         '${DateFormat('d MMM y', context.localeTag).format(sunday)}';
 
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.xs, AppSpace.sm, AppSpace.md),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.sm,
+        AppSpace.xs,
+        AppSpace.sm,
+        AppSpace.md,
+      ),
       child: Column(
         children: [
           Row(
@@ -811,7 +1128,10 @@ class _FilterBar extends StatelessWidget {
           Expanded(
             child: Text(
               dayLabel(context, date),
-              style: TextStyle(fontSize: AppFontSize.body, color: context.colors.muted),
+              style: TextStyle(
+                fontSize: AppFontSize.body,
+                color: context.colors.muted,
+              ),
             ),
           ),
           TextButton(
@@ -850,7 +1170,12 @@ class _DayHeader extends ConsumerWidget {
     ].join(' · ');
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.xs, AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xs,
+        0,
+        AppSpace.xs,
+        AppSpace.sm,
+      ),
       // Ringkasan turun ke baris kedua kalau tidak muat.
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -859,11 +1184,17 @@ class _DayHeader extends ConsumerWidget {
         children: [
           Text(
             dayLabel(context, date),
-            style: const TextStyle(fontSize: AppFontSize.body, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: AppFontSize.body,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           Text(
             summary,
-            style: TextStyle(fontSize: AppFontSize.meta, color: context.colors.muted),
+            style: TextStyle(
+              fontSize: AppFontSize.meta,
+              color: context.colors.muted,
+            ),
           ),
         ],
       ),

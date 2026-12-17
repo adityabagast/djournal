@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme.dart';
-import '../../../core/tokens.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 import '../../../providers.dart';
 import '../../account/presentation/account_card.dart';
 import '../../backup/presentation/backup_screen.dart';
@@ -24,7 +24,6 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final t = Theme.of(context).textTheme;
     final lock = ref.watch(lockProvider);
     final drive = ref.watch(googleDriveProvider);
     final info = ref.watch(appVersionProvider).value;
@@ -39,21 +38,7 @@ class SettingsScreen extends ConsumerWidget {
     );
     final language = context.localeTag == 'en' ? 'English' : 'Indonesia';
 
-    Widget section(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.xs,
-        AppSpace.xl,
-        AppSpace.xs,
-        AppSpace.sm,
-      ),
-      child: Text(
-        text.toUpperCase(),
-        style: t.bodySmall?.copyWith(
-          fontWeight: FontWeight.w600,
-          color: context.colors.muted,
-        ),
-      ),
-    );
+    Widget section(String text) => CapsLabel(text);
 
     return SettingsPage(
       title: l.settings,

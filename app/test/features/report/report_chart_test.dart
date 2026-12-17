@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:djournal/core/database/app_database.dart';
 import 'package:djournal/features/money/domain/money_snapshot.dart';
 import 'package:djournal/features/report/presentation/report_charts.dart';
 import 'package:djournal/features/report/presentation/report_screen.dart';
+import 'package:djournal/features/report/presentation/report_detail_screen.dart';
 import 'package:djournal/l10n/app_localizations.dart';
 import 'package:djournal/providers.dart';
 
@@ -191,7 +193,9 @@ void main() {
   });
 
   group('ReportScreen Integration', () {
-    testWidgets('renders chart card and switches segments', (tester) async {
+    testWidgets('Rincian dari kartu pengeluaran: grafik minggu dan kategori', (
+      tester,
+    ) async {
       // Laporan dibuka di bulan berjalan: transaksi harus bertanggal hari
       // ini, bukan tanggal tetap, supaya tes tidak gagal saat ganti bulan.
       final now = DateTime.now();
@@ -228,28 +232,40 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Cek judul Analisis Pengeluaran dan tombol segmen
-      expect(find.text('Analisis Pengeluaran'), findsOneWidget);
-      expect(find.text('Kategori'), findsOneWidget);
-      expect(find.text('Mingguan'), findsOneWidget);
-
-      // Cek chart donut muncul
-      expect(find.byType(ExpenseDonutChart), findsOneWidget);
-
-      // Tap Mingguan segmen
-      await tester.tap(find.text('Mingguan'));
+      // Kartu pengeluaran membuka Rincian: grafik per minggu dulu.
+      await tester.tap(find.text('Rincian'));
       await tester.pumpAndSettle();
-
+      expect(find.text('Pengeluaran per minggu'), findsOneWidget);
       expect(find.byType(WeeklyBarChart), findsOneWidget);
 
-      // Cek navigasi bulan sebelumnya
+      // Ganti ke Kategori: donat tetap ada.
+      await tester.tap(find.text('Kategori'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pengeluaran per kategori'), findsOneWidget);
+      expect(find.byType(ExpenseDonutChart), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(ReportDetailScreen))).pop();
+      await tester.pumpAndSettle();
+      final list = find.byType(Scrollable).first;
+
+      // Cek navigasi bulan sebelumnya (di header, gulir ke atas lagi)
       final prevBtn = find.byTooltip('Bulan sebelumnya');
+      await tester.scrollUntilVisible(prevBtn, -300, scrollable: list);
+      await tester.pumpAndSettle();
       expect(prevBtn, findsOneWidget);
       await tester.tap(prevBtn);
       await tester.pumpAndSettle();
 
-      // Tombol "Bulan ini" muncul saat mundur ke bulan lalu
-      expect(find.text('Bulan ini'), findsOneWidget);
+      // Label pindah ke bulan lalu; tombol bulan berikutnya aktif lagi.
+      final prev = DateTime(now.year, now.month - 1);
+      expect(
+        find.text(DateFormat('MMMM y', 'id').format(prev)),
+        findsOneWidget,
+      );
+      final next = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.chevron_right_rounded),
+      );
+      expect(next.onPressed, isNotNull);
     });
   });
 }

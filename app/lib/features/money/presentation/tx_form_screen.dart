@@ -11,6 +11,7 @@ import '../../../core/database/app_database.dart';
 import '../domain/money_snapshot.dart';
 import '../../../providers.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 import 'money_widgets.dart';
 import '../../../core/widgets/image_viewer.dart';
 import '../../../core/widgets/mascot.dart';
@@ -36,7 +37,15 @@ class TxFormScreen extends ConsumerStatefulWidget {
     this.initialType,
     this.sharedReceipt,
     this.fromScan = false,
+    this.startScan = false,
+    this.repeatOf,
   });
+
+  /// "Catat lagi": transaksi baru dengan isi sama, waktu sekarang.
+  final MoneyTx? repeatOf;
+
+  /// Langsung minta foto struk saat form terbuka (ikon scan di Beranda).
+  final bool startScan;
 
   final MoneyTx? existing;
 
@@ -60,6 +69,8 @@ class TxFormScreen extends ConsumerStatefulWidget {
     String? initialWalletId,
     String? initialType,
     String? sharedReceipt,
+    bool startScan = false,
+    MoneyTx? repeatOf,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
@@ -69,6 +80,8 @@ class TxFormScreen extends ConsumerStatefulWidget {
           initialWalletId: initialWalletId,
           initialType: initialType,
           sharedReceipt: sharedReceipt,
+          startScan: startScan,
+          repeatOf: repeatOf,
         ),
       ),
     );
@@ -118,13 +131,23 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
   void initState() {
     super.initState();
     final e = widget.existing;
-    _type = e?.type ?? widget.initialType ?? 'expense';
-    _categoryId = e?.categoryId;
-    _walletId = e?.walletId ?? widget.initialWalletId;
-    _toWalletId = e?.toWalletId;
+    final r = widget.repeatOf;
+    _type = e?.type ?? r?.type ?? widget.initialType ?? 'expense';
+    _categoryId = e?.categoryId ?? r?.categoryId;
+    _walletId = e?.walletId ?? r?.walletId ?? widget.initialWalletId;
+    _toWalletId = e?.toWalletId ?? r?.toWalletId;
+    if (r != null) {
+      _expr = AmountExpression.of(r.amount);
+      _note.text = r.note ?? '';
+    }
     _occurredAt =
         e?.occurredAt.toLocal() ?? widget.initialDate ?? DateTime.now();
-    _keypad = e == null && widget.sharedReceipt == null;
+    _keypad = e == null && widget.sharedReceipt == null && !widget.startScan;
+    if (widget.startScan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scanReceipt();
+      });
+    }
     // Keyboard sistem dan keypad tidak tampil bersamaan.
     _noteFocus.addListener(() {
       if (_noteFocus.hasFocus && _keypad) _closeKeypad();
@@ -613,10 +636,6 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
         path: receiptPath,
         onReplace: _scanReceipt,
       );
-    } else if (!_isEdit &&
-        _type == 'expense' &&
-        ref.watch(receiptScanServiceProvider).canScan) {
-      receiptTop = ReceiptScanCard(onTap: _scanReceipt);
     } else {
       receiptTop = null;
     }
@@ -627,28 +646,144 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
         ? '${l.today} · ${hhmm(_occurredAt)}'
         : '${DateFormat('EEE, d MMM y', context.localeTag).format(_occurredAt)} · ${hhmm(_occurredAt)}';
 
+    final canScan =
+        !_isEdit &&
+        !isTransfer &&
+        ref.watch(receiptScanServiceProvider).canScan;
+    final c = context.colors;
+
     Widget label(String text) => Text(
       text,
       style: t.bodySmall?.copyWith(
         fontSize: AppFontSize.body,
         fontWeight: FontWeight.w600,
-        color: context.colors.muted,
+        color: c.muted,
       ),
     );
 
+    // Kolom catatan dengan label di dalam (R.11/R.12).
+    final noteField = TextField(
+      controller: _note,
+      focusNode: _noteFocus,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(
+        hintText: isTransfer ? l.transferNoteHint : l.noteHint,
+        prefixIcon: Padding(
+          padding: const EdgeInsets.only(left: AppSpace.lg, right: AppSpace.md),
+          child: Text(
+            l.note,
+            style: TextStyle(fontSize: AppFontSize.body, color: c.muted),
+          ),
+        ),
+        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+      ),
+    );
+
+    final categoryHeader = Row(
+      children: [
+        label(l.category),
+        if (_categoryId != null)
+          Expanded(
+            child: Text(
+              ' · ${categoryPath(l, snap, snap.categoryById[_categoryId]!)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.bodySmall?.copyWith(
+                fontSize: AppFontSize.body,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          )
+        else
+          const Spacer(),
+        TextButton(
+          onPressed: () => CategoriesScreen.open(context, kind: _type),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            foregroundColor: c.onPrimarySoft,
+          ),
+          child: Text(l.manage),
+        ),
+      ],
+    );
+    List<Widget> categoryPills() => [
+      for (final cat in roots)
+        TxCategoryPill(
+          category: cat,
+          selected: cat.id == selectedRoot?.id,
+          onTap: () => setState(() => _categoryId = cat.id),
+        ),
+    ];
+
+    final timeCard = Material(
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: c.line),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: _pickDateTime,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: AppSpace.lg,
+          ),
+          child: Row(
+            children: [
+              label(l.time),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Text(
+                  whenLabel,
+                  textAlign: TextAlign.end,
+                  style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: AppSpace.xs),
+              Icon(Icons.chevron_right, size: 20, color: c.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final walletHint = _askWallet
+        ? Padding(
+            key: _walletKey,
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: ReceiptWalletHint(app: _payApp),
+          )
+        : null;
+    void pickWallet(String id) => setState(() {
+      _walletId = id;
+      _walletPicked = true;
+      _askWallet = false;
+    });
+
+    // Keypad terbuka (R.11): catatan, kategori bergulir, dompet & waktu ringkas.
+    final compact = _keypad && !isTransfer;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _isEdit ? l.editTxTitle : l.addTxTitle,
-          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
+        leading: const CloseButton(),
+        titleSpacing: 0,
+        title: Text(_isEdit ? l.editTxTitle : l.addTxTitle),
         actions: [
+          if (canScan)
+            RoundButton(
+              icon: Icons.document_scanner_outlined,
+              tone: RoundTone.soft,
+              tooltip: l.scanReceiptTooltip,
+              onPressed: _scanReceipt,
+            ),
           if (_isEdit)
             IconButton(
               tooltip: l.delete,
               onPressed: _delete,
               icon: const Icon(Icons.delete_outline),
             ),
+          const SizedBox(width: AppSpace.md),
         ],
       ),
       body: ListView(
@@ -659,190 +794,118 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
           AppSpace.xl,
         ),
         children: [
-          // Jenis transaksi: segmented control seperti desain.
-          Container(
-            padding: const EdgeInsets.all(AppSpace.xs),
-            decoration: BoxDecoration(
-              color: context.colors.track,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-            ),
-            child: Row(
-              children: [
-                for (final (type, text) in [
-                  ('expense', l.expense),
-                  ('income', l.income),
-                  ('transfer', l.transfer),
-                ])
-                  Expanded(
-                    child: _Segment(
-                      label: text,
-                      selected: _type == type,
-                      onTap: () => setState(() => _type = type),
-                    ),
-                  ),
-              ],
-            ),
+          PillSegments<String>(
+            values: const ['expense', 'income', 'transfer'],
+            labels: [l.expense, l.income, l.transfer],
+            selected: _type,
+            onChanged: (type) {
+              HapticFeedback.selectionClick();
+              setState(() => _type = type);
+            },
           ),
-          const SizedBox(height: AppSpace.xl),
+          const SizedBox(height: AppSpace.lg),
           AmountDisplay(
             expression: _expr,
             active: _keypad,
             showError: _showAmountError,
             color: switch (_type) {
-              'expense' => context.colors.expense,
-              'income' => context.colors.income,
+              'expense' => c.expense,
+              'income' => c.income,
               _ => null,
             },
             onTap: _openKeypad,
           ),
-          const SizedBox(height: AppSpace.xl),
+          const SizedBox(height: AppSpace.lg),
           if (receiptTop != null) ...[
             receiptTop,
-            const SizedBox(height: AppSpace.xl),
+            const SizedBox(height: AppSpace.lg),
           ],
-          if (isTransfer)
-            _TransferWallets(
-              wallets: wallets,
-              fromId: _walletId,
-              toId: _toWalletId,
-              balanceOf: (id) => _balanceExcludingThis(snap, id),
-              amount: _expr.amount,
-              label: label,
-              hideAmounts: hideAmounts,
-              onFrom: (id) => setState(() {
-                if (id == _toWalletId) _toWalletId = _walletId;
-                _walletId = id;
-              }),
-              onTo: (id) => setState(() => _toWalletId = id),
-              onSwap: () => setState(() {
-                final from = _walletId;
-                _walletId = _toWalletId;
-                _toWalletId = from;
-              }),
-            )
-          else ...[
-            Row(
-              children: [
-                label(l.category),
-                if (_categoryId != null)
-                  Expanded(
-                    child: Text(
-                      ' · ${categoryPath(l, snap, snap.categoryById[_categoryId]!)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodySmall?.copyWith(
-                        fontSize: AppFontSize.body,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  )
-                else
-                  const Spacer(),
-                TextButton(
-                  onPressed: () => CategoriesScreen.open(context, kind: _type),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  child: Text(l.manage),
-                ),
-              ],
+          if (compact) ...[
+            noteField,
+            const SizedBox(height: AppSpace.md),
+            categoryHeader,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(spacing: AppSpace.sm, children: categoryPills()),
             ),
-            const SizedBox(height: AppSpace.xs),
+            const SizedBox(height: AppSpace.md),
+            ?walletHint,
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
-                for (final c in roots)
-                  TxCategoryPill(
-                    category: c,
-                    selected: c.id == selectedRoot?.id,
-                    onTap: () => setState(() => _categoryId = c.id),
-                  ),
+                _MenuChip<String>(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: snap.walletById[_walletId]?.name ?? l.wallet,
+                  items: [for (final w in wallets) (w.id, w.name)],
+                  onSelected: pickWallet,
+                ),
+                _MenuChip<void>(
+                  icon: Icons.calendar_today_outlined,
+                  label: whenLabel,
+                  onTap: _pickDateTime,
+                ),
               ],
             ),
-            if (selectedRoot != null && subs.isNotEmpty)
-              TxSubcategoryRow(
-                root: selectedRoot,
-                subs: subs,
-                selectedId: _categoryId,
-                onSelect: (id) => setState(() => _categoryId = id),
+          ] else ...[
+            if (isTransfer)
+              _TransferWallets(
+                wallets: wallets,
+                fromId: _walletId,
+                toId: _toWalletId,
+                balanceOf: (id) => _balanceExcludingThis(snap, id),
+                amount: _expr.amount,
+                label: label,
+                hideAmounts: hideAmounts,
+                onFrom: (id) => setState(() {
+                  if (id == _toWalletId) _toWalletId = _walletId;
+                  _walletId = id;
+                }),
+                onTo: (id) => setState(() => _toWalletId = id),
+                onSwap: () => setState(() {
+                  final from = _walletId;
+                  _walletId = _toWalletId;
+                  _toWalletId = from;
+                }),
+              )
+            else ...[
+              categoryHeader,
+              Wrap(
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.sm,
+                children: categoryPills(),
               ),
-            const SizedBox(height: AppSpace.xl),
-            label(l.wallet),
-            const SizedBox(height: AppSpace.sm),
-            if (_askWallet)
-              Padding(
-                key: _walletKey,
-                padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                child: ReceiptWalletHint(app: _payApp),
-              ),
-            TxWalletChips(
-              wallets: wallets,
-              selectedId: _walletId,
-              onSelect: (id) => setState(() {
-                _walletId = id;
-                _walletPicked = true;
-                _askWallet = false;
-              }),
-            ),
-          ],
-          const SizedBox(height: AppSpace.xl),
-          Material(
-            color: context.colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              side: BorderSide(color: context.colors.line),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              onTap: _pickDateTime,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.lg,
-                  vertical: AppSpace.lg,
+              if (selectedRoot != null && subs.isNotEmpty)
+                TxSubcategoryRow(
+                  root: selectedRoot,
+                  subs: subs,
+                  selectedId: _categoryId,
+                  onSelect: (id) => setState(() => _categoryId = id),
                 ),
-                child: Row(
-                  children: [
-                    label(l.time),
-                    const Spacer(),
-                    Text(
-                      whenLabel,
-                      style: t.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                    Icon(
-                      Icons.chevron_right,
-                      size: 20,
-                      color: context.colors.muted,
-                    ),
-                  ],
-                ),
+              const SizedBox(height: AppSpace.lg),
+              label(l.wallet),
+              const SizedBox(height: AppSpace.sm),
+              ?walletHint,
+              TxWalletChips(
+                wallets: wallets,
+                selectedId: _walletId,
+                onSelect: pickWallet,
               ),
-            ),
-          ),
-          const SizedBox(height: AppSpace.xl),
-          label(l.note),
-          const SizedBox(height: AppSpace.sm),
-          TextField(
-            controller: _note,
-            focusNode: _noteFocus,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: isTransfer ? l.transferNoteHint : l.noteHint,
-            ),
-          ),
-          // Foto struk sudah tampil di atas kalau baru discan.
-          if (receiptTop is! ReceiptAttachedRow) ...[
-            const SizedBox(height: AppSpace.xl),
-            label('Foto Struk / Bukti Transaksi'),
-            const SizedBox(height: AppSpace.sm),
-            TxReceiptSection(
-              receiptPath: _receiptPath,
-              onPickReceipt: _pickReceipt,
-              onRemoveReceipt: _removeReceipt,
-            ),
+            ],
+            const SizedBox(height: AppSpace.lg),
+            timeCard,
+            const SizedBox(height: AppSpace.md),
+            noteField,
+            // Foto struk sudah tampil di atas kalau baru discan.
+            if (receiptTop is! ReceiptAttachedRow) ...[
+              const SizedBox(height: AppSpace.md),
+              TxReceiptSection(
+                receiptPath: _receiptPath,
+                onPickReceipt: _pickReceipt,
+                onRemoveReceipt: _removeReceipt,
+              ),
+            ],
           ],
         ],
       ),
@@ -855,38 +918,111 @@ class _TxFormScreenState extends ConsumerState<TxFormScreen> {
                 expression: _expr,
                 onKey: _pressKey,
                 onDone: _closeKeypad,
+                onSave: _saving || !canSave
+                    ? null
+                    : () {
+                        _closeKeypad();
+                        _save(snap, wallets);
+                      },
               )
             : Container(
                 key: const ValueKey('save'),
                 padding: EdgeInsets.fromLTRB(
-                  20,
-                  12,
-                  20,
-                  12 + MediaQuery.paddingOf(context).bottom,
+                  AppSpace.xl,
+                  AppSpace.md,
+                  AppSpace.xl,
+                  AppSpace.md + MediaQuery.paddingOf(context).bottom,
                 ),
-                decoration: BoxDecoration(
-                  color: context.colors.background,
-                  border: Border(top: BorderSide(color: context.colors.line)),
-                ),
+                color: c.background,
                 child: FilledButton(
                   onPressed: _saving || !canSave
                       ? null
                       : () => _save(snap, wallets),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   child: Text(
                     isTransfer ? l.saveTransfer : l.saveTx,
                     style: const TextStyle(
                       fontSize: AppFontSize.title,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ),
+      ),
+    );
+  }
+}
+
+/// Chip ringkas dengan ikon + panah bawah (Dompet, Waktu) di R.11.
+/// [items] = pilihan menu; tanpa [items], [onTap] dipanggil.
+class _MenuChip<T> extends StatelessWidget {
+  const _MenuChip({
+    required this.icon,
+    required this.label,
+    this.items = const [],
+    this.onSelected,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final List<(T, String)> items;
+  final ValueChanged<T>? onSelected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final body = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: c.onPrimarySoft),
+            const SizedBox(width: AppSpace.sm),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: AppFontSize.body,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpace.xs),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: c.muted),
+          ],
+        ),
+      ),
+    );
+    final shape = StadiumBorder(side: BorderSide(color: c.line));
+    if (items.isEmpty) {
+      return Material(
+        color: c.surface,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: body),
+      );
+    }
+    return Material(
+      color: c.surface,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: PopupMenuButton<T>(
+        tooltip: label,
+        onSelected: onSelected,
+        itemBuilder: (_) => [
+          for (final (value, text) in items)
+            PopupMenuItem(value: value, child: Text(text)),
+        ],
+        child: body,
       ),
     );
   }
@@ -932,48 +1068,6 @@ class _BottomBarSwitcher extends StatelessWidget {
           ),
         ),
         child: child,
-      ),
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const _Segment({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: AppMotion.instant,
-          curve: AppMotion.curve,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: segmentDecoration(context.colors, selected: selected),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-          child: FitText(
-            label,
-            alignment: Alignment.center,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: selected ? context.colors.ink : context.colors.muted,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1142,36 +1236,67 @@ class TxWalletChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.sm,
       children: [
         for (final w in wallets)
-          ChoiceChip(
-            label: Text(w.name, overflow: TextOverflow.ellipsis),
-            selected: w.id == selectedId,
-            showCheckmark: false,
-            onSelected: w.id == disabledId ? null : (_) => onSelect(w.id),
-            selectedColor: context.colors.primary,
-            backgroundColor: context.colors.surface,
-            disabledColor: context.colors.track,
-            side: BorderSide(
-              color: w.id == selectedId
-                  ? context.colors.primary
-                  : context.colors.line,
-            ),
-            shape: const StadiumBorder(),
-            labelStyle: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: w.id == disabledId
-                  ? context.colors.muted
-                  : w.id == selectedId
-                  ? context.colors.onPrimary
-                  : context.colors.ink,
-              decoration: w.id == disabledId
-                  ? TextDecoration.lineThrough
-                  : null,
-            ),
+          Builder(
+            builder: (context) {
+              final on = w.id == selectedId;
+              final off = w.id == disabledId;
+              return Semantics(
+                button: true,
+                selected: on,
+                enabled: !off,
+                child: Material(
+                  color: on ? c.primarySoft : (off ? c.track : c.surface),
+                  shape: StadiumBorder(
+                    side: BorderSide(color: on ? Colors.transparent : c.line),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: off
+                        ? null
+                        : () {
+                            HapticFeedback.selectionClick();
+                            onSelect(w.id);
+                          },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.lg,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            w.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: AppFontSize.body,
+                              fontWeight: on
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: off
+                                  ? c.muted
+                                  : on
+                                  ? c.onPrimarySoft
+                                  : c.ink,
+                              decoration: off
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -1229,91 +1354,98 @@ class _TransferWallets extends StatelessWidget {
       ],
     );
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.lg,
-        AppSpace.lg,
-        AppSpace.lg,
-        AppSpace.lg,
-      ),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: context.colors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header(l.transferFrom, fromId),
-          const SizedBox(height: AppSpace.sm),
-          TxWalletChips(wallets: wallets, selectedId: fromId, onSelect: onFrom),
-          if (from != null && hasTo && amount > balanceOf(from.id))
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.sm),
-              child: Text(
-                l.transferOverdraw(from.name),
-                style: small?.copyWith(color: context.colors.warning),
-              ),
+    final to = wallets.where((w) => w.id == toId).firstOrNull;
+    String bal(int v) => '${v < 0 ? '−' : ''}${rupiah(v, hide: hideAmounts)}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header(l.transferFrom, fromId),
+        const SizedBox(height: AppSpace.sm),
+        TxWalletChips(wallets: wallets, selectedId: fromId, onSelect: onFrom),
+        if (from != null && hasTo && amount > balanceOf(from.id))
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.sm),
+            child: Text(
+              l.transferOverdraw(from.name),
+              style: small?.copyWith(color: context.colors.warning),
             ),
-          SizedBox(
-            height: 56,
-            child: Stack(
-              alignment: Alignment.center,
+          ),
+        SizedBox(
+          height: 56,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Divider(height: 1, color: context.colors.line),
+              RoundButton(
+                icon: Icons.swap_vert_rounded,
+                tone: RoundTone.soft,
+                tooltip: l.swapWallets,
+                onPressed: hasTo ? onSwap : null,
+              ),
+            ],
+          ),
+        ),
+        header(l.transferTo, toId),
+        const SizedBox(height: AppSpace.sm),
+        if (wallets.length >= 2)
+          TxWalletChips(
+            wallets: wallets,
+            selectedId: toId,
+            onSelect: onTo,
+            disabledId: fromId,
+          )
+        else
+          Container(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.md,
+              AppSpace.sm,
+              AppSpace.sm,
+              AppSpace.sm,
+            ),
+            decoration: BoxDecoration(
+              color: context.colors.warnSoft,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Row(
               children: [
-                Divider(height: 1, color: context.colors.divider),
-                Material(
-                  color: context.colors.primarySoft,
-                  shape: CircleBorder(
-                    side: BorderSide(color: context.colors.line),
+                Expanded(
+                  child: Text(
+                    l.transferNeedsTwoWallets,
+                    style: small?.copyWith(color: context.colors.onWarnSoft),
                   ),
-                  child: IconButton(
-                    tooltip: l.swapWallets,
-                    onPressed: hasTo ? onSwap : null,
-                    icon: const Icon(Icons.swap_vert),
-                    color: context.colors.primary,
-                  ),
+                ),
+                TextButton(
+                  onPressed: () => WalletFormSheet.open(context),
+                  child: Text(l.addWallet),
                 ),
               ],
             ),
           ),
-          header(l.transferTo, toId),
-          const SizedBox(height: AppSpace.sm),
-          if (wallets.length >= 2)
-            TxWalletChips(
-              wallets: wallets,
-              selectedId: toId,
-              onSelect: onTo,
-              disabledId: fromId,
-            )
-          else
-            Container(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.md,
-                AppSpace.sm,
-                AppSpace.sm,
-                AppSpace.sm,
+        // Kartu info "Setelah transfer" (R.13).
+        if (from != null && to != null && amount > 0) ...[
+          const SizedBox(height: AppSpace.md),
+          Container(
+            padding: const EdgeInsets.all(AppSpace.md),
+            decoration: BoxDecoration(
+              color: context.colors.primarySoft,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Text(
+              l.afterTransfer(
+                from.name,
+                bal(balanceOf(from.id) - amount),
+                to.name,
+                bal(balanceOf(to.id) + amount),
               ),
-              decoration: BoxDecoration(
-                color: context.colors.warnSoft,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.transferNeedsTwoWallets,
-                      style: small?.copyWith(color: context.colors.onWarnSoft),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => WalletFormSheet.open(context),
-                    child: Text(l.addWallet),
-                  ),
-                ],
+              style: TextStyle(
+                fontSize: AppFontSize.body,
+                height: 1.45,
+                color: context.colors.onPrimarySoft,
               ),
             ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

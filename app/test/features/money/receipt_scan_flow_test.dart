@@ -8,7 +8,6 @@ import 'package:djournal/features/money/data/money_repository.dart';
 import 'package:djournal/features/money/data/receipt_scan_service.dart';
 import 'package:djournal/features/money/domain/money_snapshot.dart';
 import 'package:djournal/features/money/domain/receipt_parser.dart';
-import 'package:djournal/features/money/presentation/receipt_form_widgets.dart';
 import 'package:djournal/features/money/presentation/tx_form_screen.dart';
 import 'package:djournal/l10n/app_localizations.dart';
 import 'package:djournal/providers.dart';
@@ -219,8 +218,11 @@ void main() {
     await settle(tester);
   }
 
+  final scanButton = find.byTooltip('Scan struk');
+
   Future<void> scan(WidgetTester tester) async {
-    await tap(tester, 'Scan struk');
+    await tester.tap(scanButton);
+    await settle(tester);
     await tap(tester, 'Foto struk');
   }
 
@@ -247,7 +249,7 @@ void main() {
     await tap(tester, 'Urungkan');
 
     expect(money.txs.value, isEmpty);
-    expect(find.byType(ReceiptScanCard), findsOneWidget);
+    expect(scanButton, findsOneWidget);
   });
 
   testWidgets('Ubah membuka transaksi yang sama, tidak membuat yang baru', (
@@ -257,7 +259,7 @@ void main() {
     await scan(tester);
     await tap(tester, 'Ubah');
 
-    expect(find.byType(ReceiptScanCard), findsNothing);
+    expect(scanButton, findsNothing);
     expect(find.widgetWithText(TextField, 'Toko Contoh'), findsOneWidget);
     await tap(tester, 'Simpan transaksi');
     expect(money.txs.value, hasLength(1));
@@ -321,7 +323,7 @@ void main() {
     await tap(tester, 'Isi sendiri');
     await tap(tester, '5');
     await tap(tester, '000');
-    await tap(tester, 'Selesai');
+    await tap(tester, 'Detail');
     await tap(tester, 'Simpan transaksi');
 
     final tx = money.txs.value.single;

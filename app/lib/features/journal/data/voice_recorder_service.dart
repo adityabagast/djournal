@@ -37,6 +37,13 @@ class VoiceRecorderService extends ChangeNotifier {
   bool _isRecording = false;
   bool get isRecording => _isRecording;
 
+  /// Rekaman audio sedang dijeda (hanya mode rekam suara).
+  bool _paused = false;
+  bool get isPaused => _paused;
+
+  /// Jeda bisa dipakai kalau sedang merekam file audio.
+  bool get canPause => _isRecording && _currentAudioPath != null;
+
   String? _currentAudioPath;
   String? get currentAudioPath => _currentAudioPath;
 
@@ -72,7 +79,9 @@ class VoiceRecorderService extends ChangeNotifier {
     try {
       _speechAvailable = await _speech.initialize(
         onError: (SpeechRecognitionError error) {
-          debugPrint('SpeechToText onError: ${error.errorMsg} (${error.permanent})');
+          debugPrint(
+            'SpeechToText onError: ${error.errorMsg} (${error.permanent})',
+          );
         },
         onStatus: (String status) {
           debugPrint('SpeechToText onStatus: $status');
@@ -103,12 +112,8 @@ class VoiceRecorderService extends ChangeNotifier {
       _liveTranscript = '';
       _currentAmplitude = 0.0;
 
-      // Timer ticker setiap 100ms
-      _ticker?.cancel();
-      _ticker = Timer.periodic(const Duration(milliseconds: 100), (timer) {
-        _elapsedMilliseconds += 100;
-        notifyListeners();
-      });
+      _paused = false;
+      _startTicker();
 
       if (recordAudio) {
         // Siapkan direktori penyimpanan file audio
@@ -129,9 +134,7 @@ class VoiceRecorderService extends ChangeNotifier {
             encoder: AudioEncoder.aacLc,
             bitRate: 64000,
             sampleRate: 44100,
-            androidConfig: AndroidRecordConfig(
-              manageBluetooth: false,
-            ),
+            androidConfig: AndroidRecordConfig(manageBluetooth: false),
           ),
           path: filePath,
         );
@@ -141,13 +144,13 @@ class VoiceRecorderService extends ChangeNotifier {
         _amplitudeSub = _recorder
             .onAmplitudeChanged(const Duration(milliseconds: 100))
             .listen((amp) {
-          final db = amp.current;
-          if (db.isFinite) {
-            final normalized = ((db + 60) / 60).clamp(0.0, 1.0);
-            _currentAmplitude = normalized;
-          }
-          notifyListeners();
-        });
+              final db = amp.current;
+              if (db.isFinite) {
+                final normalized = ((db + 60) / 60).clamp(0.0, 1.0);
+                _currentAmplitude = normalized;
+              }
+              notifyListeners();
+            });
       }
 
       if (enableSpeech) {
@@ -197,6 +200,34 @@ class VoiceRecorderService extends ChangeNotifier {
   }
 
   /// Berhenti merekam dan mengembalikan hasil (audio path + durasi + transkripsi).
+  /// Timer tampilan durasi, tiap 100 ms.
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      _elapsedMilliseconds += 100;
+      notifyListeners();
+    });
+  }
+
+  /// Jeda atau lanjutkan rekaman audio.
+  Future<void> togglePause() async {
+    if (!canPause) return;
+    try {
+      if (_paused) {
+        await _recorder.resume();
+        _startTicker();
+      } else {
+        await _recorder.pause();
+        _ticker?.cancel();
+        _currentAmplitude = 0;
+      }
+      _paused = !_paused;
+    } catch (e) {
+      debugPrint('togglePause error: ${e.runtimeType}');
+    }
+    notifyListeners();
+  }
+
   Future<VoiceRecordingResult?> stopRecording() async {
     if (!_isRecording) return null;
 
@@ -225,6 +256,7 @@ class VoiceRecorderService extends ChangeNotifier {
     final path = savedPath ?? _currentAudioPath;
 
     _isRecording = false;
+    _paused = false;
     _currentAudioPath = null;
     _elapsedMilliseconds = 0;
     _currentAmplitude = 0.0;

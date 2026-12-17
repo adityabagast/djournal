@@ -60,7 +60,7 @@ void main() {
     testWidgets('tamu: ajakan masuk ke server', (tester) async {
       await pump(tester);
       expect(find.text('Mode Tamu (Offline)'), findsOneWidget);
-      await tap(tester, 'Masuk ke server');
+      await tap(tester, 'Masuk');
       expect(find.byType(SignInScreen), findsOneWidget);
     });
 
@@ -69,7 +69,7 @@ void main() {
       expect(find.text('Nyaw Contoh'), findsOneWidget);
       expect(find.text('nyaw@contoh.id'), findsOneWidget);
       expect(find.text('Belum masuk, data belum tersinkron'), findsOneWidget);
-      await tap(tester, 'Masuk ke server');
+      await tap(tester, 'Masuk');
       expect(find.byType(SignInScreen), findsOneWidget);
     });
 
@@ -87,7 +87,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Keluar'), findsNothing);
-      expect(find.text('Masuk ke server'), findsNothing);
+      expect(find.text('Masuk'), findsNothing);
 
       await tap(tester, 'Nyaw Contoh');
       expect(find.byType(AccountScreen), findsOneWidget);
@@ -99,7 +99,7 @@ void main() {
         account: _server.copyWith(error: () => ApiError.sessionExpired),
         drive: _drive,
       );
-      await tap(tester, 'Masuk ke server');
+      await tap(tester, 'Masuk');
       expect(find.byType(SignInScreen), findsOneWidget);
     });
   });
@@ -217,7 +217,7 @@ void main() {
   group('layar masuk', () {
     testWidgets('Drive terhubung: tanpa tombol Google', (tester) async {
       await pump(tester, drive: _drive, child: const SignInScreen());
-      expect(find.text('Masuk ke server'), findsOneWidget);
+      expect(find.text('Masuk'), findsNWidgets(2));
       expect(find.text('Masuk dengan Google'), findsNothing);
       expect(find.textContaining('Drive tetap terhubung'), findsOneWidget);
       expect(find.textContaining('Dikirim ke server'), findsOneWidget);

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme.dart';
 import '../data/pin_store.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/controls.dart';
 import '../../../core/widgets/mascot.dart';
 import '../../../core/tokens.dart';
 import '../../../core/widgets/press_scale.dart';
@@ -20,6 +21,7 @@ class PinPad extends StatefulWidget {
     this.enabled = true,
     this.footer,
     this.onBack,
+    this.onBiometric,
   });
 
   final String title;
@@ -35,6 +37,9 @@ class PinPad extends StatefulWidget {
 
   /// Tampilkan tombol kembali di kiri atas (untuk layar dari Pengaturan).
   final VoidCallback? onBack;
+
+  /// Ikon biometrik di kiri bawah keypad (R.19); null = kosong.
+  final VoidCallback? onBiometric;
 
   @override
   State<PinPad> createState() => _PinPadState();
@@ -71,7 +76,7 @@ class _PinPadState extends State<PinPad> {
     final l = context.l10n;
     final c = context.colors;
     // Latar mint pastel (gelap: latar biasa), teks tinta, aksen warna utama.
-    final bg = c.isDark ? c.background : const Color(0xFFCDEBDD);
+    final bg = c.mint;
     final onHero = c.ink;
     final onDark = c.muted;
 
@@ -97,131 +102,156 @@ class _PinPadState extends State<PinPad> {
             final tight = box.maxHeight < 800;
             final tiny = box.maxHeight < 620;
             return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.xxxl, AppSpace.lg, AppSpace.xxxl, AppSpace.xxl),
-                child: Column(
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: widget.onBack == null
-                          ? SizedBox(height: tight ? AppSpace.sm : 48)
-                          : IconButton(
-                              tooltip: l.back,
-                              onPressed: widget.onBack,
-                              color: onHero,
-                              icon: const Icon(Icons.arrow_back),
-                            ),
-                    ),
-                    const SizedBox(height: AppSpace.sm),
-                    if (!tiny) ...[
-                      Mascot(MascotPose.gembok, size: tight ? 80 : 128),
-                      const SizedBox(height: AppSpace.lg),
-                    ],
-                    Text(
-                      widget.title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: onHero,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.sm),
-                    Text(
-                      widget.message,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: onDark, fontSize: AppFontSize.title),
-                    ),
-                    SizedBox(height: tight ? AppSpace.lg : AppSpace.xxxl),
-                    Semantics(
-                      label: '${_pin.length} / ${PinStore.pinLength}',
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var i = 0; i < PinStore.pinLength; i++)
-                            Container(
-                              width: 14,
-                              height: 14,
-                              margin: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: c.primary, width: 2),
-                                color: i < _pin.length
-                                    ? c.primary
-                                    : Colors.transparent,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.xxxl,
+                    AppSpace.lg,
+                    AppSpace.xxxl,
+                    AppSpace.xxl,
+                  ),
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: widget.onBack == null
+                            ? SizedBox(height: tight ? AppSpace.sm : 48)
+                            : RoundButton(
+                                icon: Icons.arrow_back_rounded,
+                                tooltip: l.back,
+                                onPressed: widget.onBack,
                               ),
-                            ),
-                        ],
                       ),
-                    ),
-                    SizedBox(
-                      height: 44,
-                      child: Center(
-                        child: Text(
-                          widget.error ?? '',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: c.expense,
-                            fontSize: AppFontSize.bodyLg,
-                            fontWeight: FontWeight.w600,
+                      const SizedBox(height: AppSpace.sm),
+                      if (!tiny) ...[
+                        Mascot(MascotPose.gembok, size: tight ? 80 : 128),
+                        const SizedBox(height: AppSpace.lg),
+                      ],
+                      Text(
+                        widget.title,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: onHero,
+                          fontSize: AppFontSize.display,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.sm),
+                      Text(
+                        widget.message,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: onDark,
+                          fontSize: AppFontSize.bodyLg,
+                        ),
+                      ),
+                      SizedBox(height: tight ? AppSpace.md : AppSpace.lg),
+                      Semantics(
+                        label: '${_pin.length} / ${PinStore.pinLength}',
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < PinStore.pinLength; i++)
+                              Container(
+                                width: 12,
+                                height: 12,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: AppSpace.sm,
+                                ),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: c.primary,
+                                    width: 2,
+                                  ),
+                                  color: i < _pin.length
+                                      ? c.primary
+                                      : Colors.transparent,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        height: 40,
+                        child: Center(
+                          child: Text(
+                            widget.error ?? '',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: c.expense,
+                              fontSize: AppFontSize.meta,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    for (final row in const [
-                      ['1', '2', '3'],
-                      ['4', '5', '6'],
-                      ['7', '8', '9'],
-                    ]) ...[
+                      for (final row in const [
+                        ['1', '2', '3'],
+                        ['4', '5', '6'],
+                        ['7', '8', '9'],
+                      ]) ...[
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final d in row) ...[
+                                key(d),
+                                if (d != row.last)
+                                  const SizedBox(width: AppSpace.xxxl),
+                              ],
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: tight ? AppSpace.sm : AppSpace.lg),
+                      ],
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            for (final d in row) ...[
-                              key(d),
-                              if (d != row.last) const SizedBox(width: AppSpace.xxxl),
-                            ],
+                            if (widget.onBiometric case final bio?)
+                              _KeyButton(
+                                label: l.useBiometric,
+                                filled: false,
+                                onTap: bio,
+                                child: Icon(
+                                  Icons.fingerprint_rounded,
+                                  color: c.onPrimarySoft,
+                                  size: 30,
+                                ),
+                              )
+                            else
+                              SizedBox(
+                                width: MediaQuery.sizeOf(context).height < 860
+                                    ? 62
+                                    : 72,
+                              ),
+                            const SizedBox(width: AppSpace.xxxl),
+                            key('0'),
+                            const SizedBox(width: AppSpace.xxxl),
+                            _KeyButton(
+                              label: l.deleteDigit,
+                              filled: false,
+                              onTap: _delete,
+                              child: Icon(
+                                Icons.backspace_outlined,
+                                color: onHero,
+                                size: 26,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      SizedBox(height: tight ? AppSpace.sm : AppSpace.lg),
+                      const SizedBox(height: AppSpace.lg),
+                      ?widget.footer,
                     ],
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                          width: MediaQuery.sizeOf(context).height < 860
-                              ? 62
-                              : 72,
-                        ),
-                          const SizedBox(width: AppSpace.xxxl),
-                          key('0'),
-                          const SizedBox(width: AppSpace.xxxl),
-                          _KeyButton(
-                            label: l.deleteDigit,
-                            filled: false,
-                            onTap: _delete,
-                            child: Icon(
-                              Icons.backspace_outlined,
-                              color: onHero,
-                              size: 26,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.lg),
-                    ?widget.footer,
-                  ],
+                  ),
                 ),
               ),
-            ),
-          );
+            );
           },
         ),
       ),
@@ -285,10 +315,13 @@ class PinFooterButton extends StatelessWidget {
     return TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: context.colors.primary,
+        foregroundColor: context.colors.onPrimarySoft,
         textStyle: buttonTextStyle(
           context,
-          const TextStyle(fontSize: AppFontSize.bodyLg, fontWeight: FontWeight.w600),
+          const TextStyle(
+            fontSize: AppFontSize.bodyLg,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       child: Text(label),

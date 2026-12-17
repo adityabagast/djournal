@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:djournal/features/money/domain/wallet_cover.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,6 +57,34 @@ void main() {
     }
     expect(WalletCover.hasChip('kartu'), isTrue);
     expect(WalletCover.hasChip('segar'), isFalse);
+  });
+
+  test('template disimpan sebagai tpl:<nama> dan berkas logonya ada', () {
+    for (final e in WalletCover.templates.entries) {
+      expect(
+        WalletCover.parse('tpl:${e.key}', 'bank').encode(),
+        'tpl:${e.key}',
+      );
+      final logo = e.value.logo;
+      if (logo != null) {
+        expect(File(logo).existsSync(), isTrue, reason: logo);
+      }
+    }
+    expect(WalletCover.parse('tpl:x', 'bank'), WalletCover.gradient('laut'));
+  });
+
+  test('template dari nama dompet', () {
+    String? f(String name, [String type = 'bank']) =>
+        WalletCover.templateFor(name, type);
+    expect(f('BCA Utama'), 'bca');
+    expect(f('Sea Bank'), 'seabank');
+    expect(f('Flazz BCA', 'ewallet'), 'flazz');
+    expect(f('Mandiri e-money', 'ewallet'), 'emoney');
+    expect(f('Shopee Pay', 'ewallet'), 'shopeepay');
+    expect(f('DANA', 'ewallet'), 'dana');
+    expect(f('Dana Darurat'), isNull);
+    expect(f('Fabrikasi'), isNull);
+    expect(f('Tabungan'), isNull);
   });
 
   test('saran desain dari nama dompet, lalu dari jenisnya', () {

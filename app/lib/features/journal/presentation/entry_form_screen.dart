@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -5,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
@@ -19,6 +22,11 @@ import '../../../providers.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/image_viewer.dart';
 import '../../../core/widgets/mascot.dart';
+import '../../../core/widgets/controls.dart';
+import '../../money/presentation/tx_detail_sheet.dart';
+import '../domain/journal_books.dart';
+import '../domain/tx_links.dart';
+import 'journal_shelf.dart';
 import 'mood.dart';
 import 'note/note_parts.dart';
 import 'note/note_toolbar.dart';
@@ -36,6 +44,7 @@ typedef _Draft = ({
   String title,
   String body,
   List<String> tags,
+  String? book,
   String? audioPath,
   int? audioDurationMs,
   String? audioTranscript,
@@ -49,6 +58,7 @@ bool _sameDraft(_Draft a, _Draft b) =>
     a.title.trim() == b.title.trim() &&
     a.body.trim() == b.body.trim() &&
     a.audioPath == b.audioPath &&
+    a.book == b.book &&
     listEquals(a.tags, b.tags) &&
     listEquals(a.images, b.images);
 
@@ -65,6 +75,7 @@ class EntryFormScreen extends ConsumerStatefulWidget {
     this.initialAudioPath,
     this.initialAudioDurationMs,
     this.initialAudioTranscript,
+    this.initialBook,
   });
 
   final JournalEntry? existing;
@@ -80,6 +91,9 @@ class EntryFormScreen extends ConsumerStatefulWidget {
   final int? initialAudioDurationMs;
   final String? initialAudioTranscript;
 
+  /// Buku untuk catatan baru; null = buku yang dipilih di rak.
+  final String? initialBook;
+
   static Future<void> open(
     BuildContext context, {
     JournalEntry? existing,
@@ -89,6 +103,7 @@ class EntryFormScreen extends ConsumerStatefulWidget {
     String? initialAudioPath,
     int? initialAudioDurationMs,
     String? initialAudioTranscript,
+    String? initialBook,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
@@ -100,6 +115,7 @@ class EntryFormScreen extends ConsumerStatefulWidget {
           initialAudioPath: initialAudioPath,
           initialAudioDurationMs: initialAudioDurationMs,
           initialAudioTranscript: initialAudioTranscript,
+          initialBook: initialBook,
         ),
       ),
     );
@@ -125,6 +141,9 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
   String? _time;
   int? _mood;
   List<String> _tags = [];
+
+  /// Buku catatan (tag `buku:`); null = Jurnal Harian.
+  String? _book;
   String? _audioPath;
   int? _audioDurationMs;
   String? _audioTranscript;
@@ -165,6 +184,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
       _title.text = e.title ?? '';
       _body.text = e.body ?? '';
       _tags = entryTags(e);
+      _book = entryBook(e);
       _audioPath = e.audioPath;
       _audioDurationMs = e.audioDurationMs;
       _audioTranscript = e.audioTranscript;
@@ -172,6 +192,8 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
       _imagesLoading = _loadImages(e.id);
     } else {
       _title.text = widget.initialTitle ?? '';
+      final shelf = ref.read(selectedJournalBookProvider);
+      _book = widget.initialBook ?? (shelf?.isEmpty ?? true ? null : shelf);
     }
     _saved = _draft();
     if (e == null) {
@@ -236,6 +258,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
     title: _title.text,
     body: _body.text,
     tags: [..._tags],
+    book: _book,
     audioPath: _audioPath,
     audioDurationMs: _audioDurationMs,
     audioTranscript: _audioTranscript,
@@ -249,6 +272,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
     title: d.title,
     body: d.body,
     tags: d.tags,
+    book: d.book,
     audioPath: d.audioPath,
     audioDurationMs: d.audioDurationMs,
     audioTranscript: d.audioTranscript,
@@ -304,6 +328,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
     _title.text = d.title;
     _body.text = d.body;
     _tags = [...d.tags];
+    _book = d.book;
     _audioPath = d.audioPath;
     _audioDurationMs = d.audioDurationMs;
     _audioTranscript = d.audioTranscript;
@@ -402,6 +427,59 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
       _tags = {..._tags, ...added}.toList();
       _tagInput.clear();
     });
+  }
+
+  Future<void> _pickBook() async {
+    _unfocus();
+    final picked = await BookPickerSheet.show(context, _book);
+    if (picked != null && mounted) setState(() => _book = picked.$1);
+  }
+
+  Future<void> _share() async {
+    final e = _currentEntry;
+    if (e == null) return;
+    await SharePlus.instance.share(
+      ShareParams(text: entryShareText(context, e)),
+    );
+  }
+
+  Future<void> _copy() async {
+    final e = _currentEntry;
+    if (e == null) return;
+    await Clipboard.setData(ClipboardData(text: entryShareText(context, e)));
+    if (mounted) {
+      showMascotSnackBar(
+        context,
+        MascotPose.senang,
+        context.l10n.noteCopied,
+        aboveDock: false,
+      );
+    }
+  }
+
+  /// Catatan versi tersimpan terakhir (untuk bagikan, salin, tautan),
+  /// disusun dari draf yang terakhir disimpan.
+  JournalEntry? get _currentEntry {
+    final id = _entryId;
+    if (id == null) return null;
+    final d = _saved;
+    final base = widget.existing;
+    final tags = tagsWithBook(d.tags, d.book);
+    return JournalEntry(
+      id: id,
+      createdAt: base?.createdAt ?? DateTime.now(),
+      updatedAt: base?.updatedAt ?? DateTime.now(),
+      isDirty: true,
+      entryDate: d.date,
+      entryTime: d.time,
+      mood: d.mood,
+      title: d.title,
+      body: d.body,
+      tags: tags.isEmpty ? null : jsonEncode(tags),
+      audioPath: d.audioPath,
+      audioDurationMs: d.audioDurationMs,
+      audioTranscript: d.audioTranscript,
+    );
   }
 
   Future<void> _recordVoice() async {
@@ -508,7 +586,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
           mood: _mood,
           title: _title.text,
           body: _body.text,
-          tags: _tags,
+          tags: tagsWithBook(_tags, _book),
           audioPath: _audioPath,
           audioDurationMs: _audioDurationMs,
           audioTranscript: _audioTranscript,
@@ -684,35 +762,34 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        backgroundColor: c.surface,
+        backgroundColor: c.subtle,
         appBar: AppBar(
-          backgroundColor: c.surface,
+          backgroundColor: c.subtle,
           scrolledUnderElevation: 0,
+          leading: _entryId == null ? const CloseButton() : null,
+          centerTitle: true,
+          title: BookChip(book: _book, onTap: _editing ? _pickBook : null),
           actions: [
-            if (_entryId != null)
-              IconButton(
-                tooltip: l.delete,
-                onPressed: _delete,
-                icon: const Icon(Icons.delete_outline),
-              ),
-            if (_editing)
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpace.md),
-                child: FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(l.save),
-                ),
-              )
-            else
-              IconButton(
-                tooltip: l.noteEditAction,
-                onPressed: _startEdit,
-                icon: const Icon(Icons.edit_outlined),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpace.md),
+              child: _editing
+                  ? FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: Text(l.save),
+                    )
+                  : Tooltip(
+                      message: l.noteEditAction,
+                      child: FilledButton(
+                        onPressed: _startEdit,
+                        child: Text(l.noteEditShort),
+                      ),
+                    ),
+            ),
           ],
         ),
         body: SafeArea(
           top: false,
+          bottom: false,
           child: LayoutBuilder(
             builder: (context, box) => Column(
               children: [
@@ -722,6 +799,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
                   if (_panel == null && box.maxHeight > 200)
                     _suggestionBar(snap, items),
                   NoteToolbar(
+                    words: wordCount('${_title.text} ${_body.text}'),
                     panel: _panel,
                     mood: _mood,
                     hasAudio: _audioPath != null,
@@ -739,7 +817,20 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
                       ),
                       child: NotePanelFrame(child: _panelBody(snap, items)),
                     ),
-                ],
+                ] else if (_entryId != null)
+                  NoteReadBar(
+                    words: wordCount('${_title.text} ${_body.text}'),
+                    onShare: _share,
+                    onCopy: _copy,
+                    onDelete: _delete,
+                  ),
+                // Bilah bawah ikut mewarnai area navigasi sistem.
+                ColoredBox(
+                  color: _editing || _entryId != null
+                      ? c.surface
+                      : Colors.transparent,
+                  child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                ),
               ],
             ),
           ),
@@ -837,21 +928,19 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
             if (_tags.isNotEmpty) ...[
               gap,
               Wrap(
-                spacing: AppSpace.md,
-                runSpacing: AppSpace.xs,
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.sm,
                 children: [
                   for (final tag in _tags)
-                    Text(
+                    Pill(
                       '#$tag',
-                      style: TextStyle(
-                        fontSize: AppFontSize.body,
-                        fontWeight: FontWeight.w500,
-                        color: c.primary,
-                      ),
+                      background: c.primarySoft,
+                      foreground: c.onPrimarySoft,
                     ),
                 ],
               ),
             ],
+            if (!_editing && snap != null) ..._linkedTx(snap),
             NoteReminders(
               controller: _reminders,
               text: _editing ? _body.text : '',
@@ -877,6 +966,34 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
         ),
       ),
     );
+  }
+
+  /// Kartu TRANSAKSI TERTAUT (R.10): transaksi yang disebut catatan ini.
+  List<Widget> _linkedTx(MoneySnapshot snap) {
+    final e = _currentEntry;
+    if (e == null) return const [];
+    final txs = txForEntry(snap.onDate(e.entryDate), e);
+    if (txs.isEmpty) return const [];
+    return [
+      CapsLabel(
+        context.l10n.noteLinkedTx,
+        padding: const EdgeInsets.only(top: AppSpace.xl, bottom: AppSpace.sm),
+      ),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+        child: Column(
+          children: [
+            for (final (i, t) in txs.indexed)
+              TxRow(
+                tx: t,
+                snapshot: snap,
+                showDivider: i < txs.length - 1,
+                onTap: () => TxDetailSheet.open(context, t),
+              ),
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _player() {
@@ -912,18 +1029,15 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
     );
   }
 
-  TextStyle get _titleStyle => TextStyle(
-    fontSize: AppFontSize.display,
-    height: 1.3,
-    fontWeight: FontWeight.w700,
-    color: context.colors.ink,
+  TextStyle get _titleStyle => journalStyle(
+    context,
+    size: AppFontSize.heading,
+    weight: FontWeight.w700,
+    height: 1.4,
   );
 
-  TextStyle get _bodyStyle => TextStyle(
-    fontSize: AppFontSize.title,
-    height: 1.7,
-    color: context.colors.ink,
-  );
+  TextStyle get _bodyStyle =>
+      journalStyle(context, size: AppFontSize.title, height: 1.75);
 
   List<Widget> _writeText() {
     final l = context.l10n;
@@ -932,13 +1046,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
       foregroundColor: active ? c.muted : c.primary,
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
       minimumSize: const Size(0, 44),
-      textStyle: buttonTextStyle(
-        context,
-        const TextStyle(
-          fontSize: AppFontSize.body,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+      textStyle: journalStyle(context, size: AppFontSize.meta),
     );
     InputDecoration plain(String hint, TextStyle style) => InputDecoration(
       hintText: hint,
@@ -964,7 +1072,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
               icon: const Icon(Icons.calendar_today_outlined, size: 16),
               label: Text(
                 DateFormat(
-                  'EEE, d MMM',
+                  'EEEE, d MMM',
                   context.localeTag,
                 ).format(parseLocalDate(_date)),
               ),
@@ -972,14 +1080,21 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
             TextButton(
               onPressed: () => _togglePanel(NotePanel.when),
               style: meta(_time != null),
-              child: Text(_time ?? l.noteAddTime),
+              child: Text(
+                _time == null ? l.noteAddTime : entryClock(context, _time),
+              ),
             ),
             TextButton.icon(
               onPressed: () => _togglePanel(NotePanel.mood),
               style: meta(_mood != null),
               icon: _mood == null
                   ? const Icon(Icons.add_reaction_outlined, size: 18)
-                  : MoodFace(mood: _mood!, color: c.primary, size: 18, strokeWidth: 2),
+                  : MoodFace(
+                      mood: _mood!,
+                      color: c.primary,
+                      size: 18,
+                      strokeWidth: 2,
+                    ),
               label: Text(_mood == null ? l.mood : moodLabel(l, _mood!)),
             ),
           ],
@@ -1025,11 +1140,12 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
   List<Widget> _readText() {
     final l = context.l10n;
     final c = context.colors;
-    final meta = TextStyle(fontSize: AppFontSize.body, color: c.muted);
+    final meta = journalStyle(context, size: AppFontSize.meta, color: c.muted);
+    final day = parseLocalDate(_date);
     final date = DateFormat(
-      'EEEE, d MMMM y',
+      day.year == DateTime.now().year ? 'EEEE, d MMM' : 'EEEE, d MMM y',
       context.localeTag,
-    ).format(parseLocalDate(_date));
+    ).format(day);
     return [
       ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
@@ -1037,12 +1153,20 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
           spacing: AppSpace.md,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text([date, ?_time].join(' · '), style: meta),
+            Text(
+              [date, if (_time != null) entryClock(context, _time)].join(' · '),
+              style: meta,
+            ),
             if (_mood != null)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  MoodFace(mood: _mood!, color: c.primary, size: 18, strokeWidth: 2),
+                  MoodFace(
+                    mood: _mood!,
+                    color: c.primary,
+                    size: 18,
+                    strokeWidth: 2,
+                  ),
                   const SizedBox(width: AppSpace.xs),
                   Text(moodLabel(l, _mood!), style: meta),
                 ],

@@ -8,6 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _History extends MoneySegmentNotifier {
+  @override
+  MoneySegment build() => MoneySegment.history;
+}
+
 MoneyTx _tx(String id, String type, int amount, DateTime at) => MoneyTx(
   id: id,
   type: type,
@@ -59,6 +64,7 @@ void main() {
         overrides: [
           moneySnapshotProvider.overrideWithValue(AsyncValue.data(snap)),
           hideAmountsProvider.overrideWithValue(const AsyncValue.data(false)),
+          moneySegmentProvider.overrideWith(_History.new),
         ],
         child: MaterialApp(
           locale: const Locale('id'),
@@ -70,22 +76,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Riwayat: kalender dibuka lewat tombolnya.
+    await tester.tap(find.byKey(const Key('historyCalendar')));
+    await tester.pumpAndSettle();
+
     // Sel tanggal 1: total ringkas keluar dan masuk.
     expect(find.text('-85rb'), findsOneWidget);
     expect(find.text('+1,2jt'), findsOneWidget);
-    // Tanpa pilihan: semua hari tampil, termasuk bulan lalu.
     expect(find.text('tx-a'), findsOneWidget);
-    expect(find.text('tx-c'), findsOneWidget);
 
     await tester.tap(find.byKey(ValueKey('cal-${toLocalDate(day1)}')));
     await tester.pumpAndSettle();
     expect(find.text('tx-a'), findsOneWidget);
-    expect(find.text('tx-c'), findsNothing);
     expect(find.text('Rp 85.000'), findsWidgets);
-
-    await tester.tap(find.text('Tampilkan semua hari'));
-    await tester.pumpAndSettle();
-    expect(find.text('tx-c'), findsOneWidget);
 
     // Bulan lalu: tanggal bulan ini tidak ikut di daftar.
     await tester.tap(find.byTooltip('Bulan sebelumnya'));

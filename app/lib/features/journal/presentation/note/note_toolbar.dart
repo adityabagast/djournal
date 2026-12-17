@@ -9,6 +9,88 @@ import '../mood.dart';
 /// Panel yang tampil di bawah bilah alat (menggantikan keyboard).
 enum NotePanel { when, mood, tag, money }
 
+/// Tombol alat bulat (R.7): ikon saja, label lewat tooltip & semantik.
+class _RoundTool extends StatelessWidget {
+  const _RoundTool({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  final String label;
+  final Widget Function(Color color) icon;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fg = selected ? c.onPrimarySoft : c.ink;
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: selected ? c.primarySoft : c.track,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 44,
+              child: Center(child: icon(fg)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bilah bawah dengan tombol bulat di kiri dan jumlah kata di kanan.
+class _RoundBar extends StatelessWidget {
+  const _RoundBar({required this.tools, required this.words});
+
+  final List<Widget> tools;
+  final int words;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.line)),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.sm,
+        AppSpace.lg,
+        AppSpace.sm,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(spacing: AppSpace.sm, children: tools),
+            ),
+          ),
+          const SizedBox(width: AppSpace.md),
+          Text(
+            context.l10n.noteWords(words),
+            style: TextStyle(fontSize: AppFontSize.meta, color: c.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Bilah alat catatan, tepat di atas keyboard atau panel.
 class NoteToolbar extends StatelessWidget {
   const NoteToolbar({
@@ -22,6 +104,7 @@ class NoteToolbar extends StatelessWidget {
     required this.onRecord,
     required this.onDictate,
     required this.onKeyboard,
+    this.words = 0,
   });
 
   final NotePanel? panel;
@@ -34,114 +117,109 @@ class NoteToolbar extends StatelessWidget {
   final VoidCallback onDictate;
   final VoidCallback onKeyboard;
 
+  /// Jumlah kata tulisan.
+  final int words;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final c = context.colors;
-
-    Widget tool(
-      String label,
-      Widget Function(Color color) icon, {
-      required VoidCallback onTap,
-      bool selected = false,
-    }) {
-      final color = selected ? c.onPrimarySoft : c.muted;
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: selected,
-          label: label,
-          excludeSemantics: true,
-          child: Material(
-            color: selected ? c.primarySoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: SizedBox(
-                height: 52,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    icon(color),
-                    const SizedBox(height: AppSpace.xxs),
-                    Flexible(
-                      child: FitText(
-                        label,
-                        alignment: Alignment.center,
-                        style: TextStyle(
-                          fontSize: AppFontSize.caption,
-                          fontWeight: FontWeight.w500,
-                          color: color,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
 
     Widget Function(Color) icon(IconData data) =>
         (color) => Icon(data, size: 22, color: color);
 
     Widget panelTool(NotePanel p, String label, Widget Function(Color) icon) =>
-        tool(label, icon, selected: panel == p, onTap: () => onPanel(p));
+        _RoundTool(
+          label: label,
+          icon: icon,
+          selected: panel == p,
+          onTap: () => onPanel(p),
+        );
 
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(top: BorderSide(color: c.line)),
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.sm,
-        vertical: AppSpace.xs,
-      ),
-      child: Row(
-        children: [
-          panelTool(
-            NotePanel.money,
-            l.noteToolMoney,
-            icon(Icons.account_balance_wallet_outlined),
-          ),
-          tool(l.noteToolPhoto, icon(Icons.image_outlined), onTap: onPhoto),
-          tool(
-            hasAudio ? l.noteToolRecordAgain : l.noteToolRecord,
-            icon(hasAudio ? Icons.replay_rounded : Icons.mic_none_rounded),
-            onTap: onRecord,
-          ),
-          tool(
-            l.noteToolDictate,
-            icon(Icons.mode_comment_outlined),
-            onTap: onDictate,
-          ),
-          panelTool(
-            NotePanel.mood,
-            l.mood,
-            (color) => MoodFace(
-              mood: mood ?? 4,
-              color: color,
-              size: 22,
-              strokeWidth: 2,
+    return _RoundBar(
+      words: words,
+      tools: [
+        _RoundTool(
+          label: l.noteToolPhoto,
+          icon: icon(Icons.photo_camera_outlined),
+          onTap: onPhoto,
+        ),
+        _RoundTool(
+          label: hasAudio ? l.noteToolRecordAgain : l.noteToolRecord,
+          icon: icon(hasAudio ? Icons.replay_rounded : Icons.mic_none_rounded),
+          onTap: onRecord,
+        ),
+        panelTool(
+          NotePanel.money,
+          l.noteToolMoney,
+          icon(Icons.account_balance_wallet_outlined),
+        ),
+        panelTool(
+          NotePanel.mood,
+          l.mood,
+          (color) =>
+              MoodFace(mood: mood ?? 4, color: color, size: 22, strokeWidth: 2),
+        ),
+        panelTool(NotePanel.tag, l.noteToolTag, icon(Icons.tag_rounded)),
+        _RoundTool(
+          label: l.noteToolDictate,
+          icon: icon(Icons.mode_comment_outlined),
+          onTap: onDictate,
+        ),
+        if (!PlatformInfo.isDesktop)
+          _RoundTool(
+            label: l.noteKeyboard,
+            icon: icon(
+              keyboardOpen
+                  ? Icons.keyboard_hide_outlined
+                  : Icons.keyboard_outlined,
             ),
+            selected: keyboardOpen,
+            onTap: onKeyboard,
           ),
-          panelTool(NotePanel.tag, l.noteToolTag, icon(Icons.tag_rounded)),
-          if (!PlatformInfo.isDesktop)
-            tool(
-              l.noteKeyboard,
-              icon(
-                keyboardOpen
-                    ? Icons.keyboard_hide_outlined
-                    : Icons.keyboard_outlined,
-              ),
-              selected: keyboardOpen,
-              onTap: onKeyboard,
-            ),
-        ],
-      ),
+      ],
+    );
+  }
+}
+
+/// Bilah bawah mode baca (R.10): Bagikan, Salin, Hapus + jumlah kata.
+class NoteReadBar extends StatelessWidget {
+  const NoteReadBar({
+    super.key,
+    required this.words,
+    required this.onShare,
+    required this.onCopy,
+    required this.onDelete,
+  });
+
+  final int words;
+  final VoidCallback onShare;
+  final VoidCallback onCopy;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    Widget Function(Color) icon(IconData data) =>
+        (color) => Icon(data, size: 22, color: color);
+    return _RoundBar(
+      words: words,
+      tools: [
+        _RoundTool(
+          label: l.noteShare,
+          icon: icon(Icons.ios_share_rounded),
+          onTap: onShare,
+        ),
+        _RoundTool(
+          label: l.noteCopy,
+          icon: icon(Icons.copy_rounded),
+          onTap: onCopy,
+        ),
+        _RoundTool(
+          label: l.delete,
+          icon: icon(Icons.delete_outline_rounded),
+          onTap: onDelete,
+        ),
+      ],
     );
   }
 }
