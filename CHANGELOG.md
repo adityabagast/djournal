@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.27.0 — 2026-12-20
+
+**Baru**
+- **Enkripsi data di server**: jurnal dan keuangan dikunci di HP sebelum dikirim, sehingga server, termasuk pembuat app, hanya menyimpan data acak. Kekuatannya bergantung pada kata sandimu, jadi pakai yang panjang dan tidak dipakai di tempat lain. Aktif otomatis saat daftar atau masuk di app Android (wajib hubungkan Google); yang sudah login diminta kata sandi sekali. Data lama di server dihapus setelah versi terkuncinya tersimpan (salinan cadangan server lama bisa masih ada sampai kedaluwarsa).
+- **Kode pemulihan dan "Lupa kata sandi?"** lewat akun Google yang sama. Simpan kodenya: tanpa kata sandi, Google Drive, dan kode, data terkunci tidak bisa dibuka.
+- **Sinkron ke server berhenti sampai data terkunci.** Data di HP tetap aman dan data lama tetap bisa diunduh. Setelah aktif, HP lain harus memperbarui app.
+- **Widget layar utama bergaya baru**, terang dan gelap, menampilkan sisa aman hari ini.
+- **Widget Lengkap (4×4)**: saldo, budget, tagihan terdekat, dan misi hari ini.
+- **Aksi cepat dari widget**: Catat, Tulis, Suara, dan Scan struk.
+- **Tombol mata di widget** menyembunyikan nominal tanpa membuka app. Saat PIN aktif, nominal dan nama tagihan tidak ditampilkan.
+
+**Perbaikan**
+- **Keluar dari server tidak lagi menghapus data di HP.** Data baru dihapus kalau kamu masuk dengan akun lain, setelah disetujui.
+- Isian yang dikosongkan (mis. mood atau judul) kini ikut kosong di perangkat lain saat sinkron.
+- Tombol widget **Catat** dan **Tulis** kini membuka halamannya juga saat app sudah terbuka di latar.
+
+**Di balik layar**
+- Angka widget dihitung sampai 31 hari ke depan.
+- Enkripsi memakai paket `cryptography`, migration Supabase `20261221000000_vault.sql`, dan izin Google `drive.appdata` (folder khusus app di Drive kamu). Tanpa izin Android baru.
+
 ## 0.26.0 — 2026-12-20
 
 **Baru**
