@@ -4,653 +4,727 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nyawtat: jurnal & catatan keuangan</title>
-<meta name="description" content="Nyawtat menggabungkan jurnal harian dan catatan keuangan dalam satu linimasa. Offline-first, gratis, tanpa iklan.">
-<meta name="theme-color" content="#f3faf6">
+<meta name="description" content="Jurnal harian dan catatan keuangan dalam satu app Android. Data tersimpan di HP, sinkron terenkripsi, gratis, tanpa iklan.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111513" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Nyawtat: jurnal & catatan keuangan">
-<meta property="og:description" content="Cerita hari ini dan ke mana uangmu pergi, dalam satu linimasa.">
-<meta property="og:image" content="https://adityabagast.github.io/djournal/screenshots/hari-ini.png">
+<meta property="og:description" content="Satu app untuk ceritamu dan uangmu. Gratis, tanpa iklan.">
+<meta property="og:image" content="https://adityabagast.github.io/djournal/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/poppins-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/poppins-bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* ===== Token (desain B · Mint Pastel, senada dengan app) ====================== */
+@font-face { font-family: Poppins; font-weight: 400; font-display: swap; src: url(assets/fonts/poppins-regular.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 500; font-display: swap; src: url(assets/fonts/poppins-medium.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 600; font-display: swap; src: url(assets/fonts/poppins-semibold.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 700; font-display: swap; src: url(assets/fonts/poppins-bold.woff2) format("woff2"); }
+
+/* ===== Token: sama dengan app/lib/core/theme.dart dan tokens.dart ============= */
 :root {
-  --bg: #f3faf6;
-  --card: #ffffff;
-  --ink: #13261f;
-  --muted: #5b6f67;
-  --line: #dcebe3;
-  --acc: #1f5f4e;      /* warna utama app */
-  --acc-2: #2c7a63;
-  --mint: #cdebdd;     /* latar ikon app */
-  --neg: #c2413b;
+  --bg: #f6f5f1; --surface: #fff; --ink: #1b1f1d; --muted: #5c625f; --line: #e9e6df; --track: #eceae4;
+  --subtle: #faf9f6; --primary: #1f5f4e; --on-primary: #fff; --soft: #dbe5e3; --on-soft: #1f5f4e;
+  --expense: #a3401c; --income: #17624a; --warn: #fbf3d6; --on-warn: #5b4a12; --flame: #c2410c; --flame-soft: #ffede1;
+  --highlight: #fde9a8; --mint: #cdebdd; --shelf: #ddd3be; --bezel: #1b1f1d;
+  --shadow: 0 1px 2px rgba(27,31,29,.05), 0 10px 28px -14px rgba(27,31,29,.18);
+  --hero: #1f5f4e; --on-hero-muted: #d3e6de;
   --edge: max(20px, calc((100% - 1120px) / 2));
-  --font: "Poppins", system-ui, sans-serif;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111513; --surface: #1a1f1d; --ink: #e6ebe8; --muted: #a0a8a4; --line: #2a302d; --track: #2b322f;
+    --subtle: #161a18; --primary: #84a79e; --on-primary: #0c241e; --soft: #1c332d; --on-soft: #a5bfb8;
+    --expense: #f2a285; --income: #7dd3ae; --warn: #3a3019; --on-warn: #e8d29a; --flame: #fb923c; --flame-soft: #3a2416;
+    --highlight: #5a4a16; --mint: #1c332d; --shelf: #3a3326; --bezel: #2a302d;
+    --shadow: 0 0 0 1px #2a302d;
+  }
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.65;
-  -webkit-font-smoothing: antialiased; overflow-x: hidden;
-  background: radial-gradient(55% 45% at 88% 0%, var(--mint), transparent 70%),
-              radial-gradient(40% 35% at 0% 28%, #fdebd9, transparent 70%), var(--bg);
-  background-repeat: no-repeat;
-}
-img { max-width: 100%; display: block; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.6 Poppins, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; }
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-size: clamp(38px, 5.4vw, 64px); line-height: 1.1; font-weight: 700; letter-spacing: -.03em; }
+h2 { font-size: clamp(28px, 3.5vw, 42px); line-height: 1.18; font-weight: 700; letter-spacing: -.025em; }
+h3 { font-size: 18px; line-height: 1.35; font-weight: 600; }
 a { color: inherit; }
-h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -.03em; }
-p { margin: 0; }
-:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 6px; }
+button, input { font: inherit; }
+button { color: inherit; cursor: pointer; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.out { color: var(--expense); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.skip { position: absolute; left: 16px; top: -80px; z-index: 40; padding: 12px 20px; border-radius: 999px; background: var(--primary); color: var(--on-primary); }
+.skip:focus { top: 12px; }
+.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ===== Nav pil melayang ======================================================= */
-.nav {
-  position: sticky; top: 12px; z-index: 20; margin: 12px auto 0; width: min(1120px, 100% - 24px);
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 8px 8px 8px 16px; border-radius: 999px;
-  background: rgba(255,255,255,.84); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 30px -14px rgba(19,38,31,.25);
-}
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 17px; }
-.brand img { width: 32px; height: 32px; border-radius: 10px; }
-.links { display: flex; gap: 24px; font-size: 14.5px; }
-.links a { text-decoration: none; color: var(--muted); }
-.links a:hover { color: var(--ink); }
-.nav-r { display: flex; align-items: center; gap: 10px; }
-.lang { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: #eef6f2; }
-.lang button { position: relative; z-index: 1; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: color .25s; }
-.lang button[aria-pressed="true"] { color: #fff; }
-.lang-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--acc); transition: transform .35s cubic-bezier(.34,1.32,.5,1); }
-.lang[data-l="en"] .lang-thumb { transform: translateX(100%); }
+/* ===== Tombol dan kartu ======================================================= */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 26px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-weight: 600; font-size: 16px; text-decoration: none; transition: scale .15s var(--ease); }
+.btn:active, .round:active { scale: .96; }
+.btn.alt { background: var(--soft); color: var(--on-soft); }
+.btn.sm { min-height: 44px; padding: 8px 20px; font-size: 14.5px; }
+.card { border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); padding: 28px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 
-/* ===== Tombol ================================================================= */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none;
-  font-weight: 600; font-size: 15.5px; padding: 14px 24px; border-radius: 999px; cursor: pointer;
-  background: var(--acc); color: #fff; box-shadow: 0 12px 24px -12px rgba(31,95,78,.8); transition: transform .2s;
-}
-.btn:hover { transform: translateY(-2px); }
-.btn svg { width: 19px; height: 19px; flex: none; }
-.btn-ghost { background: #fff; color: var(--acc); box-shadow: 0 0 0 1.5px #cfe3d9; }
-.btn-sm { padding: 9px 16px; font-size: 13.5px; }
-.btn .t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
-.btn .t small { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; opacity: .7; }
+/* ===== Navigasi =============================================================== */
+.nav { position: sticky; top: 12px; z-index: 20; margin: 12px auto 0; width: min(1120px, 100% - 24px); display: flex; align-items: center; gap: 20px; padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; text-decoration: none; }
+.brand img { width: 34px; height: 34px; border-radius: 11px; }
+.links { display: flex; gap: 4px; margin: 0 auto; }
+.links a { padding: 10px 14px; border-radius: 999px; font-size: 14.5px; font-weight: 500; color: var(--muted); text-decoration: none; }
+.links a:hover { color: var(--ink); background: var(--subtle); }
+.lang { display: flex; padding: 3px; border-radius: 999px; background: var(--track); }
+.lang button { border: 0; min-width: 44px; min-height: 38px; border-radius: 999px; background: none; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.lang button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.dock { display: none; }
 
-/* ===== Bagian umum ============================================================ */
-section { padding: 96px var(--edge) 0; }
-.kicker { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); margin-bottom: 10px; }
-.sec-head { max-width: 660px; margin-bottom: 40px; }
-.sec-head h2, .h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.12; }
-.sec-head > p:last-child, .sub { margin-top: 14px; color: var(--muted); }
-mark { background: var(--mint); color: var(--acc); border-radius: 16px; padding: 0 .16em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-/* Latar mark lebih tinggi dari line-height judul; taruh di belakang teks baris atas agar ekor huruf (g, y) tidak tertimpa. */
-h1:has(mark), h2:has(mark) { position: relative; z-index: 0; }
-h1 mark, h2 mark { position: relative; z-index: -1; }
+/* ===== Bagian ================================================================= */
+section { padding: 120px var(--edge) 0; }
+.head { max-width: 640px; margin-bottom: 44px; }
+.head p { margin-top: 16px; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
+.points { list-style: none; margin-top: 26px; display: grid; gap: 14px; }
+.points li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; }
+.points .i { margin-top: 3px; color: var(--primary); }
+
+/* ===== Ponsel ================================================================= */
+.phone { position: relative; border-radius: 42px; padding: 8px; background: var(--bezel); box-shadow: 0 30px 60px -30px rgba(0,0,0,.5); }
+.phone::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 18px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: #111513; }
+.phone img { width: 100%; border-radius: 34px; }
 
 /* ===== Hero =================================================================== */
-.hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; padding-top: 48px; }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 13.5px; font-weight: 500; color: var(--muted); }
-.eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: #3fae85; box-shadow: 0 0 0 3px rgba(63,174,133,.2); }
-.hero h1 { margin-top: 20px; font-size: clamp(38px, 5.4vw, 66px); line-height: 1.25; font-weight: 800; letter-spacing: -.035em; }
-.lede { margin-top: 22px; max-width: 32em; color: var(--muted); font-size: 17.5px; }
-.ctas { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; }
-.fine { margin-top: 16px; color: var(--muted); font-size: 13.5px; }
-.hero-art { position: relative; min-height: 600px; display: grid; place-items: center; }
-.blob { position: absolute; width: 480px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(160deg, var(--mint), #9fd8be); }
-.phone { position: relative; z-index: 2; width: 280px; padding: 10px; border-radius: 46px; background: #151a18; box-shadow: 0 40px 70px -30px rgba(19,38,31,.55); }
-.scr { position: relative; aspect-ratio: 780 / 1688; border-radius: 36px; overflow: hidden; background: #f4f7f5; }
-.scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; }
-.scr img.on { opacity: 1; }
-.pet { position: absolute; z-index: 3; left: 2%; bottom: 6%; width: 120px; animation: bob 4.4s ease-in-out infinite; }
-.pet.pop { animation: pop .45s cubic-bezier(.34,1.32,.5,1), bob 4.4s ease-in-out .45s infinite; }
-.chip { position: absolute; z-index: 4; display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 999px; background: #fff; font-size: 13.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 12px 30px -12px rgba(19,38,31,.35); animation: bob 5s ease-in-out infinite; }
-.chip b { font-variant-numeric: tabular-nums; color: var(--neg); }
-.c1 { top: 9%; right: 0; } .c2 { top: 44%; left: 0; animation-delay: -1.6s; } .c3 { bottom: 13%; right: 2%; animation-delay: -3.2s; }
-@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
-@keyframes pop { from { transform: scale(.6) rotate(-8deg); } to { transform: scale(1) rotate(0); } }
+.hero { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; padding-top: 72px; }
+.lede { margin-top: 22px; max-width: 31em; font-size: 18px; color: var(--muted); }
+.ctas { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; }
+.fine { margin-top: 18px; font-size: 14px; color: var(--muted); }
+.stage { position: relative; height: 540px; margin-top: 74px; border-radius: 36px; background: var(--hero); }
+.stage .win { position: absolute; inset: 0; overflow: hidden; border-radius: 36px; }
+.stage .phone { position: absolute; width: 262px; }
+.stage .p1 { left: 7%; top: 44px; z-index: 2; }
+.stage .p2 { right: 5%; top: 128px; width: 238px; }
+.stage .cat { position: absolute; right: 12%; bottom: calc(100% - 9px); width: 104px; }
 
-/* ===== Galeri layar =========================================================== */
-.gallery { display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 20px; overflow-x: auto; padding: 8px 4px 26px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-.shot { margin: 0; padding: 10px; border-radius: 26px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 18px 30px -22px rgba(19,38,31,.5); scroll-snap-align: start; cursor: pointer; transition: transform .25s; }
-.shot:hover { transform: translateY(-4px); }
-.shot[aria-current="true"] { box-shadow: 0 0 0 2px var(--acc), 0 18px 30px -22px rgba(19,38,31,.5); }
-.shot img { width: 100%; aspect-ratio: 780 / 1688; object-fit: cover; border-radius: 18px; }
-.shot figcaption { margin: 8px 0 2px; text-align: center; font-size: 14px; font-weight: 600; }
+/* ===== Kartu dompet =========================================================== */
+.wallet { width: 100%; max-width: 440px; margin-inline: auto; }
+.deck { position: relative; padding-top: 28px; }
+.deck i { position: absolute; left: 9%; right: 9%; top: 0; height: 60px; border-radius: 22px; background: var(--b2); }
+.deck i + i { left: 4.5%; right: 4.5%; top: 14px; background: var(--b1); }
+.flip { position: relative; aspect-ratio: 350 / 224; perspective: 1200px; }
+.face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 20px 22px; border-radius: 24px; color: #fff; background: var(--w); backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .45s var(--ease), visibility .45s; }
+.back { background: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.5)), var(--w); transform: rotateY(-180deg); visibility: hidden; }
+.flipped .front { transform: rotateY(180deg); visibility: hidden; }
+.flipped .back { transform: none; visibility: visible; }
+.face .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.face small { display: block; font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.86); }
+.face .who { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; }
+.face .who span { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.2); font-size: 14px; }
+.face .pill { background: rgba(0,0,0,.3); }
+.face .big { font-size: clamp(24px, 6.6vw, 30px); font-weight: 700; line-height: 1.25; letter-spacing: -.02em; }
+.front .mid { margin: auto 0; }
+.front .io { display: flex; gap: 22px; }
+.front .io b { font-weight: 600; font-size: 13.5px; }
+.back .val { font-size: 19px; font-weight: 700; }
+.round { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0,0,0,.32); color: #fff; transition: scale .15s var(--ease); }
+.face :focus-visible, .hide-btn:focus-visible { outline-color: currentColor; }
+.plot { position: relative; flex: 1; min-height: 0; margin: 8px 0 6px; border-radius: 8px; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot b { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 7px rgba(255,255,255,.25); pointer-events: none; }
+.plot u { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.6); pointer-events: none; }
+.plot input { position: absolute; inset: -6px 0; width: 100%; height: calc(100% + 12px); margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.plot:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 6px; }
+.dots { display: flex; justify-content: center; margin-top: 8px; }
+.dots button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; border-radius: 50%; }
+.dots button::before { content: ""; width: 9px; height: 9px; border-radius: 9px; background: var(--muted); opacity: .5; transition: width .2s var(--ease); }
+.dots button[aria-pressed="true"]::before { width: 26px; background: var(--primary); opacity: 1; }
+.try { text-align: center; font-size: 14px; color: var(--muted); }
 
-/* ===== Fitur (bento) ========================================================== */
-.grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(190px, auto); gap: 18px; }
-.card { display: flex; flex-direction: column; gap: 10px; padding: 26px; border-radius: 28px; background: var(--card); box-shadow: 0 0 0 1px var(--line); transition: transform .25s, box-shadow .25s; }
-.card:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--line), 0 24px 40px -26px rgba(19,38,31,.5); }
-.card h3 { font-size: 18.5px; line-height: 1.3; letter-spacing: -.015em; }
-.card p { color: var(--muted); font-size: 14.5px; }
-.ico { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: #e3f3ea; color: var(--acc); }
-.ico svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.meta { margin-top: auto; align-self: flex-start; padding: 4px 12px; border-radius: 999px; background: #f0f7f3; color: var(--acc); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.meta.neg { background: #fbe9e7; color: var(--neg); }
-.card.big { grid-column: span 2; grid-row: span 2; padding: 34px; color: #fff; background: linear-gradient(160deg, var(--acc), var(--acc-2)); }
-.card.big h3 { font-size: 28px; }
-.card.big p { color: rgba(255,255,255,.82); font-size: 16px; max-width: 26em; }
-.card.big .ico, .card.big .meta { background: rgba(255,255,255,.16); color: #fff; }
-.tl { list-style: none; margin: auto 0 0; padding: 6px; display: grid; gap: 6px; border-radius: 20px; background: rgba(255,255,255,.1); }
-.tl li { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 13.5px; }
-.tl time { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.tl span { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl b { color: var(--neg); font-weight: 600; font-variant-numeric: tabular-nums; }
-.tl em { font-style: normal; color: var(--muted); }
-.k2 .ico { background: #fdebd9; color: #b45f1e; } .k3 .ico { background: #fbe4e6; color: #c23d5a; } .k4 .ico { background: #e3edf8; color: #2f6fb8; }
-.k5 .ico { background: #e3f3ea; color: #1f7a5c; } .k6 .ico { background: #ece6f6; color: #6b46c1; } .k7 .ico { background: #fdebd9; color: #c4521f; } .k8 .ico { background: #e3edf8; color: #3e57d1; } .k9 .ico { background: #fbf3d6; color: #96700d; }
+/* ===== Catat cepat, sisa aman ================================================= */
+.duo { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; margin-top: 72px; }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+.quick p, .safe p { margin-top: 8px; font-size: 15.5px; color: var(--muted); }
+.typed { padding: 14px 18px; border-radius: 16px 16px 4px 16px; background: var(--soft); color: var(--on-soft); font-weight: 500; }
+.read { list-style: none; margin-top: 10px; border-radius: 16px; background: var(--subtle); box-shadow: inset 0 0 0 1px var(--line); }
+.read li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; font-size: 14.5px; font-weight: 600; }
+.read li + li { border-top: 1px solid var(--line); }
+.read small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.safe .big { margin-top: 14px; font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+.bar { height: 8px; margin: 12px 0 4px; border-radius: 8px; background: var(--track); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 8px; background: var(--primary); }
+.more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 48px; margin-top: 56px; }
+.more dt { font-weight: 600; }
+.more dd { margin-top: 4px; font-size: 15.5px; color: var(--muted); }
 
-/* ===== Maskot ================================================================= */
-.cats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
-.cat { margin: 0; padding: 18px 8px 12px; border-radius: 24px; text-align: center; transition: transform .3s; }
-.cat:hover { transform: translateY(-6px) rotate(-2deg); }
-.cat img { width: 74%; margin: 0 auto 6px; }
-.cat figcaption { font-size: 13.5px; font-weight: 500; color: var(--muted); }
-.cat:nth-child(1) { background: #e3f3ea; } .cat:nth-child(2) { background: #fdebd9; } .cat:nth-child(3) { background: #fbf3d6; }
-.cat:nth-child(4) { background: #fbe4e6; } .cat:nth-child(5) { background: #e3edf8; } .cat:nth-child(6) { background: #ece6f6; }
-.minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; }
-.minis > div { padding: 24px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-.minis h3 { font-size: 18px; margin-bottom: 6px; }
-.minis p { color: var(--muted); font-size: 14.5px; }
+/* ===== Rak buku =============================================================== */
+.shelf { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 28px; }
+.book { display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 104 / 150; max-width: 176px; padding: 18px; border-radius: 10px 20px 20px 10px; background: var(--c); color: var(--t, #fff); font-size: 19px; font-weight: 700; line-height: 1.25; box-shadow: inset 7px 0 0 rgba(0,0,0,.1); }
+.shelf li { position: relative; padding-bottom: 0; }
+.shelf li > div:first-child { padding-bottom: 0; border-bottom: 12px solid var(--shelf); margin-right: -28px; }
+.shelf li:first-child > div:first-child { border-radius: 0 0 0 8px; }
+.shelf li:last-child > div:first-child { margin-right: 0; border-radius: 0 0 8px 0; }
+.shelf h3 { margin-top: 20px; }
+.shelf p { margin-top: 4px; font-size: 15.5px; color: var(--muted); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 540px; margin-inline: auto; }
+.pair .phone { align-self: start; }
+.pair .phone:last-child { margin-top: 56px; }
+.journal { margin-top: 88px; }
+
+/* ===== Insight ================================================================ */
+.pace svg { width: 100%; height: auto; margin-top: 20px; overflow: visible; }
+.pace .good { margin-top: 4px; font-size: 15.5px; font-weight: 500; color: var(--income); }
+.axis { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 18px; margin-right: 8px; vertical-align: middle; border-top: 3px solid var(--primary); border-radius: 2px; }
+.legend span + span::before { height: 2px; border: 0; background: repeating-linear-gradient(90deg, var(--muted) 0 5px, transparent 5px 8px); }
+.ins { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: stretch; }
+.eval { display: flex; flex-direction: column; background: var(--warn); color: var(--on-warn); box-shadow: none; }
+.eval blockquote { margin: 14px 0 24px; font-size: 22px; line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+.eval p { margin-top: auto; font-size: 14.5px; }
+
+/* ===== Widget ================================================================= */
+.wall { display: grid; place-items: center; padding: 48px 24px; border-radius: 36px; background: linear-gradient(155deg, #a9cfc0, #d9c9a4); }
+.w44 { width: 100%; max-width: 350px; padding: 16px; border-radius: 24px; background: #fff; color: #1b1f1d; font-family: Roboto, system-ui, sans-serif; font-size: 13px; line-height: 1.4; box-shadow: 0 20px 40px -24px rgba(0,0,0,.5); }
+.w44 .r { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.w44 .g { color: #5c625f; }
+.w44 .big { font-size: 30px; font-weight: 500; line-height: 1.3; }
+.w44 .bar { background: #eceae4; margin: 8px 0 14px; } .w44 .bar i { background: #1f5f4e; }
+.w44 .tri { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #f1efea; }
+.w44 .tri b, .w44 .line b { font-weight: 500; }
+.w44 .line { min-height: 36px; }
+.w44 .pill { font-size: 12px; }
+.w44 .pill.f { background: #ffede1; color: #c2410c; } .w44 .pill.y { background: #fbf3d6; color: #5b4a12; }
+.w44 .miss { display: flex; gap: 5px; } .w44 .miss i { width: 11px; height: 11px; border-radius: 50%; background: #1f5f4e; } .w44 .miss i:last-child { background: #eceae4; }
+.w44 .acts { display: grid; grid-template-columns: 1fr 44px 44px 44px; gap: 8px; margin-top: 10px; }
+.w44 .acts span { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: #dbe5e3; color: #1f5f4e; }
+.w44 .acts span:first-child { background: #1f5f4e; color: #fff; font-weight: 500; }
+.hide-btn { width: 44px; height: 44px; margin: -11px 0 -11px -4px; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #1f5f4e; vertical-align: middle; }
+.hide-btn .no { display: none; } .hide-btn[aria-pressed="true"] .no { display: block; } .hide-btn[aria-pressed="true"] .yes { display: none; }
+
+/* ===== Layar lain ============================================================= */
+.strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; }
+.strip .phone { border-radius: 30px; padding: 6px; }
+.strip .phone::before { width: 8px; height: 8px; top: 13px; }
+.strip .phone img { border-radius: 24px; }
+.strip figcaption { margin-top: 14px; text-align: center; font-size: 15px; font-weight: 500; }
 
 /* ===== Privasi ================================================================ */
-.panel { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 48px; border-radius: 36px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 28px 0; }
-.stat b { display: block; font-size: clamp(30px, 3.6vw, 42px); font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--acc); }
-.stat span { display: block; margin-top: 6px; font-size: 13.5px; color: var(--muted); }
-.ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.ticks li { position: relative; padding-left: 30px; color: var(--muted); font-size: 15px; }
-.ticks li::before { content: ""; position: absolute; left: 0; top: .25em; width: 19px; height: 19px; border-radius: 50%; background: var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F5F4E' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 12px no-repeat; }
-.ticks b { color: var(--ink); font-weight: 600; }
-.sheet { overflow: hidden; border-radius: 22px; background: #fff; color: #1d2421; box-shadow: 0 0 0 1px var(--line), 0 30px 50px -30px rgba(19,38,31,.45); }
-.sh-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #f1f5f3; font-size: 12.5px; font-weight: 600; }
-.sh-top .xl { width: 22px; height: 22px; border-radius: 5px; background: #1f8a4c; color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
-.sh-top span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.eye { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 5px 11px; background: #fff; box-shadow: 0 0 0 1px #d6e2dc; font: inherit; font-size: 12px; font-weight: 600; color: var(--acc); cursor: pointer; }
-.eye[aria-pressed="true"] { background: var(--acc); color: #fff; box-shadow: none; }
-.eye svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.sheet table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.sheet th, .sheet td { padding: 9px 14px; border-bottom: 1px solid #edf1ef; text-align: left; white-space: nowrap; }
-.sheet th { background: #f8faf9; color: #5f6f68; font-size: 11.5px; font-weight: 600; }
-.sheet td.n { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sheet td.out { color: var(--neg); } .sheet td.in { color: #1f8a4c; }
-.sh-tabs { display: flex; gap: 4px; padding: 6px 8px; background: #f1f5f3; overflow-x: auto; }
-.sh-tabs button { border: 0; background: none; font: inherit; font-size: 12px; color: #5f6f68; padding: 6px 11px; border-radius: 8px; white-space: nowrap; cursor: pointer; }
-.sh-tabs button[aria-pressed="true"] { background: #fff; color: var(--acc); font-weight: 600; }
-.sh-note { padding: 0 14px 12px; background: #f1f5f3; font-size: 11.5px; color: #7b8a84; }
+.seal { display: grid; gap: 12px; }
+.seal .card { padding: 22px 24px; }
+.seal .lbl { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14.5px; font-weight: 600; }
+.seal .down { justify-self: center; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--on-soft); }
+.seal code { display: block; overflow-wrap: anywhere; font: 400 14.5px/1.7 ui-monospace, Consolas, monospace; color: var(--muted); }
+.warnbox { margin-top: 28px; padding: 18px 20px; border-radius: 16px; background: var(--warn); color: var(--on-warn); font-size: 15px; }
 
 /* ===== Yang baru ============================================================== */
-.news { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: start; }
-.news > div { padding: 28px; border-radius: 28px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-.news h3 { font-size: 18px; margin-bottom: 6px; }
-.news ul { list-style: none; margin: 0; padding: 0; }
-.news li { padding: 14px 0; border-top: 1px solid var(--line); }
-.news li:first-child { border-top: 0; }
-.news li b { display: block; font-size: 15.5px; font-weight: 600; }
-.news li span { color: var(--muted); font-size: 14.5px; }
-.news .more { display: inline-block; margin-top: 10px; font-weight: 600; color: var(--acc); text-decoration: none; }
+.vers { list-style: none; border-top: 1px solid var(--line); }
+.vers li { display: grid; grid-template-columns: 190px 1fr; gap: 24px; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.vers b { display: block; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.vers time { font-size: 14px; color: var(--muted); }
+.vers p { max-width: 44em; }
+.link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; font-weight: 600; color: var(--primary); }
 
 /* ===== Unduh ================================================================== */
-.dl-box { position: relative; overflow: hidden; padding: 56px; border-radius: 36px; color: #fff; background: linear-gradient(150deg, var(--acc), #174a3d); }
-.dl-box::after { content: ""; position: absolute; right: -60px; bottom: -80px; width: 300px; aspect-ratio: 1; border-radius: 50%; background: rgba(205,235,221,.1); pointer-events: none; }
-.dl-box > * { position: relative; z-index: 1; }
-.dl-head { display: flex; align-items: center; gap: 22px; }
-.dl-head img { width: 84px; height: 84px; border-radius: 24px; flex: none; box-shadow: 0 18px 30px -16px rgba(0,0,0,.5); }
-.dl-box .kicker { color: var(--mint); }
-.dl-box h2 { font-size: clamp(34px, 4.8vw, 56px); line-height: 1.08; font-weight: 800; }
-.dl-box .sub { color: rgba(255,255,255,.78); max-width: 34em; }
-.dl-row { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 14px; }
-.dl-row .btn { min-width: 230px; justify-content: flex-start; background: #fff; color: var(--acc); box-shadow: none; }
-.dl-row .btn-ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
-.dl-desc { margin-top: 10px; font-size: 13.5px; color: rgba(255,255,255,.7); }
-.tester { margin-top: 26px; display: flex; align-items: center; gap: 20px; padding: 20px 22px; border-radius: 22px; background: rgba(255,255,255,.1); }
-.tester div { flex: 1; }
-.tester b { display: block; font-size: 16.5px; font-weight: 600; }
-.tester span { display: block; font-size: 14px; color: rgba(255,255,255,.78); }
-.tester .btn { background: var(--mint); color: var(--acc); box-shadow: none; flex: none; }
-.steps { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.step { padding: 22px; border-radius: 20px; background: rgba(255,255,255,.07); }
-.step .tag { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mint); }
-.step h3 { margin: 4px 0 8px; font-size: 17px; letter-spacing: -.01em; }
-.step ol { margin: 0; padding-left: 20px; font-size: 14.5px; color: rgba(255,255,255,.85); }
-.step li { padding: 2px 0; }
-.honest { margin-top: 16px; padding: 20px 22px; border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(205,235,221,.3); font-size: 14px; color: rgba(255,255,255,.8); }
-.honest b { color: #fff; font-weight: 600; }
-.honest p + p { margin-top: 8px; }
+.get { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; padding: 56px; border-radius: 36px; background: var(--hero); color: #fff; }
+.get p { color: var(--on-hero-muted); }
+.get h2 + p { margin-top: 14px; }
+.apk { display: grid; gap: 12px; margin-top: 30px; }
+.apk a { display: flex; align-items: center; gap: 16px; padding: 15px 22px; border-radius: 20px; text-decoration: none; background: #fff; color: #1f5f4e; transition: scale .15s var(--ease); }
+.apk a:active { scale: .98; }
+.apk a + a { background: none; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
+.apk b { display: block; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.apk small { font-size: 13.5px; }
+.apk .i { width: 24px; height: 24px; }
+.get :focus-visible { outline-color: #fff; }
+.get .test { margin-top: 22px; font-size: 15px; }
+.get .test a { color: #fff; font-weight: 600; }
+.steps { padding-left: 22px; margin: 12px 0 30px; color: var(--on-hero-muted); }
+.steps li { padding: 4px 0 4px 4px; }
+.steps b { color: #fff; font-weight: 600; }
+.block { padding: 20px 22px; border-radius: 20px; background: rgba(0,0,0,.18); font-size: 15px; }
+.block p { margin-top: 8px; }
 
-/* ===== FAQ & footer =========================================================== */
-.faq { max-width: 800px; }
-details { margin-bottom: 10px; padding: 18px 22px; border-radius: 18px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; font-weight: 600; font-size: 16.5px; }
+/* ===== FAQ dan kaki halaman =================================================== */
+.faq { display: grid; grid-template-columns: 1fr 1.9fr; gap: 56px; align-items: start; }
+.faq img { width: 128px; margin-top: 28px; }
+details { border-bottom: 1px solid var(--line); }
+details:first-child { border-top: 1px solid var(--line); }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; list-style: none; cursor: pointer; font-weight: 600; }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; color: var(--acc); font-size: 20px; line-height: 1.2; transition: transform .25s; }
-details[open] summary::after { transform: rotate(45deg); }
-details p { margin-top: 10px; color: var(--muted); font-size: 15px; max-width: 42em; }
-footer { margin-top: 100px; padding: 28px var(--edge) 44px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; font-size: 13.5px; color: var(--muted); }
-footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
-footer a { text-decoration: none; }
-footer a:hover { color: var(--ink); }
+summary .i { color: var(--primary); transition: rotate .2s var(--ease); }
+details[open] summary .i { rotate: 180deg; }
+details p { padding: 0 36px 20px 0; color: var(--muted); }
+footer { margin-top: 120px; padding: 32px var(--edge) 48px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; font-size: 14.5px; color: var(--muted); }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+footer nav a { display: inline-flex; align-items: center; min-height: 44px; }
+footer p { max-width: 38em; padding: 10px 0; }
 
-/* ===== Responsif ============================================================== */
+/* ===== Layar sempit =========================================================== */
 @media (max-width: 960px) {
   .links { display: none; }
-  .hero, .panel, .news { grid-template-columns: 1fr; }
-  .grid { grid-template-columns: repeat(2, 1fr); }
-  .card.big { grid-row: span 1; }
-  .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lang { margin-left: auto; }
+  section { padding-top: 96px; }
+  .hero, .two, .get, .faq { grid-template-columns: 1fr; }
+  .two, .get { gap: 48px; }
+  .faq { gap: 24px; }
+  .faq img { display: none; }
+  .hero { padding-top: 48px; gap: 24px; }
+  .stage { width: 100%; max-width: 560px; margin-inline: auto; }
+  .duo, .ins { grid-template-columns: 1fr; margin-top: 56px; }
+  .ins { margin-top: 0; }
+  .more { grid-template-columns: 1fr 1fr; }
+  .shelf { grid-template-columns: 1fr 1fr; row-gap: 40px; }
+  .shelf li:nth-child(2) > div:first-child { margin-right: 0; }
+  .strip { grid-template-columns: repeat(5, 190px); overflow-x: auto; margin-inline: calc(var(--edge) * -1); padding: 4px var(--edge) 16px; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); }
+  .strip figure { scroll-snap-align: start; }
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   body { font-size: 16px; }
-  section { padding-top: 72px; }
-  .nav { width: calc(100% - 16px); top: 8px; margin-top: 8px; }
-  .nav .btn-sm { display: none; }
-  .hero { padding-top: 36px; }
-  .hero-art { min-height: 500px; }
-  .phone { width: 220px; border-radius: 38px; }
-  .scr { border-radius: 30px; }
-  .pet { width: 92px; left: 0; bottom: 4%; }
-  .chip { font-size: 12px; padding: 7px 11px; }
-  .c1 { right: -4px; } .c2 { left: -4px; }
-  .grid, .minis, .steps { grid-template-columns: 1fr; }
-  .card.big { grid-column: span 1; }
-  .card.big { padding: 26px; }
-  .gallery { grid-auto-columns: 150px; }
-  .panel { padding: 26px 20px; border-radius: 26px; }
-  .sheet th:nth-child(3), .sheet td:nth-child(3) { display: none; }
-  .dl-box { padding: 32px 22px; border-radius: 28px; }
-  .dl-head { flex-direction: column; align-items: flex-start; gap: 16px; }
-  .dl-row .btn { width: 100%; }
-  .tester { flex-direction: column; align-items: stretch; }
+  html { scroll-padding-top: 24px; }
+  .nav { position: static; width: auto; margin: 0; padding: 12px 20px 0; background: none; box-shadow: none; border-radius: 0; }
+  .nav .btn { display: none; }
+  /* Dock seperti di app: navigasi di bawah, tombol utama di tengah. */
+  .dock { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 420px; margin-inline: auto; display: grid; grid-template-columns: 1fr 1fr 60px 1fr 1fr; align-items: center; padding: 6px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 12px 30px -10px rgba(0,0,0,.35); }
+  .dock a { display: grid; justify-items: center; gap: 2px; padding: 7px 0; border-radius: 999px; font-size: 11.5px; font-weight: 500; line-height: 1.4; color: var(--muted); text-decoration: none; }
+  .dock a[aria-current="true"] { background: var(--soft); color: var(--on-soft); }
+  .dock .main { width: 54px; height: 54px; margin-inline: auto; place-content: center; background: var(--primary); color: var(--on-primary); }
+  .dock .main .i { width: 24px; height: 24px; }
+  footer { padding-bottom: 120px; }
+  section { padding-top: 80px; }
+  .hero { padding-top: 32px; }
+  .hero .btn { flex: 1 1 100%; }
+  .stage { height: 430px; border-radius: 28px; margin-top: 78px; }
+  .stage .win { border-radius: 28px; }
+  .stage .phone { width: 58%; max-width: 230px; } .stage .p1 { left: 5%; top: 32px; } .stage .p2 { right: -8%; top: 96px; width: 52%; }
+  .stage .cat { width: 92px; }
+  .phone { border-radius: 34px; padding: 6px; } .phone img { border-radius: 28px; } .phone::before { top: 13px; width: 9px; height: 9px; }
+  .card { padding: 22px; }
+  .quick { grid-template-columns: 1fr; gap: 20px; }
+  .more { grid-template-columns: 1fr; gap: 22px; }
+  .shelf { column-gap: 20px; } .shelf li > div:first-child { margin-right: -20px; }
+  .book { max-width: 124px; padding: 14px; font-size: 16px; }
+  .pair { gap: 14px; }
+  .pair .phone { border-radius: 26px; padding: 5px; } .pair .phone img { border-radius: 21px; }
+  .pair .phone:last-child { margin-top: 32px; }
+  .flip { aspect-ratio: 350 / 256; }
+  .wall { padding: 32px 14px; border-radius: 28px; }
+  .vers li { grid-template-columns: 1fr; gap: 8px; }
+  .get { padding: 32px 22px; border-radius: 28px; margin-inline: -8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
   html { scroll-behavior: auto; }
 }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="unduh-i" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="cek" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="balik" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4.5V9h4.5M4 13a8 8 0 0 0 14.5 3.5L20 15M20 19.5V15h-4.5"/></symbol>
+  <symbol id="dompet-i" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12v3M4 7v10a2 2 0 0 0 2 2h14V8H5.5"/><path d="M16 13.5h.01"/></symbol>
+  <symbol id="buku" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V19"/></symbol>
+  <symbol id="grafik" viewBox="0 0 24 24"><path d="M4 18l5.5-6 4 3.5L20 8M20 8v4.5M20 8h-4.5"/></symbol>
+  <symbol id="gembok-i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="hp" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M11 17.5h2"/></symbol>
+  <symbol id="server" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="6" rx="2"/><rect x="4" y="13.5" width="16" height="6" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/></symbol>
+  <symbol id="bawah" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+</svg>
+<a class="skip" href="#top" data-en="Skip to content">Langsung ke isi</a>
+
 <header class="nav">
-  <a class="brand" href="#top"><img src="assets/icon.svg" alt=""><span>Nyawtat</span></a>
-  <nav class="links" aria-label="Navigasi">
-    <a href="#layar" data-en="Preview">Pratinjau</a>
-    <a href="#fitur" data-en="Features">Fitur</a>
+  <a class="brand" href="#top"><img src="assets/icon.svg" alt="" width="34" height="34"><span>Nyawtat</span></a>
+  <nav class="links" aria-label="Bagian halaman" data-en-label="Page sections">
+    <a href="#uang" data-en="Money">Uang</a>
+    <a href="#jurnal" data-en="Journal">Jurnal</a>
+    <a href="#insight">Insight</a>
     <a href="#privasi" data-en="Privacy">Privasi</a>
     <a href="#baru" data-en="What's new">Yang baru</a>
-    <a href="#faq">FAQ</a>
+    <a href="#faq" data-en="FAQ">Tanya jawab</a>
   </nav>
-  <div class="nav-r">
-    <div class="lang" data-l="id" role="group" aria-label="Bahasa / Language">
-      <span class="lang-thumb"></span>
-      <button type="button" data-lang="id" aria-pressed="true">ID</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
-    </div>
-    <a class="btn btn-sm" href="#unduh" data-en="Get the APK">Unduh APK</a>
+  <div class="lang" role="group" aria-label="Bahasa / Language">
+    <button type="button" data-lang="id" aria-pressed="true" aria-label="Bahasa Indonesia">ID</button>
+    <button type="button" data-lang="en" aria-pressed="false" aria-label="English">EN</button>
   </div>
+  <a class="btn sm" href="#unduh" data-en="Download">Unduh</a>
 </header>
+
+<nav class="dock" aria-label="Navigasi cepat" data-en-label="Quick navigation">
+  <a href="#uang"><svg class="i" aria-hidden="true"><use href="#dompet-i"/></svg><span data-en="Money">Uang</span></a>
+  <a href="#jurnal"><svg class="i" aria-hidden="true"><use href="#buku"/></svg><span data-en="Journal">Jurnal</span></a>
+  <a class="main" href="#unduh" aria-label="Unduh" data-en-label="Download"><svg class="i" aria-hidden="true"><use href="#unduh-i"/></svg></a>
+  <a href="#insight"><svg class="i" aria-hidden="true"><use href="#grafik"/></svg><span>Insight</span></a>
+  <a href="#privasi"><svg class="i" aria-hidden="true"><use href="#gembok-i"/></svg><span data-en="Privacy">Privasi</span></a>
+</nav>
 
 <main id="top">
   <section class="hero">
     <div>
-      <p class="eyebrow"><i></i><span data-en="Android · version 0.28.0 · free">Android · versi 0.28.0 · gratis</span></p>
-      <h1 data-en="Your day and your money, <mark>one timeline</mark>.">Ceritamu dan uangmu, <mark>satu linimasa</mark>.</h1>
-      <p class="lede" data-en="Nyawtat puts your daily journal and your spending side by side. Write how the day went, log where the money went, and see both in one place.">Nyawtat menaruh jurnal harian dan catatan keuangan berdampingan. Tulis bagaimana harimu, catat ke mana uangmu pergi, lalu lihat keduanya di satu tempat.</p>
+      <h1 data-en="One app for your stories and your money.">Satu app untuk ceritamu dan uangmu.</h1>
+      <p class="lede" data-en="Write about your day, log your spending, and see how much is safe to spend until payday. Everything is saved on your phone and works offline.">Tulis harimu, catat belanjamu, dan lihat berapa yang masih aman dipakai sampai gajian. Semuanya tersimpan di HP dan jalan tanpa internet.</p>
       <div class="ctas">
-        <a class="btn" href="#unduh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-en="Download for Android">Unduh untuk Android</span></a>
-        <a class="btn btn-ghost" href="https://appdistribution.firebase.dev/i/7f0a29e4b1386d45" target="_blank" rel="noopener" data-en="Become a tester">Jadi tester</a>
+        <a class="btn" href="#unduh"><svg class="i" aria-hidden="true"><use href="#unduh-i"/></svg><span data-en="Download for Android">Unduh untuk Android</span></a>
+        <a class="btn alt" href="https://appdistribution.firebase.dev/i/7f0a29e4b1386d45" target="_blank" rel="noopener" data-en="Become a tester">Jadi tester</a>
       </div>
-      <p class="fine" data-en="Free, no ads. About 24 MB.">Gratis, tanpa iklan. Sekitar 24 MB.</p>
+      <p class="fine" data-en="Free, no ads. Version 0.28.0, about 42 MB.">Gratis, tanpa iklan. Versi 0.28.0, sekitar 42 MB.</p>
     </div>
-    <div class="hero-art">
-      <div class="blob" aria-hidden="true"></div>
-      <div class="phone"><div class="scr" id="scr"></div></div>
-      <img class="pet" id="pet" src="assets/halo.svg" alt="Maskot kucing Nyawtat">
-      <span class="chip c1" data-en="🔥 7-day streak">🔥 Streak 7 hari</span>
-      <span class="chip c2" data-en="😊 A calm morning">😊 Pagi yang tenang</span>
-      <span class="chip c3"><span data-en="Lunch">Makan siang</span> <b>−Rp 38.000</b></span>
+    <div class="stage">
+      <img class="cat" src="assets/halo.svg" alt="Nyaw, maskot kucing Nyawtat, melambaikan tangan" data-en-alt="Nyaw, the Nyawtat cat mascot, waving" width="200" height="220">
+      <div class="win">
+        <div class="phone p1"><picture><source srcset="screenshots/beranda-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/beranda.webp" width="600" height="1298" fetchpriority="high" alt="Layar Beranda: sisa aman hari ini Rp 73.300, kolom ketik cepat, dan misi hari ini" data-en-alt="Home screen: Rp 73,300 safe to spend today, the quick entry field and today's missions"></picture></div>
+        <div class="phone p2"><picture><source srcset="screenshots/jurnal-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/jurnal.webp" width="600" height="1298" alt="Layar Jurnal: rak buku dan linimasa catatan" data-en-alt="Journal screen: a shelf of books and a timeline of entries"></picture></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="uang">
+    <div class="two">
+      <div>
+        <h2 data-en="Flip the card to see 30 days of balance.">Balik kartunya, lihat saldo 30 hari.</h2>
+        <p class="muted" style="margin-top:16px" data-en="Each wallet is a card: cash, a bank account or an e-wallet. Slide the chart on the back to see the balance on any of those days and how much it changed.">Tiap dompet jadi satu kartu: tunai, rekening, atau e-wallet. Geser grafik di baliknya untuk melihat saldo per tanggal dan perubahannya hari itu.</p>
+        <ul class="points">
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Choose a colour, a card design, or a cropped photo of your own card.">Pilih warna, desain kartu, atau foto kartumu sendiri yang dipotong pas.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Keep a savings wallet out of the total. Your net worth still counts it.">Dompet tabungan bisa dikeluarkan dari total saldo. Kekayaan bersih tetap menghitungnya.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Get a warning when the balance is too low for what you're logging.">Ada peringatan kalau saldo kurang untuk transaksi yang sedang dicatat.</span></li>
+        </ul>
+      </div>
+      <div class="wallet" id="wallet" style="--w:#1d4e89;--b1:#5b3e9e;--b2:#1f5f4e">
+        <div class="deck"><i></i><i></i>
+          <div class="flip">
+            <div class="face front" id="front">
+              <div class="row"><span class="who"><span id="w-ini" aria-hidden="true">T</span><span id="w-name" style="all:unset">Tabungan</span></span><span class="pill" id="w-type">Bank</span></div>
+              <div class="mid"><small data-en="Balance">Saldo</small><div class="big num" id="w-bal">Rp 11.324.000</div></div>
+              <div class="row"><div class="io"><div><small data-en="In, 30 days">Masuk 30 hari</small><b class="num" id="w-in">Rp 6.200.000</b></div><div><small data-en="Out, 30 days">Keluar 30 hari</small><b class="num" id="w-out">−Rp 3.284.000</b></div></div>
+                <button class="round" type="button" data-flip aria-label="Balik kartu, lihat grafik saldo" data-en-label="Flip the card to see the balance chart"><svg class="i" aria-hidden="true"><use href="#balik"/></svg></button></div>
+            </div>
+            <div class="face back" id="back" inert>
+              <div class="row"><span class="val num" id="c-val"></span><b class="num" id="c-chg" style="font-size:14px"></b></div>
+              <small id="c-date"></small>
+              <div class="plot" id="plot"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path id="c-fill" fill="#9fe3c0" fill-opacity=".18"/><path id="c-line" fill="none" stroke="#9fe3c0" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><u id="c-bar"></u><b id="c-dot"></b><input type="range" id="c-range" min="0" max="29" step="1" value="13" aria-label="Tanggal saldo" data-en-label="Balance date"></div>
+              <div class="row"><small><span class="num" id="c-span"></span><br><span data-en="Slide the chart to see the balance per day">Geser grafik untuk melihat saldo per hari</span></small>
+                <button class="round" type="button" data-flip aria-label="Balik kartu ke depan" data-en-label="Flip the card to the front"><svg class="i" aria-hidden="true"><use href="#balik"/></svg></button></div>
+            </div>
+          </div>
+        </div>
+        <div class="dots" id="dots" role="group" aria-label="Pilih dompet" data-en-label="Choose a wallet"></div>
+        <p class="try" data-en="Try it. The numbers are made up.">Coba geser di sini. Angkanya karangan.</p>
+      </div>
+    </div>
+
+    <div class="duo">
+      <div class="card quick">
+        <div>
+          <h3 data-en="Type it like a chat">Ketik seperti chat</h3>
+          <p data-en="One line per transaction. Nyawtat reads the amount, wallet and category, and shows the result before you save.">Satu baris satu transaksi. Nyawtat membaca nominal, dompet, dan kategorinya, lalu menunjukkan hasilnya sebelum disimpan.</p>
+        </div>
+        <div>
+          <p class="typed" style="margin:0;color:var(--on-soft)">kopi 28 jajan<br>bensin 60 tunai</p>
+          <ul class="read">
+            <li><span><span data-en="Coffee">Kopi</span><small data-en="Jajan · Food">Jajan · Makan</small></span><span class="num out">−Rp 28.000</span></li>
+            <li><span><span data-en="Petrol">Bensin</span><small data-en="Tunai · Transport">Tunai · Transport</small></span><span class="num out">−Rp 60.000</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="card safe">
+        <h3 data-en="Safe to spend today">Sisa aman hari ini</h3>
+        <div class="big num">Rp 73.300</div>
+        <div class="bar"><i style="width:54%"></i></div>
+        <p data-en="Your monthly target, split evenly over the days left until payday. Overspend today and tomorrow's share adjusts.">Sisa target bulanan dibagi rata sampai gajian berikutnya. Kalau hari ini lewat, jatah besok menyesuaikan.</p>
+      </div>
+    </div>
+
+    <dl class="more">
+      <div><dt data-en="Receipt scan">Scan struk</dt><dd data-en="Photograph a receipt or share proof of payment to Nyawtat. It's read on your phone, not on a server.">Foto struk, atau bagikan bukti bayar ke Nyawtat. Dibaca di HP, tidak dikirim ke server.</dd></div>
+      <div><dt data-en="Budgets">Anggaran</dt><dd data-en="A limit for each category, counted from payday to payday.">Batas untuk tiap kategori, dihitung dari gajian ke gajian.</dd></div>
+      <div><dt data-en="Bills">Tagihan</dt><dd data-en="One-off, monthly or yearly bills, on a calendar.">Tagihan sekali, bulanan, atau tahunan, lengkap dengan kalendernya.</dd></div>
+      <div><dt data-en="Savings goals">Target tabungan</dt><dd data-en="Set an amount and a deadline to see how much to save each month and week.">Isi nominal dan tenggat, lalu lihat berapa yang perlu disisihkan per bulan dan per minggu.</dd></div>
+      <div><dt data-en="Assets and debts">Aset dan utang</dt><dd data-en="Deposits, mutual funds, gold and debts, so you know your net worth.">Deposito, reksa dana, emas, dan utang, supaya kekayaan bersihmu kelihatan.</dd></div>
+      <div><dt data-en="Move from Money Manager">Pindahan dari Money Manager</dt><dd data-en="Import your .mmbak, .sqlite or .xlsx file.">Impor file .mmbak, .sqlite, atau .xlsx milikmu.</dd></div>
+    </dl>
+  </section>
+
+  <section id="jurnal">
+    <div class="head">
+      <h2 data-en="A shelf for your stories.">Rak buku untuk ceritamu.</h2>
+      <p data-en="Sort entries into books and pick a colour for each cover. Entries without a book go to Jurnal Harian, your daily journal.">Kelompokkan catatan ke dalam buku dan pilih warna sampulnya. Catatan tanpa buku masuk ke Jurnal Harian.</p>
+    </div>
+    <ul class="shelf">
+      <li><div><div class="book" style="--c:#c9b79a;--t:#3a2f1e" aria-hidden="true">Jurnal Harian</div></div><h3 data-en="Write your way">Tulis dengan gayamu</h3><p data-en="Bold, highlights, headings, lists and checklists, plus mood and tags.">Tebal, sorot, judul kecil, daftar, dan ceklis, ditambah mood dan tag.</p></li>
+      <li><div><div class="book" style="--c:#1d4e89" aria-hidden="true">Perjalanan</div></div><h3 data-en="Photos and voice">Foto dan suara</h3><p data-en="Up to 10 photos per entry. Record a voice note, or dictate and let it become text.">Sampai 10 foto per catatan. Rekam suara, atau dikte supaya jadi tulisan.</p></li>
+      <li><div><div class="book" style="--c:#7d5f2d" aria-hidden="true">Kerja</div></div><h3 data-en="Linked to your money">Tertaut ke uang</h3><p data-en="Write “kopi 25rb” and save the transaction together with the entry.">Tulis “kopi 25rb”, dan transaksinya bisa langsung disimpan bersama catatan itu.</p></li>
+      <li><div><div class="book" style="--c:#1f5f4e" aria-hidden="true">Evaluasi</div></div><h3 data-en="Monthly review">Evaluasi bulanan</h3><p data-en="Note what explains this month's numbers, so next month is easier to compare.">Catat penyebab angka bulan ini, supaya bulan depan mudah dibandingkan.</p></li>
+    </ul>
+    <div class="two journal">
+      <div class="pair">
+        <div class="phone"><picture><source srcset="screenshots/catatan-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/catatan.webp" width="600" height="1298" loading="lazy" alt="Membaca catatan: teks tebal, sorotan, ceklis, dan transaksi kopi yang tertaut" data-en-alt="Reading an entry: bold text, a highlight, a checklist and a linked coffee transaction"></picture></div>
+        <div class="phone"><picture><source srcset="screenshots/rencana-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/rencana.webp" width="600" height="1298" loading="lazy" alt="Rencana harian: 3 dari 5 selesai, dengan riwayat 7 hari" data-en-alt="Daily plan: 3 of 5 done, with a 7-day history"></picture></div>
+      </div>
+      <div>
+        <h2 data-en="Write today, plan tomorrow.">Tulis hari ini, rencanakan besok.</h2>
+        <p class="muted" style="margin-top:16px" data-en="The daily plan has a list for today and one for tomorrow. Tick things off, and move over what didn't get done.">Rencana harian punya daftar untuk hari ini dan besok. Centang yang selesai, lalu pindahkan yang belum sempat.</p>
+        <ul class="points">
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Small daily missions with XP, levels and badges.">Misi kecil tiap hari, dengan XP, level, dan lencana.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Search entries and transactions in one place.">Cari catatan dan transaksi di satu tempat.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Write “besok jam 9 servis motor” and get offered a reminder (Indonesian only).">Tulis “besok jam 9 servis motor”, dan kamu ditawari pengingat.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="insight">
+    <div class="head">
+      <h2 data-en="Notice early when spending speeds up.">Tahu lebih awal kalau belanja mulai kencang.</h2>
+      <p data-en="Spending pace compares this pay cycle with the last one on the same day, so you don't have to wait for the month to end.">Laju belanja membandingkan siklus gajian ini dengan siklus lalu di hari yang sama, jadi tidak perlu menunggu akhir bulan.</p>
+    </div>
+    <div class="ins">
+      <div class="card pace">
+        <h3 data-en="Spending pace">Laju belanja</h3>
+        <p class="good" data-en="Rp 415.000 less than November by the same day">Rp 415.000 lebih hemat daripada November di hari yang sama</p>
+        <svg viewBox="0 0 600 200" role="img" aria-label="Grafik pengeluaran kumulatif: Desember Rp 3.654.000 sampai hari ke-28, November Rp 4.330.000 sampai akhir siklus" data-en-label="Cumulative spending chart: December Rp 3,654,000 by day 28, November Rp 4,330,000 by the end of the cycle">
+          <path d="M0 197H600" stroke="var(--line)" stroke-width="2"/>
+          <path d="M0,176 21,173 41,156 62,153 83,151 103,151 124,146 145,142 166,142 186,127 207,115 228,111 248,111 269,107 290,107 310,104 331,88 352,88 372,85 393,85 414,63 434,63 455,56 476,41 497,32 517,28 538,23 559,23 579,12 600,12" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="7 7" stroke-linejoin="round" opacity=".75"/>
+          <path d="M0,178 21,175 41,161 62,158 83,156 103,156 124,151 145,148 166,148 186,135 207,125 228,121 248,121 269,117 290,117 310,115 331,101 352,101 372,98 393,98 414,79 434,79 455,72 476,60 497,51 517,48 538,43 559,41" fill="none" stroke="var(--primary)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="559" cy="41" r="7" fill="var(--primary)"/>
+        </svg>
+        <div class="axis" aria-hidden="true"><span data-en="25 Nov">25 Nov</span><span data-en="24 Dec">24 Des</span></div>
+        <div class="legend"><span class="num" data-en="December Rp 3.654.000">Desember Rp 3.654.000</span><span class="num" data-en="November Rp 4.330.000">November Rp 4.330.000</span></div>
+      </div>
+      <figure class="card eval">
+        <h3 data-en="December review">Evaluasi Desember</h3>
+        <blockquote data-en="Weekly groceries went down because I used a list. Next month, coffee out three times a week is enough.">Belanja mingguan lebih sedikit karena sudah pakai daftar. Bulan depan jajan kopi cukup tiga kali seminggu.</blockquote>
+        <p data-en="Sample entry. Reviews are saved in the Journal, in the Evaluasi book.">Contoh catatan. Evaluasi tersimpan di Jurnal, buku Evaluasi.</p>
+      </figure>
+    </div>
+  </section>
+
+  <section id="widget">
+    <div class="two">
+      <div class="wall">
+        <div class="w44" id="w44">
+          <div class="r"><span class="g" data-en="Tue, 22 Dec">Sel, 22 Des</span><span class="pill f" data-en="8 days">8 hari</span></div>
+          <div><span class="g" data-en="Safe to spend">Sisa aman</span><button class="hide-btn" id="eye" type="button" aria-pressed="false" aria-label="Sembunyikan nominal" data-en-label="Hide amounts"><svg class="i yes" aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.800"/></svg><svg class="i no" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9.5c2 2.800 4.800 4.300 8 4.300s6-1.5 8-4.300M12 13.800V17M6.5 12.5L4.800 15M17.5 12.5l1.700 2.5"/></svg></button></div>
+          <div class="big num" data-amt>Rp 73.300</div>
+          <div class="bar"><i style="width:54%"></i></div>
+          <div class="tri"><div><span class="g" data-en="Balance">Saldo</span><br><b class="num" data-amt>Rp 12.415.000</b></div><div><span class="g" data-en="Spent today">Keluar hari ini</span><br><b class="num" data-amt>Rp 63.000</b></div><div><span class="g" data-en="Dec budget">Budget Des</span><br><b data-en="91% used">91% terpakai</b></div></div>
+          <div class="r line" style="margin-top:8px"><span class="pill y" data-en="in 3 days">3 hari lagi</span><span style="flex:1">Internet</span><b class="num" data-amt>Rp 330.000</b></div>
+          <div class="r line"><span class="g" style="flex:1" data-en="Today's missions">Misi hari ini</span><span class="miss" aria-hidden="true"><i></i><i></i><i></i></span><b data-en="2 of 3">2 dari 3</b></div>
+          <div class="acts" aria-hidden="true"><span><svg class="i"><path d="M12 5v14M5 12h14" transform="scale(.83)"/></svg><span style="all:unset" data-en="Log">Catat</span></span><span><svg class="i" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg></span><span><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span><span><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 9.5h8M8 12.5h8M8 15.5h5"/></svg></span></div>
+        </div>
+      </div>
+      <div>
+        <h2 data-en="Check it without opening the app.">Cek tanpa membuka app.</h2>
+        <p class="muted" style="margin-top:16px" data-en="Home screen widgets show what's safe to spend, your balance, the next bill and today's missions. Tap the eye to hide the amounts.">Widget layar utama menampilkan sisa aman, saldo, tagihan terdekat, dan misi hari ini. Ketuk ikon mata untuk menyembunyikan nominal.</p>
+        <ul class="points">
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Four widgets: Ringkas 2×2, Hari ini 4×2, Jurnal cepat 4×1 and Lengkap 4×4.">Empat widget: Ringkas 2×2, Hari ini 4×2, Jurnal cepat 4×1, dan Lengkap 4×4.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Log, write, record or scan a receipt straight from the widget.">Catat, tulis, rekam suara, atau scan struk langsung dari widget.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="With a PIN on, amounts and bill names stay hidden.">Saat PIN aktif, nominal dan nama tagihan tidak ditampilkan.</span></li>
+        </ul>
+      </div>
     </div>
   </section>
 
   <section id="layar">
-    <div class="sec-head">
-      <p class="kicker" data-en="Preview">Pratinjau</p>
-      <h2 data-en="Take a peek inside.">Intip isinya dulu.</h2>
-      <p data-en="Tap a screen to show it on the phone above.">Ketuk salah satu layar untuk menampilkannya di ponsel di atas.</p>
+    <div class="head">
+      <h2 data-en="More screens.">Layar lainnya.</h2>
+      <p data-en="Real app screens with made-up data, shown in Indonesian. The app is also in English, with light and dark modes.">Layar app yang sebenarnya, dengan data karangan. Tersedia mode terang dan gelap, bahasa Indonesia dan Inggris.</p>
     </div>
-    <div class="gallery" id="gallery"></div>
-  </section>
-
-  <section id="fitur">
-    <div class="sec-head">
-      <p class="kicker" data-en="Features">Fitur</p>
-      <h2 data-en="Everything you note down, <mark>in one place</mark>.">Semua yang kamu catat, <mark>di satu tempat</mark>.</h2>
-      <p data-en="Open the app and Today shows it all: what you wrote, what you spent, bills coming up and how close you are to your goal.">Buka app dan layar Hari Ini langsung menampilkan yang kamu tulis, yang kamu belanjakan, tagihan yang mendekat, dan seberapa dekat kamu ke target.</p>
-    </div>
-    <div class="grid">
-      <article class="card big">
-        <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h14"/></svg></span>
-        <h3 data-en="One timeline for today">Satu linimasa hari ini</h3>
-        <p data-en="Journal entries and transactions mixed together, newest on top, with the budget bar and upcoming bills right above.">Entri jurnal dan transaksi bercampur jadi satu, terbaru di atas, dengan bar budget dan tagihan mendatang tepat di atasnya.</p>
-        <ul class="tl" aria-hidden="true">
-          <li><time>21.30</time><span data-en="📖 Long meeting">📖 Rapat panjang</span><em>😐 3</em></li>
-          <li><time>18.20</time><span data-en="🚕 Ride home">🚕 Ojek pulang</span><b>−Rp 22.000</b></li>
-          <li><time>12.15</time><span data-en="🍜 Lunch">🍜 Makan siang</span><b>−Rp 38.000</b></li>
-          <li><time>07.40</time><span data-en="📖 A calm morning">📖 Pagi yang tenang</span><em>😊 4</em></li>
-        </ul>
-      </article>
-      <article class="card k2">
-        <span class="ico"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg></span>
-        <h3 data-en="Journal, mood & tags">Jurnal, mood & tag</h3>
-        <p data-en="Several entries a day, each with an optional time, a mood from 1 to 5 and tags.">Beberapa entri sehari, masing-masing bisa diberi jam, mood 1–5, dan tag.</p>
-        <span class="meta">😊 mood 4</span>
-      </article>
-      <article class="card k3">
-        <span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
-        <h3 data-en="Voice notes & dictation">Catatan suara & dikte</h3>
-        <p data-en="Record a voice note, or just talk and it turns into text on your phone.">Rekam suara, atau bicara dan ucapanmu jadi teks langsung di HP.</p>
-        <span class="meta">🎙 0:42</span>
-      </article>
-      <article class="card k4">
-        <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-        <h3 data-en="Photos & receipts">Foto & struk</h3>
-        <p data-en="Up to 10 photos per entry. Scan a receipt and the transaction fills itself in.">Hingga 10 foto per entri. Scan struk, dan transaksinya terisi sendiri.</p>
-        <span class="meta" data-en="📷 3 photos · 🧾">📷 3 foto · 🧾</span>
-      </article>
-      <article class="card k5">
-        <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12v4"/><path d="M4 7v11a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/></svg></span>
-        <h3 data-en="Wallets & transfers">Dompet & transfer</h3>
-        <p data-en="Cash, bank, e-wallet. Balances are always calculated from your transactions.">Tunai, bank, e-wallet. Saldo selalu dihitung dari transaksi.</p>
-        <span class="meta">Rp 6.730.500</span>
-      </article>
-      <article class="card k9">
-        <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M9 14l2.2 2.2L15.5 12"/></svg></span>
-        <h3 data-en="Daily plan">Rencana harian</h3>
-        <p data-en="Write what you want to do tomorrow, then tick it off when the day comes. Swipe between today and tomorrow.">Tulis yang ingin dilakukan besok, lalu centang saat harinya tiba. Geser untuk berpindah hari ini dan besok.</p>
-        <span class="meta" data-en="3 of 5 done">3 dari 5 selesai</span>
-      </article>
-      <article class="card k6">
-        <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v9l7.8 4.5"/><circle cx="12" cy="12" r="9"/></svg></span>
-        <h3 data-en="Budgets that warn you">Budget yang mengingatkan</h3>
-        <p data-en="A daily, weekly or monthly limit. The bar goes from safe to watch out to over budget, with a red banner when you pass it.">Limit harian, mingguan, atau bulanan. Bar berubah dari aman ke waspada ke bahaya, dengan banner merah kalau terlewati.</p>
-        <span class="meta" data-en="🟡 82% · watch out">🟡 82% · waspada</span>
-      </article>
-      <article class="card k7">
-        <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9-9.5C1.9 7.7 4.5 4.5 7.7 4.5c1.9 0 3.3 1 4.3 2.4 1-1.4 2.4-2.4 4.3-2.4 3.2 0 5.8 3.2 4.7 7C19.5 16.4 12 21 12 21z"/></svg></span>
-        <h3 data-en="Wishlist & savings">Wishlist & tabungan</h3>
-        <p data-en="Set a target and a deadline, and Nyawtat works out what to save each month and day.">Tentukan target dan tenggat, Nyawtat menghitung setoran per bulan dan per hari.</p>
-        <span class="meta" data-en="Rp 1,000,000 / mo">Rp 1.000.000 / bln</span>
-      </article>
-      <article class="card k8">
-        <span class="ico"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
-        <h3 data-en="Bill reminders">Pengingat tagihan</h3>
-        <p data-en="A warning three days before it's due, then Quick Pay in one tap.">Peringatan mulai H-3, lalu Bayar Cepat sekali ketuk.</p>
-        <span class="meta neg" data-en="3 days left · −Rp 330,000">H-3 · −Rp 330.000</span>
-      </article>
-    </div>
-  </section>
-
-  <section id="kucing">
-    <div class="sec-head">
-      <p class="kicker" data-en="Mascot">Maskot</p>
-      <h2 data-en="A little cat keeps you company.">Ditemani kucing kecil yang setia.</h2>
-      <p data-en="The name comes from <b>nyaw</b>, a cat's meow, and <b>catat</b>, to note down. It waves on empty screens, guards your PIN and naps when there's nothing to show.">Namanya dari <b>nyaw</b> (suara kucing) + <b>catat</b>. Ia menyapa di layar kosong, menjaga PIN, dan tidur kalau belum ada yang ditampilkan.</p>
-    </div>
-    <div class="cats">
-      <figure class="cat"><img src="assets/halo.svg" alt=""><figcaption data-en="Hello">Halo</figcaption></figure>
-      <figure class="cat"><img src="assets/menulis.svg" alt=""><figcaption data-en="Writing">Menulis</figcaption></figure>
-      <figure class="cat"><img src="assets/koin.svg" alt=""><figcaption data-en="Saving">Menabung</figcaption></figure>
-      <figure class="cat"><img src="assets/senang.svg" alt=""><figcaption data-en="Happy">Senang</figcaption></figure>
-      <figure class="cat"><img src="assets/gembok.svg" alt=""><figcaption data-en="On guard">Berjaga</figcaption></figure>
-      <figure class="cat"><img src="assets/tidur.svg" alt=""><figcaption data-en="Napping">Tidur</figcaption></figure>
-    </div>
-    <div class="minis">
-      <div><h3 data-en="🔥 Fire streak">🔥 Streak api</h3><p data-en="One activity a day (an entry, a transaction or a deposit) keeps the flame lit.">Satu aktivitas sehari (jurnal, transaksi, atau menabung) dan apinya tetap menyala.</p></div>
-      <div><h3 data-en="Home screen widgets">Widget layar utama</h3><p data-en="Summary 2×2, Today 4×2, Quick journal 4×1. Amounts hide when your PIN is on.">Ringkas 2×2, Hari ini 4×2, Jurnal cepat 4×1. Nominal disembunyikan saat PIN aktif.</p></div>
-      <div><h3 data-en="Dark mode, your colour">Mode gelap, warna pilihanmu</h3><p data-en="System, light or dark, plus any accent colour you like. Indonesian and English.">Sistem, terang, atau gelap, plus warna aksen sesukamu. Bahasa Indonesia dan Inggris.</p></div>
+    <div class="strip" tabindex="0" role="group" aria-label="Tangkapan layar" data-en-label="Screenshots">
+      <figure><div class="phone"><picture><source srcset="screenshots/uang-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/uang.webp" width="600" height="1298" loading="lazy" alt=""></picture></div><figcaption data-en="Money">Uang</figcaption></figure>
+      <figure><div class="phone"><picture><source srcset="screenshots/insight-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/insight.webp" width="600" height="1298" loading="lazy" alt=""></picture></div><figcaption>Insight</figcaption></figure>
+      <figure><div class="phone"><picture><source srcset="screenshots/rincian-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/rincian.webp" width="600" height="1298" loading="lazy" alt=""></picture></div><figcaption data-en="Details">Rincian</figcaption></figure>
+      <figure><div class="phone"><picture><source srcset="screenshots/privasi-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/privasi.webp" width="600" height="1298" loading="lazy" alt=""></picture></div><figcaption data-en="Amounts hidden">Nominal disembunyikan</figcaption></figure>
+      <figure><div class="phone"><picture><source srcset="screenshots/kunci-gelap.webp" media="(prefers-color-scheme: dark)"><img src="screenshots/kunci.webp" width="600" height="1298" loading="lazy" alt=""></picture></div><figcaption data-en="PIN lock">Kunci PIN</figcaption></figure>
     </div>
   </section>
 
   <section id="privasi">
-    <div class="panel">
+    <div class="two">
       <div>
-        <p class="kicker" data-en="Privacy">Privasi</p>
-        <h2 class="h2" data-en="Your notes stay on your phone.">Catatanmu tetap di HP-mu.</h2>
-        <p class="sub" data-en="Offline-first. Everything is saved on the device; signing in is only needed for sync or backups.">Offline-first. Semua tersimpan di perangkat; login hanya perlu kalau ingin sinkron atau cadangan.</p>
-        <div class="stats">
-          <div class="stat"><b>0</b><span data-en="ads">iklan</span></div>
-          <div class="stat"><b>0</b><span data-en="trackers">pelacak</span></div>
-          <div class="stat"><b>24 MB</b><span data-en="APK size">ukuran APK</span></div>
-        </div>
-        <ul class="ticks">
-          <li data-en="<b>Encrypted sync</b>: the server only stores scrambled data."><b>Sinkron terenkripsi</b>: server hanya menyimpan data acak.</li>
-          <li data-en="<b>PIN & fingerprint</b> lock."><b>PIN & sidik jari</b> untuk mengunci app.</li>
-          <li data-en="<b>Privacy mode</b>: one tap turns every amount into Rp •••••."><b>Mode privasi</b>: sekali ketuk, semua nominal jadi Rp •••••.</li>
-          <li data-en="<b>Backups in your own Google Drive</b> as .xlsx, restored 100% intact."><b>Cadangan di Google Drive-mu</b> sebagai .xlsx, pulih 100% utuh.</li>
-          <li data-en="<b>Moving from Money Manager?</b> Import your .mmbak or .xlsx."><b>Pindahan dari Money Manager?</b> Impor file .mmbak atau .xlsx.</li>
+        <h2 data-en="Locked on your phone before it syncs.">Dikunci di HP sebelum disinkronkan.</h2>
+        <p class="muted" style="margin-top:16px" data-en="You can use Nyawtat without an account. If you sign in to sync, your journal and finances are encrypted on the phone first. The server, and the developer, only ever hold scrambled data.">Nyawtat bisa dipakai tanpa akun. Kalau kamu masuk untuk sinkron, jurnal dan keuangan dienkripsi dulu di HP. Server, termasuk pembuat app, hanya menyimpan data acak.</p>
+        <ul class="points">
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Lock the app with a PIN and fingerprint.">Kunci app dengan PIN dan sidik jari.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="Back up to your own Google Drive as an Excel file, photos and voice notes included.">Cadangkan ke Google Drive milikmu sebagai file Excel, termasuk foto dan rekaman suara.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#cek"/></svg><span data-en="No ads and no trackers.">Tanpa iklan dan tanpa pelacak.</span></li>
         </ul>
+        <p class="warnbox" data-en="Keep your recovery code. Without your password, your Google Drive and the code, encrypted data can't be opened by anyone.">Simpan kode pemulihanmu. Tanpa kata sandi, Google Drive, dan kode itu, data yang terkunci tidak bisa dibuka siapa pun.</p>
       </div>
-      <div class="sheet">
-        <div class="sh-top">
-          <span class="xl">X</span><span>Nyawtat-cadangan-Okt-2026.xlsx</span>
-          <button class="eye" id="eye" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-en="Privacy">Privasi</span></button>
-        </div>
-        <table><thead id="sh-head"></thead><tbody id="sh-body"></tbody></table>
-        <div class="sh-tabs" id="sh-tabs" role="group" aria-label="Lembar kerja">
-          <button type="button" data-t="tx" aria-pressed="true">📑 Transaksi</button>
-          <button type="button" data-t="jr" aria-pressed="false">📖 Jurnal</button>
-          <button type="button" data-t="wl" aria-pressed="false">💵 Dompet</button>
-          <button type="button" data-t="bg" aria-pressed="false">🎯 Budget</button>
-        </div>
-        <p class="sh-note" data-en="Sample data. Your backup opens as-is in Google Sheets.">Data contoh. File cadanganmu bisa langsung dibuka di Google Sheets.</p>
+      <div class="seal">
+        <div class="card"><div class="lbl"><svg class="i" aria-hidden="true"><use href="#hp"/></svg><span data-en="On your phone">Di HP-mu</span></div><p data-en="Woke up before the alarm and walked around the block. Coffee 25rb at the stall out front.">Bangun sebelum alarm, sempat jalan kaki keliling komplek. Kopi 25rb di warung depan.</p></div>
+        <span class="down" aria-hidden="true"><svg class="i"><use href="#gembok-i"/></svg></span>
+        <div class="card"><div class="lbl"><svg class="i" aria-hidden="true"><use href="#server"/></svg><span data-en="On the server">Di server</span></div><span class="sr" data-en="Unreadable scrambled text">Teks acak yang tidak bisa dibaca</span><code aria-hidden="true">q7VdR0mXk2/9sLwZ+Hc4uTnE1yPbJ8aGfQ3oWi6xNvKtM5rYhS0eUzDgCpA2lBj7FqXw9IiOsVRk4mZt==</code></div>
       </div>
     </div>
   </section>
 
   <section id="baru">
-    <div class="sec-head">
-      <p class="kicker" data-en="What's new">Yang baru</p>
-      <h2 data-en="New in Nyawtat 0.18.">Baru di Nyawtat 0.18.</h2>
-      <p data-en="Plan tomorrow tonight, plus everything that landed since 0.15.">Susun rencana besok dari malam ini, plus semua yang hadir sejak 0.15.</p>
-    </div>
-    <div class="news">
-      <div>
-        <h3 data-en="New in 0.18">Baru di 0.18</h3>
-        <ul>
-          <li><b data-en="Daily plan">Rencana harian</b><span data-en="One card for today and tomorrow. Swipe to switch, add several plans at once, and move over what you didn't finish.">Satu kartu untuk hari ini dan besok. Geser untuk berpindah, tambah beberapa rencana sekaligus, dan pindahkan yang belum selesai.</span></li>
-          <li><b data-en="Send feedback">Kirim masukan</b><span data-en="Report a bug or suggest a feature through your own email app. You see everything before it is sent.">Lapor bug atau usul fitur lewat aplikasi emailmu. Semua isinya terlihat sebelum dikirim.</span></li>
-          <li><b data-en="Version history in the app">Riwayat versi di dalam app</b><span data-en="Read what changed in every version, even offline.">Baca perubahan tiap versi, bisa tanpa internet.</span></li>
-          <li><b data-en="Fits every phone">Pas di semua HP</b><span data-en="Navigation, forms and text adapt to small phones, large fonts, foldables and landscape.">Navigasi, form, dan teks menyesuaikan HP kecil, font besar, HP lipat, dan layar miring.</span></li>
-        </ul>
-      </div>
-      <div>
-        <h3 data-en="Since 0.15">Sejak 0.15</h3>
-        <ul>
-          <li><b data-en="Automatic titles">Judul otomatis</b><span data-en="Skip the title and the first sentence of your story becomes the title in lists and search, so you know what an entry is about without opening it.">Lewati judul, dan kalimat pertama ceritamu jadi judul di daftar dan pencarian. Isi jurnal terlihat tanpa perlu dibuka.</span></li>
-          <li><b data-en="Spin wheel colours">Warna roda putar</b><span data-en="Seven palettes, or set all six slice colours yourself.">Tujuh palet, atau atur sendiri warna keenam irisannya.</span></li>
-          <li><b data-en="Money calendar">Kalender keuangan</b><span data-en="A monthly calendar with money in and out per day. Tap a date to see that day's transactions.">Kalender bulanan dengan total keluar/masuk per tanggal. Ketuk tanggal untuk melihat transaksi hari itu.</span></li>
-          <li><b data-en="Reminders from your journal">Pengingat dari jurnal</b><span data-en="Write &quot;tomorrow at 9 am, motorbike service&quot; and Nyaw offers a reminder. Recognised on your phone, no internet needed (Indonesian only for now).">Tulis "besok jam 9 pagi servis motor" dan Nyaw menawarkan pengingat. Dikenali di HP sendiri, tanpa internet (untuk saat ini bahasa Indonesia saja).</span></li>
-        </ul>
-        <a class="more" href="https://github.com/adityabagast/djournal/blob/main/CHANGELOG.md" data-en="Full changelog →">Changelog lengkap →</a>
-      </div>
-    </div>
+    <div class="head"><h2 data-en="What's new.">Yang baru.</h2></div>
+    <ol class="vers">
+      <li><div><b>0.28</b><time datetime="2026-12-22" data-en="22 December 2026">22 Desember 2026</time></div><p data-en="Wallet cards that look like the real ones, a balance chart by date, spending pace, monthly reviews, low-balance warnings, and a short introduction for new installs.">Kartu dompet mirip aslinya, grafik saldo per tanggal, laju belanja, evaluasi bulanan, peringatan saldo kurang, dan perkenalan singkat untuk pemasangan baru.</p></li>
+      <li><div><b>0.27</b><time datetime="2026-12-20" data-en="20 December 2026">20 Desember 2026</time></div><p data-en="Encrypted sync with a recovery code, redesigned widgets, the 4×4 Lengkap widget, and quick actions from the home screen.">Sinkron terenkripsi dengan kode pemulihan, widget bergaya baru, widget Lengkap 4×4, dan aksi cepat dari layar utama.</p></li>
+      <li><div><b>0.26</b><time datetime="2026-12-20" data-en="20 December 2026">20 Desember 2026</time></div><p data-en="Text formatting in the journal: bold, highlights, headings, lists and checklists.">Format teks di jurnal: tebal, sorot, judul kecil, daftar, dan ceklis.</p></li>
+      <li><div><b>0.25</b><time datetime="2026-12-18" data-en="18 December 2026">18 Desember 2026</time></div><p data-en="A new look with four tabs, quick entry, journal books, daily missions, assets and debts, and card-style Insight.">Tampilan baru dengan empat tab, catat cepat, rak buku jurnal, misi harian, aset dan utang, serta Insight berbentuk kartu.</p></li>
+    </ol>
+    <a class="link" href="https://github.com/adityabagast/djournal/blob/main/CHANGELOG.md" data-en="Read the full changelog">Baca semua perubahan</a>
   </section>
 
   <section id="unduh">
-    <div class="dl-box">
-      <div class="dl-head">
-        <img src="assets/icon.svg" alt="Ikon Nyawtat">
-        <div>
-          <p class="kicker" data-en="Download">Unduh</p>
-          <h2 data-en="Start writing today.">Mulai catat hari ini.</h2>
+    <div class="get">
+      <div>
+        <h2 data-en="Start with today.">Mulai dari hari ini.</h2>
+        <p data-en="Free, with no ads and no subscription. Install over an older version and your data stays.">Gratis, tanpa iklan dan langganan. Pasang di atas versi lama, datamu tetap ada.</p>
+        <div class="apk">
+          <a href="https://github.com/adityabagast/djournal/releases/latest/download/app-arm64-v8a-release.apk"><svg class="i" aria-hidden="true"><use href="#unduh-i"/></svg><span><b data-en="Download for most phones">Unduh untuk kebanyakan HP</b><small data-en="arm64-v8a, about 42 MB. Pick this if you're unsure.">arm64-v8a, sekitar 42 MB. Pilih ini kalau ragu.</small></span></a>
+          <a href="https://github.com/adityabagast/djournal/releases/latest/download/app-armeabi-v7a-release.apk"><svg class="i" aria-hidden="true"><use href="#unduh-i"/></svg><span><b data-en="Download for older phones">Unduh untuk HP lama</b><small data-en="armeabi-v7a, only if the first one won't install.">armeabi-v7a, hanya kalau yang pertama gagal dipasang.</small></span></a>
         </div>
+        <p class="test"><span data-en="Want new builds before release?">Mau dapat versi baru sebelum dirilis?</span> <a href="https://appdistribution.firebase.dev/i/7f0a29e4b1386d45" target="_blank" rel="noopener" data-en="Join as a tester">Gabung jadi tester</a></p>
       </div>
-      <p class="sub" data-en="Free and ad-free. Install over an older version and your data stays put.">Gratis dan tanpa iklan. Pasang di atas versi lama, datamu tetap aman.</p>
-      <div class="dl-row">
-        <div>
-          <a class="btn" href="https://github.com/adityabagast/djournal/releases/latest/download/app-arm64-v8a-release.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="t"><small data-en="MOST PHONES">KEBANYAKAN HP</small>arm64-v8a</span></a>
-          <p class="dl-desc" data-en="Pick this one if you're unsure.">Pilih ini kalau ragu.</p>
+      <div>
+        <h3 data-en="How to install">Cara memasang</h3>
+        <ol class="steps">
+          <li data-en="Download the APK on your phone.">Unduh APK lewat HP.</li>
+          <li data-en="Open the file, then tap <b>Install</b>.">Buka file itu, lalu ketuk <b>Instal</b>.</li>
+          <li data-en="If asked, allow installs from your browser or file manager.">Kalau diminta, izinkan pemasangan dari browser atau file manager.</li>
+          <li data-en="Using more than one phone? Update them all.">Pakai lebih dari satu HP? Perbarui semuanya.</li>
+        </ol>
+        <div class="block">
+          <h3 data-en="“App blocked to protect your device”">“Aplikasi diblokir untuk melindungi perangkat Anda”</h3>
+          <p data-en="Since 30 September 2026, Android in Indonesia only installs apps from verified developers. Nyawtat is registered with limited distribution, for up to 20 phones. Ask the developer to register your phone, then install the same APK again.">Sejak 30 September 2026, Android di Indonesia hanya memasang app dari developer terverifikasi. Nyawtat terdaftar dengan distribusi terbatas, maksimal 20 HP. Minta developer mendaftarkan HP-mu, lalu pasang lagi APK yang sama.</p>
         </div>
-        <div>
-          <a class="btn btn-ghost" href="https://github.com/adityabagast/djournal/releases/latest/download/app-armeabi-v7a-release.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="t"><small data-en="OLDER PHONES">HP LAMA</small>armeabi-v7a</span></a>
-          <p class="dl-desc" data-en="Only if arm64 refuses to install.">Hanya kalau versi arm64 gagal dipasang.</p>
-        </div>
-      </div>
-      <div class="tester">
-        <div>
-          <b data-en="Join as a tester">Gabung jadi tester</b>
-          <span data-en="Sign up with your email through Firebase App Distribution and get every new build before it's released.">Daftar dengan email lewat Firebase App Distribution, lalu dapat setiap build baru sebelum dirilis.</span>
-        </div>
-        <a class="btn btn-sm" href="https://appdistribution.firebase.dev/i/7f0a29e4b1386d45" target="_blank" rel="noopener" data-en="Become a tester →">Jadi tester →</a>
-      </div>
-      <div class="steps">
-        <div class="step">
-          <span class="tag" data-en="Step by step">Langkah</span>
-          <h3 data-en="Install the APK">Pasang APK</h3>
-          <ol>
-            <li data-en="Download the APK on your phone.">Unduh APK lewat HP.</li>
-            <li data-en="Open the file, then tap <b>Install</b>.">Buka file itu, lalu ketuk <b>Instal</b>.</li>
-            <li data-en="If asked, allow installs from your browser or file manager.">Kalau diminta, izinkan pemasangan dari browser atau file manager.</li>
-            <li data-en="Updating? Install over the old version.">Update? Pasang di atas versi lama.</li>
-          </ol>
-        </div>
-        <div class="step">
-          <span class="tag" data-en="If it's blocked">Kalau diblokir</span>
-          <h3 data-en="&quot;App blocked to protect your device&quot;">"Aplikasi diblokir untuk melindungi perangkat Anda"</h3>
-          <ol>
-            <li data-en="Your phone hasn't been allowed by the developer yet.">HP-mu belum diizinkan oleh developer.</li>
-            <li data-en="Ask to have it registered (up to 20 phones).">Minta HP-mu didaftarkan (maksimal 20 HP).</li>
-            <li data-en="Then install the same APK again.">Lalu pasang lagi APK yang sama.</li>
-          </ol>
-        </div>
-      </div>
-      <div class="honest">
-        <p data-en="Since <b>30 September 2026</b>, Android in Indonesia only installs apps from verified developers. Nyawtat is registered with <b>limited distribution</b>, which allows up to 20 devices.">Sejak <b>30 September 2026</b>, Android di Indonesia hanya mau memasang app dari developer terverifikasi. Nyawtat terdaftar dengan <b>distribusi terbatas</b>, maksimal 20 HP.</p>
-        <p data-en="Nyawtat is a personal hobby project: no ads, no subscriptions, nothing for sale.">Nyawtat adalah proyek hobi pribadi: tanpa iklan, tanpa langganan, dan tidak menjual apa pun.</p>
       </div>
     </div>
   </section>
 
   <section id="faq">
     <div class="faq">
-      <div class="sec-head" style="margin-bottom:24px">
-        <p class="kicker">FAQ</p>
-        <h2 data-en="Questions.">Pertanyaan.</h2>
+      <div><h2 data-en="Questions and answers.">Tanya jawab.</h2><img src="assets/mencari.svg" alt="" width="200" height="220" loading="lazy"></div>
+      <div>
+        <details><summary><span data-en="Is Nyawtat free?">Apakah Nyawtat gratis?</span><svg class="i" aria-hidden="true"><use href="#bawah"/></svg></summary><p data-en="Yes. It's a personal hobby project with no ads, no premium version and no subscription.">Ya. Ini proyek hobi pribadi, tanpa iklan, versi premium, atau langganan.</p></details>
+        <details><summary><span data-en="Do I need the internet?">Apakah butuh internet?</span><svg class="i" aria-hidden="true"><use href="#bawah"/></svg></summary><p data-en="Not for writing or logging. The internet is used to sync, back up to Google Drive, download card designs and check for updates.">Tidak untuk menulis dan mencatat. Internet dipakai untuk sinkron, cadangan Google Drive, mengunduh desain kartu, dan mengecek versi baru.</p></details>
+        <details><summary><span data-en="Where is my data stored?">Di mana dataku disimpan?</span><svg class="i" aria-hidden="true"><use href="#bawah"/></svg></summary><p data-en="On your phone. If you sign in to sync, an encrypted copy is kept on the server. Backups go to your own Google Drive as an Excel file.">Di HP-mu. Kalau kamu masuk untuk sinkron, salinan terenkripsinya disimpan di server. Cadangan masuk ke Google Drive milikmu sebagai file Excel.</p></details>
+        <details><summary><span data-en="What if I forget my password?">Bagaimana kalau lupa kata sandi?</span><svg class="i" aria-hidden="true"><use href="#bawah"/></svg></summary><p data-en="Choose “Forgot password?” and use the same Google account, or enter your recovery code. Without those, encrypted data can't be opened, so keep the code somewhere safe.">Pilih “Lupa kata sandi?” lalu pakai akun Google yang sama, atau masukkan kode pemulihan. Tanpa keduanya, data terkunci tidak bisa dibuka, jadi simpan kodenya di tempat aman.</p></details>
+        <details><summary><span data-en="Can I move from Money Manager?">Bisa pindahan dari Money Manager?</span><svg class="i" aria-hidden="true"><use href="#bawah"/></svg></summary><p data-en="Yes. Open Settings › Backup & restore, choose to restore or import data, then pick your .mmbak, .sqlite or .xlsx file.">Bisa. Buka Pengaturan › Cadangan & pemulihan, pilih pulihkan atau impor data, lalu pilih file .mmbak, .sqlite, atau .xlsx.</p></details>
+        <details><summary><span data-en="How do I update?">Bagaimana cara memperbarui?</span><svg class="i" aria-hidden="true"><use href="#bawah"/></svg></summary><p data-en="Nyawtat checks for new versions once a day and tells you in the app. You can also check in Settings › Version & updates. Your notes stay in place.">Nyawtat mengecek versi baru sekali sehari dan memberi tahu di dalam app. Bisa juga dicek di Pengaturan › Versi & update. Catatanmu tetap ada.</p></details>
+        <details><summary><span data-en="Is there an iPhone version?">Ada versi iPhone?</span><svg class="i" aria-hidden="true"><use href="#bawah"/></svg></summary><p data-en="Not yet. Nyawtat is made for Android first.">Belum. Nyawtat dibuat untuk Android lebih dulu.</p></details>
       </div>
-      <details><summary data-en="Is Nyawtat free?">Apakah Nyawtat gratis?</summary><p data-en="Yes. No ads, no premium tier and no subscription.">Ya. Tidak ada iklan, tidak ada versi premium, dan tidak ada langganan.</p></details>
-      <details><summary data-en="Do I need an internet connection?">Apakah butuh internet?</summary><p data-en="No. The internet is only used when you sign in to sync or back up to Google Drive.">Tidak. Internet hanya dipakai saat kamu login untuk sinkron atau mencadangkan ke Google Drive.</p></details>
-      <details><summary data-en="Where is my data stored?">Di mana dataku disimpan?</summary><p data-en="On your phone. If you sign in, an encrypted copy is synced to the cloud; backups go to your own Google Drive as an Excel file.">Di HP-mu. Kalau login, salinan terenkripsinya disinkronkan ke cloud; cadangan masuk ke Google Drive milikmu sebagai file Excel.</p></details>
-      <details><summary data-en="Can I move my data from Money Manager?">Bisa pindahan dari Money Manager?</summary><p data-en="Yes. In Settings › Data, choose Restore / Import and pick your .mmbak, .sqlite or .xlsx file.">Bisa. Di Pengaturan › Data, pilih Pulihkan / Impor lalu pilih file .mmbak, .sqlite, atau .xlsx.</p></details>
-      <details><summary data-en="Is there an iPhone version?">Ada versi iPhone?</summary><p data-en="Not yet. Nyawtat is built for Android first.">Belum. Nyawtat dibuat untuk Android lebih dulu.</p></details>
-      <details><summary data-en="Will updating delete my notes?">Apakah update menghapus catatan?</summary><p data-en="No. Install the new APK over the old one and everything stays.">Tidak. Pasang APK baru di atas yang lama dan semuanya tetap ada.</p></details>
-      <details><summary data-en="How do I get updates?">Bagaimana cara update?</summary><p data-en="Nyawtat checks GitHub once a day and shows a card on Today when a new version is out. It downloads inside the app, checks the file and opens the Android installer. You can also check manually in Settings › About.">Nyawtat mengecek rilis di GitHub sekali sehari dan menampilkan kartu di Hari Ini kalau ada versi baru. File diunduh di dalam app, dicek keasliannya, lalu dibuka di installer Android. Bisa juga dicek manual di Pengaturan › Tentang.</p></details>
     </div>
   </section>
 </main>
 
 <footer>
-  <span data-en="Nyawtat · nyaw + catat. Made with Flutter.">Nyawtat · nyaw + catat. Dibuat dengan Flutter.</span>
-  <nav>
+  <p data-en="Nyawtat comes from “nyaw”, a cat's meow, and “catat”, Indonesian for taking notes.">Nyawtat berasal dari “nyaw”, suara kucing, dan “catat”.</p>
+  <nav aria-label="Tautan lain" data-en-label="Other links">
     <a href="https://github.com/adityabagast/djournal">GitHub</a>
-    <a href="https://github.com/adityabagast/djournal/blob/main/CHANGELOG.md">Changelog</a>
-    <a href="app-prototype/" data-en="Design canvas">Canvas desain</a>
-    <a href="#top" data-en="Back to top ↑">Ke atas ↑</a>
+    <a href="https://github.com/adityabagast/djournal/blob/main/CHANGELOG.md" data-en="Changelog">Riwayat versi</a>
+    <a href="#top" data-en="Back to top">Kembali ke atas</a>
   </nav>
 </footer>
 
 <script>
 (() => {
+  const $ = id => document.getElementById(id);
   let lang = 'id';
+  const T = (id, en) => lang === 'en' ? en : id;
+  const rp = v => (v < 0 ? '−' : '') + 'Rp ' + Math.abs(v).toLocaleString('id-ID');
 
-  /* ===== Ponsel hero + galeri layar ===== */
-  const screens = [
-    ['hari-ini', 'halo', 'Hari Ini', 'Today'], ['jurnal', 'menulis', 'Jurnal', 'Journal'], ['keuangan', 'koin', 'Keuangan', 'Money'],
-    ['laporan', 'senang', 'Laporan', 'Report'], ['tulis-jurnal', 'menulis', 'Tulis jurnal', 'Write'], ['catatan-suara', 'senang', 'Catatan suara', 'Voice note'],
-    ['cari', 'mencari', 'Pencarian', 'Search'], ['mode-privasi', 'gembok', 'Mode privasi', 'Privacy mode'],
-    ['hari-ini-gelap', 'tidur', 'Mode gelap', 'Dark mode'], ['kunci', 'gembok', 'Kunci PIN', 'PIN lock']
+  /* ===== Kartu dompet contoh: saldo 30 hari dari transaksi karangan ===== */
+  const wallets = [
+    { n: 'Tunai', t: ['Tunai', 'Cash'], c: '#1f5f4e', o: 724000, x: { 4: -77000, 8: -69000, 12: -77000, 17: 300000, 19: -77000, 26: -77000, 29: -38000 } },
+    { n: 'Tabungan', t: ['Bank', 'Bank'], c: '#1d4e89', o: 8408000, x: { 2: 6200000, 3: -422000, 5: -339000, 10: -400000, 12: -563000, 17: -300000, 19: -326000, 23: -448000, 25: -294000, 26: -192000 } },
+    { n: 'Jajan', t: ['E-wallet', 'E-wallet'], c: '#5b3e9e', o: 737000, x: { 3: -61000, 6: -41000, 8: -109000, 10: 400000, 15: -97000, 17: -58000, 24: -154000, 28: -110000, 29: -25000 } }
   ];
-  const scr = document.getElementById('scr'), gal = document.getElementById('gallery'), pet = document.getElementById('pet');
-  let cur = -1, timer = null;
-  screens.forEach(([f], i) => {
-    const im = new Image(); im.src = 'screenshots/' + f + '.png'; im.decoding = 'async'; if (i) im.loading = 'lazy';
-    scr.appendChild(im);
-    const fig = document.createElement('figure'); fig.className = 'shot'; fig.tabIndex = 0;
-    fig.innerHTML = '<img src="screenshots/' + f + '.png" alt="" loading="lazy"><figcaption></figcaption>';
-    const pick = () => { clearInterval(timer); show(i); document.querySelector('.hero').scrollIntoView({ behavior: 'smooth' }); };
-    fig.addEventListener('click', pick);
-    fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
-    gal.appendChild(fig);
+  wallets.forEach(w => { let v = w.o; w.s = Array.from({ length: 30 }, (_, i) => v += w.x[i] || 0); });
+  const box = $('wallet'), range = $('c-range'), dots = $('dots');
+  const today = new Date();
+  const dayAt = i => new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29 + i);
+  let cur = 1, flipped = false;
+  function card() {
+    const w = wallets[cur], s = w.s, lo = Math.min(...s), hi = Math.max(...s), i = +range.value;
+    const loc = T('id-ID', 'en-GB'), y = v => 94 - (v - lo) / (hi - lo || 1) * 88;
+    const sum = f => Object.values(w.x).filter(f).reduce((a, b) => a + b, 0);
+    box.style.setProperty('--w', w.c);
+    box.style.setProperty('--b1', wallets[(cur + 1) % 3].c);
+    box.style.setProperty('--b2', wallets[(cur + 2) % 3].c);
+    $('w-ini').textContent = w.n[0]; $('w-name').textContent = w.n; $('w-type').textContent = T(...w.t);
+    $('w-bal').textContent = rp(s[29]); $('w-in').textContent = rp(sum(v => v > 0)); $('w-out').textContent = rp(sum(v => v < 0));
+    const line = 'M' + s.map((v, k) => (k * 300 / 29).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+    $('c-line').setAttribute('d', line); $('c-fill').setAttribute('d', line + ' 300,100 0,100Z');
+    const chg = w.x[i] || 0, date = dayAt(i).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    $('c-val').textContent = rp(s[i]); $('c-chg').textContent = (chg > 0 ? '+' : '') + rp(chg); $('c-date').textContent = w.n + ' · ' + date;
+    $('c-span').textContent = rp(lo) + ' – ' + rp(hi);
+    $('c-bar').style.left = $('c-dot').style.left = i / 29 * 100 + '%'; $('c-dot').style.top = y(s[i]) + '%';
+    range.setAttribute('aria-valuetext', date + ': ' + rp(s[i]));
+    [...dots.children].forEach((b, k) => b.setAttribute('aria-pressed', k === cur));
+  }
+  function flip(to, focus) {
+    flipped = to;
+    box.classList.toggle('flipped', to);
+    $('front').inert = to; $('back').inert = !to;
+    if (focus) (to ? range : $('front').querySelector('button')).focus({ preventScroll: true });
+  }
+  wallets.forEach((w, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-label', w.n);
+    b.onclick = () => { cur = k; card(); };
+    dots.append(b);
   });
-  const imgs = scr.querySelectorAll('img'), figs = gal.querySelectorAll('.shot');
-  function show(i) {
-    const prev = cur >= 0 ? screens[cur][1] : null;
-    cur = i;
-    imgs.forEach((im, k) => im.classList.toggle('on', k === i));
-    figs.forEach((f, k) => f.setAttribute('aria-current', k === i));
-    if (screens[i][1] !== prev) {
-      pet.src = 'assets/' + screens[i][1] + '.svg';
-      pet.classList.remove('pop'); void pet.offsetWidth; pet.classList.add('pop');
-    }
-  }
-  function labels() {
-    const k = lang === 'en' ? 3 : 2;
-    figs.forEach((f, i) => f.querySelector('figcaption').textContent = screens[i][k]);
-    imgs.forEach((im, i) => im.alt = screens[i][k]);
-  }
+  box.querySelectorAll('[data-flip]').forEach(b => b.onclick = () => flip(!flipped, true));
+  /* Titik ikut jari tepat di tempat yang disentuh, seperti di app. */
+  const pick = e => { const r = $('plot').getBoundingClientRect(); range.value = Math.round((e.clientX - r.left) / r.width * 29); card(); };
+  range.addEventListener('pointerdown', e => { e.preventDefault(); range.focus({ preventScroll: true }); range.setPointerCapture(e.pointerId); pick(e); });
+  range.addEventListener('pointermove', e => { if (range.hasPointerCapture(e.pointerId)) pick(e); });
+  range.addEventListener('input', card);
 
-  /* ===== Mock spreadsheet cadangan ===== */
-  const sheets = {
-    tx: { h: ['Tanggal', 'Kategori', 'Dompet', 'Nominal'], r: [
-      ['29 Okt', '🍜 Makan', 'Tunai', -25000], ['28 Okt', '🚌 Transport', 'GoPay', -12000], ['28 Okt', '💼 Gaji', 'BCA', 4500000],
-      ['27 Okt', '☕ Kopi', 'Tunai', -18000], ['26 Okt', '📶 Internet', 'BCA', -330000]] },
-    jr: { h: ['Tanggal', 'Jam', 'Mood', 'Judul'], r: [
-      ['29 Okt', '07.40', '😊 4', 'Pagi yang tenang'], ['28 Okt', '21.10', '😄 5', 'Gajian!'], ['27 Okt', '—', '😐 3', 'Hujan seharian'],
-      ['26 Okt', '19.30', '🙂 4', 'Nonton bareng'], ['25 Okt', '12.05', '😕 2', 'Antre lama']] },
-    wl: { h: ['Dompet', 'Jenis', 'Status', 'Saldo'], r: [
-      ['Tunai', 'Tunai', 'Aktif', 412000], ['BCA', 'Bank', 'Aktif', 6730500], ['GoPay', 'E-wallet', 'Aktif', 88000], ['Tabungan HP', 'Bank', 'Aktif', 2400000]] },
-    bg: { h: ['Kategori', 'Terpakai', 'Status', 'Budget'], r: [
-      ['🍜 Makan', '68%', '🟢 Aman', 1500000], ['🚌 Transport', '82%', '🟡 Waspada', 400000], ['☕ Kopi', '104%', '🔴 Bahaya', 250000], ['🛒 Belanja', '41%', '🟢 Aman', 1000000]] }
+  /* ===== Widget: sembunyikan nominal ===== */
+  const eye = $('eye'), amts = [...document.querySelectorAll('[data-amt]')];
+  amts.forEach(a => a.dataset.amt = a.textContent);
+  eye.onclick = () => {
+    const h = eye.getAttribute('aria-pressed') !== 'true';
+    eye.setAttribute('aria-pressed', h);
+    amts.forEach(a => a.textContent = h ? 'Rp •••••' : a.dataset.amt);
   };
-  const headEn = { Tanggal: 'Date', Kategori: 'Category', Dompet: 'Wallet', Nominal: 'Amount', Jam: 'Time', Judul: 'Title', Jenis: 'Type', Status: 'Status', Saldo: 'Balance', Terpakai: 'Used', Budget: 'Budget' };
-  const shHead = document.getElementById('sh-head'), shBody = document.getElementById('sh-body'), eye = document.getElementById('eye');
-  let sheet = 'tx', hidden = false;
-  function renderSheet() {
-    const s = sheets[sheet];
-    shHead.innerHTML = '<tr>' + s.h.map((h, k) => '<th' + (k === 3 ? ' style="text-align:right"' : '') + '>' + (lang === 'en' ? headEn[h] : h) + '</th>').join('') + '</tr>';
-    shBody.innerHTML = s.r.map(r => '<tr>' + r.map(c => {
-      if (typeof c !== 'number') return '<td>' + c + '</td>';
-      const sign = sheet === 'tx' ? (c < 0 ? '−' : '+') : '';
-      const cls = sheet === 'tx' ? (c < 0 ? 'n out' : 'n in') : 'n';
-      return '<td class="' + cls + '">' + (hidden ? 'Rp •••••' : sign + 'Rp ' + Math.abs(c).toLocaleString('id-ID')) + '</td>';
-    }).join('') + '</tr>').join('');
-  }
-  document.getElementById('sh-tabs').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    sheet = b.dataset.t;
-    b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    renderSheet();
-  });
-  eye.addEventListener('click', () => { hidden = !hidden; eye.setAttribute('aria-pressed', hidden); renderSheet(); });
+
+  /* ===== Dock HP: tandai bagian yang sedang dibaca ===== */
+  const docks = [...document.querySelectorAll('.dock a:not(.main)')];
+  const seen = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) docks.forEach(a => a.setAttribute('aria-current', a.hash === '#' + e.target.id));
+  }), { rootMargin: '-45% 0px -54% 0px' });
+  document.querySelectorAll('main > section').forEach(s => seen.observe(s));
 
   /* ===== Bahasa ID / EN ===== */
-  const langBox = document.querySelector('.lang'), tr = document.querySelectorAll('[data-en]');
+  const attrs = { enLabel: 'aria-label', enAlt: 'alt' };
+  const btns = document.querySelectorAll('[data-lang]');
   function setLang(l) {
     lang = l;
     document.documentElement.lang = l;
-    langBox.dataset.l = l;
-    langBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
-    tr.forEach(el => {
-      if (el.dataset.id === undefined) el.dataset.id = el.innerHTML;
+    btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
+    document.querySelectorAll('[data-en]').forEach(el => {
+      el.dataset.id ??= el.innerHTML;
       el.innerHTML = l === 'en' ? el.dataset.en : el.dataset.id;
     });
-    labels(); renderSheet();
+    for (const [key, attr] of Object.entries(attrs)) {
+      document.querySelectorAll('[data-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']').forEach(el => {
+        el.dataset[key + 'Id'] ??= el.getAttribute(attr);
+        el.setAttribute(attr, l === 'en' ? el.dataset[key] : el.dataset[key + 'Id']);
+      });
+    }
+    document.title = T('Nyawtat: jurnal & catatan keuangan', 'Nyawtat: journal & money tracker');
+    card();
     try { localStorage.setItem('nyawtat-lang', l); } catch (e) {}
   }
-  langBox.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.lang); });
+  btns.forEach(b => b.onclick = () => setLang(b.dataset.lang));
 
   let saved = null;
   try { saved = localStorage.getItem('nyawtat-lang'); } catch (e) {}
   setLang(saved === 'en' ? 'en' : 'id');
-  show(0);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show((cur + 1) % screens.length), 3800);
+  flip(true);
 })();
 </script>
 </body>
