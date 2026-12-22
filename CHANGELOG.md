@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.28.0 — 2026-12-22
+
+**Baru**
+- **Kartu dompet mirip aslinya**: di Ubah dompet › Tampilan, pilih warna, logo merek, desain kartu bank, atau foto kartumu sendiri yang bisa dipotong pas. Gambar desain diunduh hanya saat dipakai, lalu tersimpan di HP.
+- **Layar kartu**: ketuk kartu di Uang › Dompet, geser untuk ganti kartu, atau bentangkan semuanya. Balik kartu untuk melihat saldo 30 hari, lalu geser grafiknya untuk melihat saldo per tanggal.
+- **Tambah dompet lewat daftar bank dan e-wallet**: nama, jenis, warna, dan logo langsung terisi.
+- **Hitung di total saldo**: matikan untuk dompet yang tidak ingin ikut dijumlahkan, mis. tabungan. Kekayaan bersih tetap menghitung semuanya.
+- **Peringatan saldo kurang** saat mencatat, dengan **Perbarui saldo** kalau angka aslinya berbeda.
+- **Tempel nominal** dari papan klip, dan **Urungkan** setelah transaksi tersimpan.
+- **Laju belanja** di Insight › Rincian: pengeluaran siklus ini dibanding siklus lalu di hari yang sama.
+- **Evaluasi bulanan**: tulis penyebab angka bulan ini dari Rincian. Tersimpan di Jurnal, buku Evaluasi.
+- **Perkenalan singkat** untuk pemasangan baru: dompet pertama, tanggal gajian, dan batas belanja.
+
+**Perbaikan**
+- Layar kartu dompet bisa dibuka lagi; sejak 0.25.0 tidak ada jalan masuknya.
+- Angka pemasukan, pengeluaran, dan selisih di Rincian kini rata kanan.
+
+**Di balik layar**
+- Database lokal naik ke versi 9 (kolom `exclude_from_total`). Setelah memperbarui, jangan kembali ke versi lama.
+- Perbarui semua HP: versi lama yang mengubah dompet bisa mengembalikan pilihan Hitung di total saldo.
+- Desain kartu diunduh lewat HTTPS dari penyimpanan publik Nyawtat, tanpa mengirim data pribadi. Tanpa migration Supabase, izin Android, atau paket baru.
+
 ## 0.27.0 — 2026-12-20
 
 **Baru**
